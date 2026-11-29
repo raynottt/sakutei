@@ -41,6 +41,10 @@ impl Rgb {
         egui::Color32::from_rgb(self.0, self.1, self.2)
     }
 
+    pub fn to_rgba(self, alpha: u8) -> egui::Color32 {
+        egui::Color32::from_rgba_unmultiplied(self.0, self.1, self.2, alpha)
+    }
+
     #[cfg(test)]
     fn linear_channel(channel: u8) -> f32 {
         let value = f32::from(channel) / 255.0;
