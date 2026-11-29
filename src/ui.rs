@@ -3,6 +3,7 @@ use std::{cell::RefCell, collections::HashMap, sync::Arc};
 use eframe::egui;
 
 use crate::theme::{Rgb, ThemeTokens};
+use egui_prismglass::{GlassCard, GlassElevation};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct TextCacheKey {
@@ -167,25 +168,12 @@ pub fn paint_ambient_backdrop(ui: &mut egui::Ui, tokens: ThemeTokens) {
     }
 }
 
-pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, fill: Rgb) -> egui::Frame {
-    egui::Frame::new()
-        .fill(glass_color(fill, 220))
-        .stroke(egui::Stroke::new(
-            1.0,
-            glass_color(tokens.border_strong, 92),
-        ))
-        .corner_radius(egui::CornerRadius::same(14))
-        .inner_margin(padding)
-        .shadow(egui::epaint::Shadow {
-            offset: [0, 8],
-            blur: 22,
-            spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 76),
-        })
-}
-
-pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
-    glass_panel_frame(tokens, egui::Margin::same(padding), fill)
+pub fn card_frame(_tokens: ThemeTokens, padding: i8, fill: Rgb) -> GlassCard {
+    GlassCard::new()
+        .elevation(GlassElevation::Elevated)
+        .padding(egui::Margin::same(padding))
+        .fill_width(true)
+        .tint(glass_color(fill, 74))
 }
 
 pub fn styled_button(
