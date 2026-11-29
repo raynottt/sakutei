@@ -119,7 +119,11 @@ pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
 pub fn paint_ambient_backdrop(ui: &mut egui::Ui, tokens: ThemeTokens) {
     let rect = ui.max_rect();
     let painter = ui.painter();
-    painter.rect_filled(rect, egui::CornerRadius::ZERO, tokens.background.to_color32());
+    painter.rect_filled(
+        rect,
+        egui::CornerRadius::ZERO,
+        tokens.background.to_color32(),
+    );
 
     let first_glow = egui::pos2(
         rect.left() + rect.width() * 0.20,
@@ -163,14 +167,13 @@ pub fn paint_ambient_backdrop(ui: &mut egui::Ui, tokens: ThemeTokens) {
     }
 }
 
-pub fn glass_panel_frame(
-    tokens: ThemeTokens,
-    padding: egui::Margin,
-    fill: Rgb,
-) -> egui::Frame {
+pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, fill: Rgb) -> egui::Frame {
     egui::Frame::new()
         .fill(glass_color(fill, 220))
-        .stroke(egui::Stroke::new(1.0, glass_color(tokens.border_strong, 92)))
+        .stroke(egui::Stroke::new(
+            1.0,
+            glass_color(tokens.border_strong, 92),
+        ))
         .corner_radius(egui::CornerRadius::same(14))
         .inner_margin(padding)
         .shadow(egui::epaint::Shadow {

@@ -423,11 +423,7 @@ impl SakuteiApp {
             (48.0, 9),
             (26.0, 12),
         ] {
-            painter.circle_filled(
-                glow_center,
-                glow_radius,
-                glass_color(colors.accent, alpha),
-            );
+            painter.circle_filled(glow_center, glow_radius, glass_color(colors.accent, alpha));
         }
 
         painter.rect_filled(rect, radius, glass_color(colors.card_background, 218));
@@ -462,7 +458,10 @@ impl SakuteiApp {
             let x = rect.left() + 24.0 + step as f32 * 54.0;
             if x < rect.right() - 250.0 {
                 painter.line_segment(
-                    [egui::pos2(x, rect.top() + 20.0), egui::pos2(x, rect.bottom() - 20.0)],
+                    [
+                        egui::pos2(x, rect.top() + 20.0),
+                        egui::pos2(x, rect.bottom() - 20.0),
+                    ],
                     Stroke::new(1.0, grid),
                 );
             }
