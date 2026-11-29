@@ -497,8 +497,8 @@ impl SakuteiApp {
     fn draw_principle_card(
         &self,
         ui: &mut egui::Ui,
-        number: &str,
-        title: &str,
+        number: &'static str,
+        title: &'static str,
         description: &'static str,
     ) {
         let colors = self.tokens();
