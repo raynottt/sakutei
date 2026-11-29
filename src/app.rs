@@ -1,4 +1,6 @@
 use eframe::egui::{self, Align, Layout, Stroke};
+use std::sync::Arc;
+use egui_prismglass::{GlassElevation, PrismContextExt, PrismTheme, paint_prism_backdrop_ui};
 
 use crate::{
     db::Database,
@@ -35,6 +37,7 @@ pub struct SakuteiApp {
     selected_category: Option<usize>,
     inspector_expanded: bool,
     theme_save_failed: bool,
+    blur_provider: Option<Arc<egui_prismglass::blur_glow::GlowBlurProvider>>,
 }
 
 impl SakuteiApp {
@@ -45,6 +48,10 @@ impl SakuteiApp {
         design_preview: bool,
     ) -> Self {
         active_theme.apply(&creation_context.egui_ctx);
+        let blur_provider = creation_context.gl.as_ref().and_then(|gl| {
+            egui_prismglass::blur_glow::install(&creation_context.egui_ctx, gl).ok()
+        });
+        apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
         Self {
             database,
@@ -58,6 +65,7 @@ impl SakuteiApp {
             selected_category: None,
             inspector_expanded: false,
             theme_save_failed: false,
+            blur_provider,
         }
     }
 
@@ -76,6 +84,7 @@ impl SakuteiApp {
 
         self.theme_id = id;
         self.theme().apply(context);
+        apply_prism_theme(context, self.theme());
         self.theme_save_failed = self
             .database
             .set_preference("theme", &id.storage_key())
@@ -771,7 +780,55 @@ impl SakuteiApp {
     }
 }
 
+
+fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
+    let mut prism = match definition.mode {
+        theme::ThemeMode::Dark => PrismTheme::onyx(),
+        theme::ThemeMode::Light => PrismTheme::frost(),
+    };
+    let colors = definition.colors;
+    prism.name = definition.name.to_owned();
+    prism.palette.canvas = colors.background.to_color32();
+    prism.palette.canvas_secondary = colors.background_secondary.to_color32();
+    prism.palette.text_primary = colors.text_primary.to_color32();
+    prism.palette.text_secondary = colors.text_secondary.to_color32();
+    prism.palette.text_muted = colors.text_muted.to_color32();
+    prism.palette.accent = colors.accent.to_color32();
+    prism.palette.accent_warm = colors.accent_hover.to_color32();
+    prism.surface_card = prism.surface_card
+        .with_tint(egui::Color32::from_rgba_unmultiplied(
+            colors.surface.0(), colors.surface.1(), colors.surface.2(), 82
+        ))
+        .with_blur_radius(22.0);
+    prism.surface_sidebar = prism.surface_sidebar
+        .with_tint(egui::Color32::from_rgba_unmultiplied(
+            colors.surface_overlay.0(), colors.surface_overlay.1(), colors.surface_overlay.2(), 70
+        ))
+        .with_blur_radius(26.0);
+    prism.surface_panel = prism.surface_panel
+        .with_tint(egui::Color32::from_rgba_unmultiplied(
+            colors.surface.0(), colors.surface.1(), colors.surface.2(), 78
+        ))
+        .with_blur_radius(24.0);
+    prism.surface_floating = prism.surface_floating
+        .with_blur_radius(30.0);
+    prism.surface_subtle = prism.surface_subtle
+        .with_blur_radius(14.0);
+    prism.real_blur_enabled = true;
+    prism.glass_opacity_scale = 0.78;
+    prism.specular_scale = 1.15;
+    prism.vibrancy_scale = 1.22;
+    prism.grain_scale = 0.7;
+    prism.apply(context);
+}
+
 impl eframe::App for SakuteiApp {
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        if let (Some(provider), Some(gl)) = (&self.blur_provider, gl) {
+            provider.destroy(gl);
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let screen_width = ui.max_rect().width();
         let context = ui.ctx().clone();
@@ -779,7 +836,8 @@ impl eframe::App for SakuteiApp {
         let show_navigation = screen_width >= 1024.0 || self.navigation_expanded;
         let show_inspector = screen_width >= 1160.0 || self.inspector_expanded;
 
-        paint_ambient_backdrop(ui, self.tokens());
+        let prism = PrismTheme::from_ctx(ui.ctx());
+        paint_prism_backdrop_ui(ui, ui.max_rect(), &prism, ui.input(|i| i.time) as f32, 1.0);
         self.draw_header(ui, &context, screen_width);
         self.draw_status_bar(ui);
 
