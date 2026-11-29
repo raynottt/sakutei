@@ -316,3 +316,12 @@ pub fn information_row(
     ui.separator();
     ui.add_space(6.0);
 }
+
+
+pub fn glass_panel_frame(_tokens: ThemeTokens, padding: egui::Margin, tint: Rgb) -> GlassPanel {
+    GlassPanel::new()
+        .elevation(GlassElevation::Elevated)
+        .padding(padding)
+        .fill_width(true)
+        .tint(glass_color(tint, 82))
+}
