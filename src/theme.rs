@@ -29,7 +29,7 @@ pub enum ThemeMode {
     Light,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct Rgb(u8, u8, u8);
 
 impl Rgb {

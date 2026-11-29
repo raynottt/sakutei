@@ -1,6 +1,52 @@
+use std::{cell::RefCell, collections::HashMap, sync::Arc};
+
 use eframe::egui;
 
 use crate::theme::{Rgb, ThemeTokens};
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+struct TextCacheKey {
+    text: &'static str,
+    size_bits: u32,
+    color: Rgb,
+    strong: bool,
+}
+
+thread_local! {
+    static TEXT_CACHE: RefCell<HashMap<TextCacheKey, Arc<egui::RichText>>> =
+        RefCell::new(HashMap::new());
+}
+
+pub fn cached_text(
+    text: &'static str,
+    size: f32,
+    color: Rgb,
+    strong: bool,
+) -> Arc<egui::RichText> {
+    let key = TextCacheKey {
+        text,
+        size_bits: size.to_bits(),
+        color,
+        strong,
+    };
+
+    TEXT_CACHE.with(|cache| {
+        if let Some(cached) = cache.borrow().get(&key) {
+            return Arc::clone(cached);
+        }
+
+        let mut styled = egui::RichText::new(text)
+            .size(size)
+            .color(color.to_color32());
+        if strong {
+            styled = styled.strong();
+        }
+
+        let styled = Arc::new(styled);
+        cache.borrow_mut().insert(key, Arc::clone(&styled));
+        styled
+    })
+}
 
 #[derive(Clone, Copy)]
 pub enum ButtonKind {
@@ -54,38 +100,20 @@ pub fn brand_mark(ui: &mut egui::Ui, color: Rgb) {
     );
 }
 
-pub fn eyebrow(ui: &mut egui::Ui, text: &str, color: Rgb) {
-    ui.label(
-        egui::RichText::new(text)
-            .size(9.5)
-            .strong()
-            .color(color.to_color32()),
-    );
+pub fn eyebrow(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
+    ui.label(cached_text(text, 9.5, color, true));
 }
 
-pub fn section_title(ui: &mut egui::Ui, text: &str, color: Rgb) {
-    ui.label(
-        egui::RichText::new(text)
-            .size(15.0)
-            .strong()
-            .color(color.to_color32()),
-    );
+pub fn section_title(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
+    ui.label(cached_text(text, 15.0, color, true));
 }
 
-pub fn body_text(ui: &mut egui::Ui, text: &str, color: Rgb) {
-    ui.label(
-        egui::RichText::new(text)
-            .size(12.0)
-            .color(color.to_color32()),
-    );
+pub fn body_text(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
+    ui.label(cached_text(text, 12.0, color, false));
 }
 
-pub fn muted_text(ui: &mut egui::Ui, text: &str, color: Rgb) {
-    ui.label(
-        egui::RichText::new(text)
-            .size(10.5)
-            .color(color.to_color32()),
-    );
+pub fn muted_text(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
+    ui.label(cached_text(text, 10.5, color, false));
 }
 
 pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
@@ -98,7 +126,7 @@ pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
 
 pub fn styled_button(
     ui: &mut egui::Ui,
-    label: &str,
+    label: &'static str,
     kind: ButtonKind,
     tokens: ThemeTokens,
 ) -> egui::Response {
@@ -155,12 +183,7 @@ pub fn styled_button(
         widgets.noninteractive.fg_stroke =
             egui::Stroke::new(1.0, tokens.text_disabled.to_color32());
 
-        let button = egui::Button::new(
-            egui::RichText::new(label)
-                .size(11.5)
-                .strong()
-                .color(foreground.to_color32()),
-        )
+        let button = egui::Button::new(cached_text(label, 11.5, foreground, true))
         .corner_radius(egui::CornerRadius::same(6))
         .min_size(egui::vec2(74.0, 30.0));
 
@@ -175,7 +198,7 @@ pub fn styled_button(
 
 pub fn navigation_item(
     ui: &mut egui::Ui,
-    label: &str,
+    label: &'static str,
     active: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
@@ -196,12 +219,7 @@ pub fn navigation_item(
     };
 
     ui.add(
-        egui::Button::new(
-            egui::RichText::new(label)
-                .size(11.5)
-                .color(text.to_color32())
-                .strong(),
-        )
+        egui::Button::new(cached_text(label, 11.5, text, true))
         .fill(fill.to_color32())
         .stroke(egui::Stroke::new(
             if active { 1.0 } else { 0.0 },
@@ -212,7 +230,7 @@ pub fn navigation_item(
     )
 }
 
-pub fn status_pill(ui: &mut egui::Ui, label: &str, tone: StatusTone, tokens: ThemeTokens) {
+pub fn status_pill(ui: &mut egui::Ui, label: &'static str, tone: StatusTone, tokens: ThemeTokens) {
     let (foreground, background) = match tone {
         StatusTone::Neutral => (tokens.text_secondary, tokens.surface_secondary),
         StatusTone::Success => (tokens.success, tokens.success_background),
@@ -226,28 +244,15 @@ pub fn status_pill(ui: &mut egui::Ui, label: &str, tone: StatusTone, tokens: The
         .corner_radius(egui::CornerRadius::same(5))
         .inner_margin(egui::Margin::symmetric(8, 4))
         .show(ui, |ui| {
-            ui.label(
-                egui::RichText::new(label)
-                    .size(9.5)
-                    .strong()
-                    .color(foreground.to_color32()),
-            );
+            ui.label(cached_text(label, 9.5, foreground, true));
         });
 }
 
-pub fn information_row(ui: &mut egui::Ui, name: &str, value: &str, tokens: ThemeTokens) {
+pub fn information_row(ui: &mut egui::Ui, name: &'static str, value: &'static str, tokens: ThemeTokens) {
     ui.horizontal(|ui| {
-        ui.label(
-            egui::RichText::new(name)
-                .size(10.0)
-                .color(tokens.text_muted.to_color32()),
-        );
+        ui.label(cached_text(name, 10.0, tokens.text_muted, false));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                egui::RichText::new(value)
-                    .size(10.5)
-                    .color(tokens.text_secondary.to_color32()),
-            );
+            ui.label(cached_text(value, 10.5, tokens.text_secondary, false));
         });
     });
     ui.add_space(3.0);

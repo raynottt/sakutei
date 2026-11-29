@@ -129,11 +129,11 @@ This report must be updated with the actual result of that workflow after it fin
 
 **Overall:** PARTIALLY PASSED. Source-level allocation churn has been removed and reproducible Windows measurement tooling has been added. The 65 MiB memory and 1% CPU acceptance targets are not claimed as passed.
 
-Prompt 03 is not started. Owner review is required before the next milestone.
+Prompt 03 source implementation is present on its review branch. Owner visual review is still required before the next milestone.
 
 
 ## Prompt 03 visual-system impact
 
-The visual redesign uses vector painting for the brand mark and editorial landscape motif. It adds no image assets, font packages, renderer, or runtime dependency. Theme palettes are static registry data; changing a theme applies the selected style and performs one SQLite preference write. Static decoration does not schedule continuous repaints.
+The visual redesign uses vector painting for the brand mark and editorial landscape motif. It adds no image assets, font packages, renderer, or runtime dependency. Theme palettes are static registry data; changing a theme applies the selected style and performs one SQLite preference write. Static labels are reused through a finite UI-thread `Arc<RichText>` cache keyed by text, size, emphasis, and semantic color. Static decoration does not schedule continuous repaints.
 
 No post-redesign Windows memory or CPU measurement is recorded here. The owner-reported 100.7 MB idle baseline remains the comparison point; the Prompt 02 targets and Prompt 03 regression acceptance are not claimed as achieved.

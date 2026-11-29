@@ -100,7 +100,7 @@ The SAKUTEI mark uses a few vector strokes and small geometric points to suggest
 
 ## 9. Design preview
 
-Run `cargo run -- --design-preview` to inspect the component showcase. It demonstrates all six themes through the live theme picker, button variants, text inputs, focus, standard/selected/disabled surfaces, status vocabulary, empty state, and inspector sample.
+Run `cargo run -- --design-preview` to inspect the component showcase. A six-card gallery compares each theme's surfaces and accent colors side by side; the live theme picker switches the entire preview immediately. The showcase also demonstrates button variants, text inputs, focus, standard/selected/disabled surfaces, status vocabulary, empty state, and inspector sample.
 
 All preview records are explicitly illustrative. The preview does not persist catalog data, perform search/filtering, make network requests, or start installation operations.
 
@@ -111,6 +111,7 @@ All preview records are explicitly illustrative. The preview does not persist ca
 - Do not add continuous animation or a repaint timer for static decoration.
 - Keep the brand mark and landscape illustration as small vector geometry.
 - Do not allocate or rebuild theme palettes inside the frame loop.
+- Reuse static interface labels through the bounded UI-thread `Arc<RichText>` cache in `src/ui.rs`; cache keys include label, size, emphasis, and semantic color.
 - Apply a theme only when the user changes it.
 - Persist the selection with one preference write; do not poll SQLite from UI rendering.
 - Measure Windows memory and CPU after the redesign before claiming that performance targets are met.

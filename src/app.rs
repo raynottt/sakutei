@@ -4,8 +4,8 @@ use crate::{
     db::Database,
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
-        ButtonKind, StatusTone, body_text, brand_mark, card_frame, eyebrow, information_row,
-        muted_text, navigation_item, section_title, status_pill, styled_button,
+        ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
+        information_row, muted_text, navigation_item, section_title, status_pill, styled_button,
     },
 };
 
@@ -28,7 +28,8 @@ pub struct SakuteiApp {
     design_preview: bool,
     search_query: String,
     preview_input: String,
-    preview_feedback: String,
+    preview_feedback: &'static str,
+    preview_search: String,
     navigation_expanded: bool,
     inspector_expanded: bool,
     theme_save_failed: bool,
@@ -49,7 +50,8 @@ impl SakuteiApp {
             design_preview,
             search_query: String::new(),
             preview_input: String::new(),
-            preview_feedback: "No preview interaction yet.".to_owned(),
+            preview_feedback: "No preview interaction yet.",
+            preview_search: String::new(),
             navigation_expanded: false,
             inspector_expanded: false,
             theme_save_failed: false,
@@ -95,23 +97,15 @@ impl SakuteiApp {
                     brand_mark(ui, colors.accent);
                     ui.vertical(|ui| {
                         ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("SAKUTEI")
-                                    .size(15.0)
-                                    .strong()
-                                    .color(colors.text_primary.to_color32()),
-                            );
-                            ui.label(
-                                egui::RichText::new("作庭")
-                                    .size(12.0)
-                                    .color(colors.accent_hover.to_color32()),
-                            );
+                            ui.label(cached_text("SAKUTEI", 15.0, colors.text_primary, true));
+                            ui.label(cached_text("作庭", 12.0, colors.accent_hover, false));
                         });
-                        ui.label(
-                            egui::RichText::new("Create your own digital landscape.")
-                                .size(9.5)
-                                .color(colors.text_muted.to_color32()),
-                        );
+                        ui.label(cached_text(
+                            "Create your own digital landscape.",
+                            9.5,
+                            colors.text_muted,
+                            false,
+                        ));
                     });
 
                     ui.add_space(12.0);
@@ -150,7 +144,7 @@ impl SakuteiApp {
                     ui.add_sized(
                         [search_width, 32.0],
                         egui::TextEdit::singleline(&mut self.search_query)
-                            .hint_text("Search catalog")
+                            .hint_text(cached_text("Search catalog", 10.5, colors.text_muted, false))
                             .margin(egui::Margin::symmetric(9, 5)),
                     );
 
@@ -159,7 +153,9 @@ impl SakuteiApp {
                             status_pill(ui, "DESIGN PREVIEW", StatusTone::Information, colors);
                         }
 
-                        ui.menu_button(active_theme.name, |ui| {
+                        ui.menu_button(
+                            cached_text(active_theme.name, 11.5, colors.text_primary, true),
+                            |ui| {
                             eyebrow(ui, "APPLICATION THEME", colors.text_muted);
                             ui.add_space(6.0);
                             for candidate in THEMES {
@@ -167,7 +163,7 @@ impl SakuteiApp {
                                     if ui
                                         .selectable_label(
                                             self.theme_id == candidate.id,
-                                            candidate.name,
+                                            cached_text(candidate.name, 11.5, colors.text_primary, false),
                                         )
                                         .clicked()
                                     {
@@ -176,7 +172,8 @@ impl SakuteiApp {
                                     muted_text(ui, candidate.japanese, colors.text_muted);
                                 });
                             }
-                        });
+                            },
+                        );
                         muted_text(ui, active_theme.japanese, colors.text_muted);
                     });
                 });
@@ -212,16 +209,13 @@ impl SakuteiApp {
                 for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
                     ui.horizontal(|ui| {
                         let marker = if index == 5 { "◇" } else { "·" };
-                        ui.label(egui::RichText::new(marker).size(14.0).color(if index == 5 {
-                            colors.accent.to_color32()
-                        } else {
-                            colors.text_muted.to_color32()
-                        }));
-                        ui.label(
-                            egui::RichText::new(*label)
-                                .size(10.5)
-                                .color(colors.text_secondary.to_color32()),
-                        );
+                        ui.label(cached_text(
+                            marker,
+                            14.0,
+                            if index == 5 { colors.accent } else { colors.text_muted },
+                            false,
+                        ));
+                        ui.label(cached_text(*label, 10.5, colors.text_secondary, false));
                     });
                     ui.add_space(9.0);
                 }
@@ -299,11 +293,7 @@ impl SakuteiApp {
                 ui.horizontal(|ui| {
                     status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
                     ui.add_space(4.0);
-                    ui.label(
-                        egui::RichText::new("No operations queued")
-                            .size(10.5)
-                            .color(colors.text_secondary.to_color32()),
-                    );
+                    ui.label(cached_text("No operations queued", 10.5, colors.text_secondary, false));
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let _ = styled_button(ui, "Review selection", ButtonKind::Disabled, colors);
@@ -350,12 +340,12 @@ impl SakuteiApp {
         });
 
         ui.add_space(16.0);
-        ui.label(
-            egui::RichText::new("Your desktop, composed with intention.")
-                .size(25.0)
-                .strong()
-                .color(colors.text_primary.to_color32()),
-        );
+        ui.label(cached_text(
+            "Your desktop, composed with intention.",
+            25.0,
+            colors.text_primary,
+            true,
+        ));
         ui.add_space(6.0);
         body_text(
             ui,
@@ -485,7 +475,7 @@ impl SakuteiApp {
         );
     }
 
-    fn draw_principle_card(&self, ui: &mut egui::Ui, number: &str, title: &str, description: &str) {
+    fn draw_principle_card(&self, ui: &mut egui::Ui, number: &str, title: &str, description: &'static str) {
         let colors = self.tokens();
         ui.set_min_width(ui.available_width());
         ui.set_min_height(110.0);
@@ -499,6 +489,52 @@ impl SakuteiApp {
         });
     }
 
+
+    fn draw_theme_gallery(&self, ui: &mut egui::Ui) {
+        let tokens = self.tokens();
+        section_title(ui, "Six official themes", tokens.text_primary);
+        muted_text(
+            ui,
+            "Distinct surface systems for the same SAKUTEI workspace.",
+            tokens.text_muted,
+        );
+        ui.add_space(8.0);
+
+        ui.columns(3, |columns| {
+            for (index, theme) in THEMES.iter().enumerate() {
+                let colors = theme.colors;
+                card_frame(colors, 9, colors.surface).show(&mut columns[index % 3], |ui| {
+                    ui.horizontal(|ui| {
+                        section_title(ui, theme.name, colors.text_primary);
+                        muted_text(ui, theme.japanese, colors.accent);
+                    });
+                    muted_text(
+                        ui,
+                        if theme.mode == theme::ThemeMode::Dark {
+                            "DARK EDITORIAL"
+                        } else {
+                            "LIGHT EDITORIAL"
+                        },
+                        colors.text_muted,
+                    );
+                    ui.add_space(5.0);
+                    ui.horizontal(|ui| {
+                        for color in [colors.background, colors.surface, colors.accent] {
+                            let (rect, _) =
+                                ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+                            ui.painter().rect_filled(
+                                rect,
+                                egui::CornerRadius::same(4),
+                                color.to_color32(),
+                            );
+                        }
+                    });
+                });
+                columns[index % 3].add_space(7.0);
+            }
+        });
+    }
+
     fn draw_design_preview(&mut self, ui: &mut egui::Ui) {
         let colors = self.tokens();
 
@@ -508,16 +544,16 @@ impl SakuteiApp {
         });
         ui.add_space(7.0);
         ui.label(
-            egui::RichText::new("Component atelier")
-                .size(24.0)
-                .strong()
-                .color(colors.text_primary.to_color32()),
+            cached_text("Component atelier", 24.0, colors.text_primary, true),
         );
         body_text(
             ui,
             "Interactive style samples only. No catalog records or installation actions are created.",
             colors.text_secondary,
         );
+
+        ui.add_space(16.0);
+        self.draw_theme_gallery(ui);
 
         ui.add_space(18.0);
         section_title(ui, "Button language", colors.text_primary);
@@ -531,7 +567,13 @@ impl SakuteiApp {
                 ("Disabled", ButtonKind::Disabled),
             ] {
                 if styled_button(ui, label, kind, colors).clicked() {
-                    self.preview_feedback = format!("Preview interaction: {label}.");
+                    self.preview_feedback = match label {
+                        "Primary" => "Preview interaction: primary button.",
+                        "Secondary" => "Preview interaction: secondary button.",
+                        "Ghost" => "Preview interaction: ghost button.",
+                        "Destructive" => "Preview interaction: destructive button.",
+                        _ => "This button is intentionally disabled.",
+                    };
                 }
             }
         });
@@ -543,13 +585,13 @@ impl SakuteiApp {
             ui.add_sized(
                 [230.0, 32.0],
                 egui::TextEdit::singleline(&mut self.preview_input)
-                    .hint_text("Standard input")
+                    .hint_text(cached_text("Standard input", 10.5, colors.text_muted, false))
                     .margin(egui::Margin::symmetric(9, 5)),
             );
             ui.add_sized(
                 [250.0, 32.0],
                 egui::TextEdit::singleline(&mut self.search_query)
-                    .hint_text("Search field sample")
+                    .hint_text(cached_text("Search field sample", 10.5, colors.text_muted, false))
                     .margin(egui::Margin::symmetric(9, 5)),
             );
         });
@@ -629,7 +671,7 @@ impl SakuteiApp {
         });
 
         ui.add_space(12.0);
-        muted_text(ui, &self.preview_feedback, colors.information);
+        muted_text(ui, self.preview_feedback, colors.information);
     }
 }
 
