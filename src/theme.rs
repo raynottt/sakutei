@@ -218,7 +218,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_primary: Rgb::new(242, 246, 252),
             text_secondary: Rgb::new(198, 211, 229),
             text_muted: Rgb::new(145, 163, 188),
-            text_disabled: Rgb::new(113, 130, 154),
+            text_disabled: Rgb::new(148, 166, 190),
             text_on_accent: Rgb::new(9, 17, 30),
             border: Rgb::new(46, 64, 88),
             border_subtle: Rgb::new(36, 50, 72),
