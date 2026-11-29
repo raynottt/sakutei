@@ -1,0 +1,26 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Local data, databases, backups, logs
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite
+*.sqlite3
+*.db
+/data/
+/cache/
+/backups/
+
+# Windows / packaging
+Thumbs.db
+Desktop.ini
+/dist/
+/release/
