@@ -90,12 +90,10 @@ impl ThemeDefinition {
             egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         visuals.widgets.active.bg_fill = colors.selection.to_color32();
-        visuals.widgets.active.fg_stroke =
-            egui::Stroke::new(1.0, colors.text_primary.to_color32());
+        visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         visuals.widgets.open.bg_fill = colors.surface_elevated.to_color32();
-        visuals.widgets.open.fg_stroke =
-            egui::Stroke::new(1.0, colors.text_primary.to_color32());
+        visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         context.set_visuals(visuals);
     }
@@ -267,6 +265,10 @@ pub fn theme_by_id(id: ThemeId) -> &'static ThemeDefinition {
         .expect("every approved theme must be registered")
 }
 
+pub fn theme_by_name(name: &str) -> Option<&'static ThemeDefinition> {
+    THEMES.iter().find(|theme| theme.name == name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -280,5 +282,11 @@ mod tests {
         assert_eq!(theme_by_id(ThemeId::Hinoki).name, "HINOKI");
         assert_eq!(theme_by_id(ThemeId::Suiren).name, "SUIREN");
         assert_eq!(theme_by_id(ThemeId::Kohaku).name, "KOHAKU");
+    }
+
+    #[test]
+    fn theme_names_are_resolved_from_the_central_registry() {
+        assert_eq!(theme_by_name("SORA").map(|theme| theme.id), Some(ThemeId::Sora));
+        assert_eq!(theme_by_name("UNKNOWN"), None);
     }
 }

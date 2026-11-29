@@ -2,7 +2,7 @@ use eframe::egui::{self, Align, Layout, RichText, Stroke};
 
 use crate::{
     db::Database,
-    theme::{self, ThemeDefinition, ThemeId},
+    theme::ThemeDefinition,
 };
 
 const NAVIGATION_ITEMS: [(&str, &str); 5] = [
@@ -18,19 +18,23 @@ pub struct SakuteiApp {
     // Database access remains outside the per-frame UI path.
     _database: Database,
     theme: &'static ThemeDefinition,
+    schema_version_label: String,
 }
 
 impl SakuteiApp {
     pub fn new(
         creation_context: &eframe::CreationContext<'_>,
         database: Database,
+        active_theme: &'static ThemeDefinition,
     ) -> Self {
-        let active_theme = theme::theme_by_id(ThemeId::Sora);
         active_theme.apply(&creation_context.egui_ctx);
+
+        let schema_version_label = format!("SCHEMA  {:02}", database.schema_version());
 
         Self {
             _database: database,
             theme: active_theme,
+            schema_version_label,
         }
     }
 
@@ -261,14 +265,12 @@ impl SakuteiApp {
                             .color(colors.text_secondary.to_color32()),
                         );
                         ui.add_space(20.0);
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new("NOT AVAILABLE IN THIS MILESTONE")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(colors.warning.to_color32()),
-                            );
-                        });
+                        ui.label(
+                            RichText::new("NOT AVAILABLE IN THIS MILESTONE")
+                                .size(9.0)
+                                .strong()
+                                .color(colors.warning.to_color32()),
+                        );
                     });
             });
     }
@@ -297,7 +299,7 @@ impl SakuteiApp {
                     );
                     ui.separator();
                     ui.label(
-                        RichText::new("SCHEMA  01")
+                        RichText::new(&self.schema_version_label)
                             .size(9.0)
                             .color(colors.text_muted.to_color32()),
                     );
