@@ -41,6 +41,7 @@ impl Rgb {
         egui::Color32::from_rgb(self.0, self.1, self.2)
     }
 
+    #[cfg(test)]
     fn linear_channel(channel: u8) -> f32 {
         let value = f32::from(channel) / 255.0;
         if value <= 0.04045 {
@@ -50,12 +51,14 @@ impl Rgb {
         }
     }
 
+    #[cfg(test)]
     fn relative_luminance(self) -> f32 {
         0.2126 * Self::linear_channel(self.0)
             + 0.7152 * Self::linear_channel(self.1)
             + 0.0722 * Self::linear_channel(self.2)
     }
 
+    #[cfg(test)]
     pub fn contrast_ratio(self, other: Self) -> f32 {
         let first = self.relative_luminance();
         let second = other.relative_luminance();
@@ -431,10 +434,6 @@ pub fn theme_by_id(id: ThemeId) -> &'static ThemeDefinition {
         .expect("all six approved themes are registered")
 }
 
-pub fn theme_by_name(name: &str) -> Option<&'static ThemeDefinition> {
-    THEMES.iter().find(|theme| theme.name == name)
-}
-
 pub fn theme_by_storage_key(value: &str) -> Option<&'static ThemeDefinition> {
     THEMES.iter().find(|theme| {
         theme.id.storage_key() == value || theme.name.eq_ignore_ascii_case(value)
@@ -475,7 +474,7 @@ mod tests {
             assert_eq!(theme_by_storage_key(theme.name).map(|item| item.id), Some(theme.id));
         }
 
-        assert!(theme_by_name("SORA").is_some());
+        assert!(theme_by_storage_key("SORA").is_some());
         assert!(theme_by_storage_key("not-a-theme").is_none());
     }
 
