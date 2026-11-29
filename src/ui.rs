@@ -117,57 +117,6 @@ pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha)
 }
 
-pub fn paint_ambient_backdrop(ui: &mut egui::Ui, tokens: ThemeTokens) {
-    let rect = ui.max_rect();
-    let painter = ui.painter();
-    painter.rect_filled(
-        rect,
-        egui::CornerRadius::ZERO,
-        tokens.background.to_color32(),
-    );
-
-    let first_glow = egui::pos2(
-        rect.left() + rect.width() * 0.20,
-        rect.top() + rect.height() * 0.40,
-    );
-    let second_glow = egui::pos2(
-        rect.right() - rect.width() * 0.16,
-        rect.bottom() - rect.height() * 0.16,
-    );
-
-    for (radius, alpha) in [
-        (250.0, 2),
-        (205.0, 3),
-        (160.0, 4),
-        (118.0, 5),
-        (78.0, 7),
-        (42.0, 9),
-    ] {
-        painter.circle_filled(first_glow, radius, glass_color(tokens.accent, alpha));
-    }
-    for (radius, alpha) in [(210.0, 2), (168.0, 3), (126.0, 4), (88.0, 5), (52.0, 7)] {
-        painter.circle_filled(second_glow, radius, glass_color(tokens.accent_hover, alpha));
-    }
-
-    let grid_color = glass_color(tokens.text_primary, 5);
-    let mut x = rect.left() + 72.0;
-    while x < rect.right() {
-        painter.line_segment(
-            [egui::pos2(x, rect.top()), egui::pos2(x, rect.bottom())],
-            egui::Stroke::new(1.0, grid_color),
-        );
-        x += 72.0;
-    }
-    let mut y = rect.top() + 72.0;
-    while y < rect.bottom() {
-        painter.line_segment(
-            [egui::pos2(rect.left(), y), egui::pos2(rect.right(), y)],
-            egui::Stroke::new(1.0, grid_color),
-        );
-        y += 72.0;
-    }
-}
-
 pub fn card_frame(_tokens: ThemeTokens, padding: i8, fill: Rgb) -> GlassCard {
     GlassCard::new()
         .elevation(GlassElevation::Elevated)
