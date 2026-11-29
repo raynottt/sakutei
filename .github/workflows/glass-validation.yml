@@ -34,6 +34,15 @@ jobs:
       - name: Check Rust source formatting
         run: cargo fmt --all -- --check
 
+      - name: Resolve WGPU feature lockfile
+        shell: pwsh
+        run: |
+          cargo tree --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve the WGPU feature lockfile." }
+          Write-Output "SAKUTEI_LOCKFILE_BASE64_BEGIN"
+          Write-Output ([Convert]::ToBase64String([System.IO.File]::ReadAllBytes("Cargo.lock")))
+          Write-Output "SAKUTEI_LOCKFILE_BASE64_END"
+
       - name: Windows dependency audit
         run: cargo tree --locked --target x86_64-pc-windows-msvc
 
