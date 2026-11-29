@@ -1,0 +1,62 @@
+name: Final glass renderer validation
+
+on:
+  push:
+    branches:
+      - stage-03-final-glass
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/**"
+      - ".github/workflows/glass-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Resolve and commit dependency lockfile
+        shell: pwsh
+        run: |
+          cargo generate-lockfile
+          if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed." }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: lock final glass renderer dependencies"
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+          }
+
+      - name: Verify formatting
+        run: cargo fmt --all -- --check
+
+      - name: Windows dependency audit
+        run: cargo tree --locked --target x86_64-pc-windows-msvc
+
+      - name: Compile
+        run: cargo check --locked --target x86_64-pc-windows-msvc
+
+      - name: Unit tests
+        run: cargo test --locked --target x86_64-pc-windows-msvc
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Release build
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc
