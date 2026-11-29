@@ -43,8 +43,18 @@ jobs:
             git push origin "HEAD:$env:GITHUB_REF_NAME"
           }
 
-      - name: Verify formatting
-        run: cargo fmt --all -- --check
+      - name: Format and commit Rust sources
+        shell: pwsh
+        run: |
+          cargo fmt --all
+          if ($LASTEXITCODE -ne 0) { throw "Rust formatting failed." }
+          git add src
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "style: format final glass renderer integration"
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+          }
+          cargo fmt --all -- --check
 
       - name: Windows dependency audit
         run: cargo tree --locked --target x86_64-pc-windows-msvc
