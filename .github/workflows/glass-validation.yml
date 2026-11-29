@@ -40,6 +40,9 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "chore: lock final glass renderer dependencies"
+            git fetch origin $env:GITHUB_REF_NAME
+            git rebase "origin/$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) { throw "Could not rebase the lockfile update." }
             git push origin "HEAD:$env:GITHUB_REF_NAME"
           }
 
@@ -52,6 +55,9 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "style: format final glass renderer integration"
+            git fetch origin $env:GITHUB_REF_NAME
+            git rebase "origin/$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) { throw "Could not rebase the formatting update." }
             git push origin "HEAD:$env:GITHUB_REF_NAME"
           }
           cargo fmt --all -- --check
