@@ -144,7 +144,12 @@ impl SakuteiApp {
                     ui.add_sized(
                         [search_width, 32.0],
                         egui::TextEdit::singleline(&mut self.search_query)
-                            .hint_text(cached_text("Search catalog", 10.5, colors.text_muted, false))
+                            .hint_text(cached_text(
+                                "Search catalog",
+                                10.5,
+                                colors.text_muted,
+                                false,
+                            ))
                             .margin(egui::Margin::symmetric(9, 5)),
                     );
 
@@ -156,22 +161,27 @@ impl SakuteiApp {
                         ui.menu_button(
                             cached_text(active_theme.name, 11.5, colors.text_primary, true),
                             |ui| {
-                            eyebrow(ui, "APPLICATION THEME", colors.text_muted);
-                            ui.add_space(6.0);
-                            for candidate in THEMES {
-                                ui.horizontal(|ui| {
-                                    if ui
-                                        .selectable_label(
-                                            self.theme_id == candidate.id,
-                                            cached_text(candidate.name, 11.5, colors.text_primary, false),
-                                        )
-                                        .clicked()
-                                    {
-                                        selected_theme = Some(candidate.id);
-                                    }
-                                    muted_text(ui, candidate.japanese, colors.text_muted);
-                                });
-                            }
+                                eyebrow(ui, "APPLICATION THEME", colors.text_muted);
+                                ui.add_space(6.0);
+                                for candidate in THEMES {
+                                    ui.horizontal(|ui| {
+                                        if ui
+                                            .selectable_label(
+                                                self.theme_id == candidate.id,
+                                                cached_text(
+                                                    candidate.name,
+                                                    11.5,
+                                                    colors.text_primary,
+                                                    false,
+                                                ),
+                                            )
+                                            .clicked()
+                                        {
+                                            selected_theme = Some(candidate.id);
+                                        }
+                                        muted_text(ui, candidate.japanese, colors.text_muted);
+                                    });
+                                }
                             },
                         );
                         muted_text(ui, active_theme.japanese, colors.text_muted);
@@ -212,7 +222,11 @@ impl SakuteiApp {
                         ui.label(cached_text(
                             marker,
                             14.0,
-                            if index == 5 { colors.accent } else { colors.text_muted },
+                            if index == 5 {
+                                colors.accent
+                            } else {
+                                colors.text_muted
+                            },
                             false,
                         ));
                         ui.label(cached_text(*label, 10.5, colors.text_secondary, false));
@@ -293,7 +307,12 @@ impl SakuteiApp {
                 ui.horizontal(|ui| {
                     status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
                     ui.add_space(4.0);
-                    ui.label(cached_text("No operations queued", 10.5, colors.text_secondary, false));
+                    ui.label(cached_text(
+                        "No operations queued",
+                        10.5,
+                        colors.text_secondary,
+                        false,
+                    ));
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let _ = styled_button(ui, "Review selection", ButtonKind::Disabled, colors);
@@ -475,7 +494,13 @@ impl SakuteiApp {
         );
     }
 
-    fn draw_principle_card(&self, ui: &mut egui::Ui, number: &str, title: &str, description: &'static str) {
+    fn draw_principle_card(
+        &self,
+        ui: &mut egui::Ui,
+        number: &str,
+        title: &str,
+        description: &'static str,
+    ) {
         let colors = self.tokens();
         ui.set_min_width(ui.available_width());
         ui.set_min_height(110.0);
@@ -520,8 +545,8 @@ impl SakuteiApp {
                     ui.add_space(5.0);
                     ui.horizontal(|ui| {
                         for color in [colors.background, colors.surface, colors.accent] {
-                            let (rect, _) =
-                                ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+                            let (rect, _) = ui
+                                .allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
                             ui.painter().rect_filled(
                                 rect,
                                 egui::CornerRadius::same(4),
@@ -543,9 +568,12 @@ impl SakuteiApp {
             status_pill(ui, "ILLUSTRATIVE FIXTURES", StatusTone::Information, colors);
         });
         ui.add_space(7.0);
-        ui.label(
-            cached_text("Component atelier", 24.0, colors.text_primary, true),
-        );
+        ui.label(cached_text(
+            "Component atelier",
+            24.0,
+            colors.text_primary,
+            true,
+        ));
         body_text(
             ui,
             "Interactive style samples only. No catalog records or installation actions are created.",
@@ -585,13 +613,23 @@ impl SakuteiApp {
             ui.add_sized(
                 [230.0, 32.0],
                 egui::TextEdit::singleline(&mut self.preview_input)
-                    .hint_text(cached_text("Standard input", 10.5, colors.text_muted, false))
+                    .hint_text(cached_text(
+                        "Standard input",
+                        10.5,
+                        colors.text_muted,
+                        false,
+                    ))
                     .margin(egui::Margin::symmetric(9, 5)),
             );
             ui.add_sized(
                 [250.0, 32.0],
                 egui::TextEdit::singleline(&mut self.search_query)
-                    .hint_text(cached_text("Search field sample", 10.5, colors.text_muted, false))
+                    .hint_text(cached_text(
+                        "Search field sample",
+                        10.5,
+                        colors.text_muted,
+                        false,
+                    ))
                     .margin(egui::Margin::symmetric(9, 5)),
             );
         });

@@ -17,12 +17,7 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
-pub fn cached_text(
-    text: &'static str,
-    size: f32,
-    color: Rgb,
-    strong: bool,
-) -> Arc<egui::RichText> {
+pub fn cached_text(text: &'static str, size: f32, color: Rgb, strong: bool) -> Arc<egui::RichText> {
     let key = TextCacheKey {
         text,
         size_bits: size.to_bits(),
@@ -184,8 +179,8 @@ pub fn styled_button(
             egui::Stroke::new(1.0, tokens.text_disabled.to_color32());
 
         let button = egui::Button::new(cached_text(label, 11.5, foreground, true))
-        .corner_radius(egui::CornerRadius::same(6))
-        .min_size(egui::vec2(74.0, 30.0));
+            .corner_radius(egui::CornerRadius::same(6))
+            .min_size(egui::vec2(74.0, 30.0));
 
         if matches!(kind, ButtonKind::Disabled) {
             ui.add_enabled(false, button)
@@ -220,13 +215,13 @@ pub fn navigation_item(
 
     ui.add(
         egui::Button::new(cached_text(label, 11.5, text, true))
-        .fill(fill.to_color32())
-        .stroke(egui::Stroke::new(
-            if active { 1.0 } else { 0.0 },
-            border.to_color32(),
-        ))
-        .corner_radius(egui::CornerRadius::same(6))
-        .min_size(egui::vec2(ui.available_width(), 30.0)),
+            .fill(fill.to_color32())
+            .stroke(egui::Stroke::new(
+                if active { 1.0 } else { 0.0 },
+                border.to_color32(),
+            ))
+            .corner_radius(egui::CornerRadius::same(6))
+            .min_size(egui::vec2(ui.available_width(), 30.0)),
     )
 }
 
@@ -248,7 +243,12 @@ pub fn status_pill(ui: &mut egui::Ui, label: &'static str, tone: StatusTone, tok
         });
 }
 
-pub fn information_row(ui: &mut egui::Ui, name: &'static str, value: &'static str, tokens: ThemeTokens) {
+pub fn information_row(
+    ui: &mut egui::Ui,
+    name: &'static str,
+    value: &'static str,
+    tokens: ThemeTokens,
+) {
     ui.horizontal(|ui| {
         ui.label(cached_text(name, 10.0, tokens.text_muted, false));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
