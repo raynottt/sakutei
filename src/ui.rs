@@ -3,7 +3,7 @@ use std::{cell::RefCell, collections::HashMap, sync::Arc};
 use eframe::egui;
 
 use crate::theme::{Rgb, ThemeTokens};
-use egui_prismglass::{GlassCard, GlassElevation};
+use egui_prismglass::{GlassCard, GlassElevation, GlassPanel};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct TextCacheKey {
