@@ -75,6 +75,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "backdrop-blur-core"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fdec1b0b1009dfda7e74b88c4777fc2c5129d52f295ead84f1ca0ff34dc9ff70"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "backdrop-blur-glow"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93d8b202cafd0f6a65c736f505d4eee80572fdc4e713eef6dd142c6e3dd5932b"
+dependencies = [
+ "backdrop-blur-core",
+ "glow",
+ "log",
+]
+
+[[package]]
 name = "bitflags"
 version = "1.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -381,6 +401,19 @@ dependencies = [
  "smallvec",
  "unicode-segmentation",
  "web-sys",
+]
+
+[[package]]
+name = "egui-prismglass"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f10e68dfcfcf70949198fd1b17c6d32c23a877e5f5210d07ae25c285cb39fe7a"
+dependencies = [
+ "backdrop-blur-core",
+ "backdrop-blur-glow",
+ "egui",
+ "egui_glow",
+ "glow",
 ]
 
 [[package]]
@@ -1697,6 +1730,7 @@ name = "sakutei"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "egui-prismglass",
  "rusqlite",
  "serde",
  "serde_json",
