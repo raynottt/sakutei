@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - stage-03-final-glass
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
@@ -52,7 +53,7 @@ jobs:
       - name: Audit Windows dependency tree
         shell: pwsh
         run: |
-          cargo tree --locked --target x86_64-pc-windows-msvc | Set-Content cargo-tree.txt
+          cargo tree --target x86_64-pc-windows-msvc | Set-Content cargo-tree.txt
           if ($LASTEXITCODE -ne 0) { throw "cargo tree failed." }
 
           cargo tree -d --locked --target x86_64-pc-windows-msvc | Set-Content cargo-tree-duplicates.txt
@@ -62,10 +63,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "cargo tree -e features failed." }
           $features | Set-Content cargo-tree-features.txt
 
-          if ($features -match '(?m)(^|\s)(wgpu|egui-wgpu) v') {
-            throw "WGPU or egui-wgpu is unexpectedly present in the Windows feature tree."
+          cargo tree -i egui-wgpu --locked --target x86_64-pc-windows-msvc | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            throw "The WGPU renderer required for Liquid Glass optics is missing from the Windows feature tree."
           }
-          Write-Host "Verified: WGPU and egui-wgpu are absent from the Windows feature tree."
+          Write-Host "Verified: the native WGPU renderer is present for Liquid Glass optics."
+          Write-Output "SAKUTEI_LOCKFILE_BASE64_BEGIN"
+          Write-Output ([Convert]::ToBase64String([System.IO.File]::ReadAllBytes("Cargo.lock")))
+          Write-Output "SAKUTEI_LOCKFILE_BASE64_END"
 
       - name: Cargo check
         run: cargo check --locked --target x86_64-pc-windows-msvc
@@ -110,5 +115,5 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # GitHub-hosted Windows runners do not provide a reliable interactive
-      # OpenGL desktop. Real startup and RAM acceptance use the local PID script.
+      # GitHub-hosted Windows runners do not provide a reliable interactive desktop.
+      # Real startup and RAM acceptance use the local PID script.

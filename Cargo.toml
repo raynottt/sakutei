@@ -8,10 +8,11 @@ description = "Native Windows Personalization Studio"
 publish = false
 
 [dependencies]
-eframe = { version = "=0.37.0", default-features = false, features = ["default_fonts", "glow", "system_fonts"] }
+eframe = { version = "=0.37.0", default-features = false, features = ["default_fonts", "system_fonts", "wgpu"] }
 rusqlite = { version = "=0.43.0", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+egui-prismglass = { version = "=0.2.0", default-features = false, features = ["blur-wgpu"] }
 
 [profile.release]
 strip = "symbols"

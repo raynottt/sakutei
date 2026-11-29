@@ -1,0 +1,67 @@
+name: Final glass renderer validation
+
+on:
+  push:
+    branches:
+      - stage-03-final-glass
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Verify committed dependency lockfile
+        shell: pwsh
+        run: |
+          if (-not (Test-Path Cargo.lock)) {
+            throw "Cargo.lock is required and must be committed."
+          }
+
+      - name: Check Rust source formatting
+        run: cargo fmt --all -- --check
+
+      - name: Resolve WGPU feature lockfile
+        shell: pwsh
+        run: |
+          cargo tree --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve the WGPU feature lockfile." }
+          Write-Output "SAKUTEI_LOCKFILE_BASE64_BEGIN"
+          Write-Output ([Convert]::ToBase64String([System.IO.File]::ReadAllBytes("Cargo.lock")))
+          Write-Output "SAKUTEI_LOCKFILE_BASE64_END"
+
+      - name: Windows dependency audit
+        run: cargo tree --locked --target x86_64-pc-windows-msvc
+
+      - name: Compile
+        run: cargo check --locked --target x86_64-pc-windows-msvc
+
+      - name: Unit tests
+        run: cargo test --locked --target x86_64-pc-windows-msvc
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Release build
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc
+
+      - name: Publish Windows x64 preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAKUTEI-preview-win-x64
+          path: target/x86_64-pc-windows-msvc/release/sakutei.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -3,6 +3,7 @@ use std::{cell::RefCell, collections::HashMap, sync::Arc};
 use eframe::egui;
 
 use crate::theme::{Rgb, ThemeTokens};
+use egui_prismglass::GlassPanel;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct TextCacheKey {
@@ -96,19 +97,19 @@ pub fn brand_mark(ui: &mut egui::Ui, color: Rgb) {
 }
 
 pub fn eyebrow(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
-    ui.label(cached_text(text, 9.5, color, true));
+    ui.label(cached_text(text, 10.0, color, true));
 }
 
 pub fn section_title(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
-    ui.label(cached_text(text, 15.0, color, true));
+    ui.label(cached_text(text, 17.0, color, true));
 }
 
 pub fn body_text(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
-    ui.label(cached_text(text, 12.0, color, false));
+    ui.label(cached_text(text, 13.5, color, false));
 }
 
 pub fn muted_text(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
-    ui.label(cached_text(text, 10.5, color, false));
+    ui.label(cached_text(text, 11.0, color, false));
 }
 
 pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
@@ -116,76 +117,27 @@ pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha)
 }
 
-pub fn paint_ambient_backdrop(ui: &mut egui::Ui, tokens: ThemeTokens) {
-    let rect = ui.max_rect();
-    let painter = ui.painter();
-    painter.rect_filled(
-        rect,
-        egui::CornerRadius::ZERO,
-        tokens.background.to_color32(),
-    );
+pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
+    let content_surface = if fill == tokens.surface {
+        tokens.card_background
+    } else {
+        fill
+    };
 
-    let first_glow = egui::pos2(
-        rect.left() + rect.width() * 0.20,
-        rect.top() + rect.height() * 0.40,
-    );
-    let second_glow = egui::pos2(
-        rect.right() - rect.width() * 0.16,
-        rect.bottom() - rect.height() * 0.16,
-    );
-
-    for (radius, alpha) in [
-        (250.0, 2),
-        (205.0, 3),
-        (160.0, 4),
-        (118.0, 5),
-        (78.0, 7),
-        (42.0, 9),
-    ] {
-        painter.circle_filled(first_glow, radius, glass_color(tokens.accent, alpha));
-    }
-    for (radius, alpha) in [(210.0, 2), (168.0, 3), (126.0, 4), (88.0, 5), (52.0, 7)] {
-        painter.circle_filled(second_glow, radius, glass_color(tokens.accent_hover, alpha));
-    }
-
-    let grid_color = glass_color(tokens.text_primary, 5);
-    let mut x = rect.left() + 72.0;
-    while x < rect.right() {
-        painter.line_segment(
-            [egui::pos2(x, rect.top()), egui::pos2(x, rect.bottom())],
-            egui::Stroke::new(1.0, grid_color),
-        );
-        x += 72.0;
-    }
-    let mut y = rect.top() + 72.0;
-    while y < rect.bottom() {
-        painter.line_segment(
-            [egui::pos2(rect.left(), y), egui::pos2(rect.right(), y)],
-            egui::Stroke::new(1.0, grid_color),
-        );
-        y += 72.0;
-    }
-}
-
-pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, fill: Rgb) -> egui::Frame {
     egui::Frame::new()
-        .fill(glass_color(fill, 220))
+        .fill(glass_color(content_surface, 226))
         .stroke(egui::Stroke::new(
             1.0,
-            glass_color(tokens.border_strong, 92),
+            glass_color(tokens.border_subtle, 78),
         ))
-        .corner_radius(egui::CornerRadius::same(14))
-        .inner_margin(padding)
-        .shadow(egui::epaint::Shadow {
-            offset: [0, 8],
-            blur: 22,
+        .corner_radius(egui::CornerRadius::same(16))
+        .inner_margin(egui::Margin::same(padding))
+        .shadow(egui::Shadow {
+            offset: [0, 5],
+            blur: 18,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 76),
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 26),
         })
-}
-
-pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
-    glass_panel_frame(tokens, egui::Margin::same(padding), fill)
 }
 
 pub fn styled_button(
@@ -194,7 +146,7 @@ pub fn styled_button(
     kind: ButtonKind,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let (background, hovered, pressed, foreground, border) = match kind {
+    let (background, hovered, pressed, foreground, _border) = match kind {
         ButtonKind::Primary => (
             tokens.accent,
             tokens.accent_hover,
@@ -235,21 +187,21 @@ pub fn styled_button(
     ui.scope(|ui| {
         let widgets = &mut ui.style_mut().visuals.widgets;
         widgets.inactive.bg_fill = background.to_color32();
-        widgets.inactive.bg_stroke = egui::Stroke::new(1.0, border.to_color32());
+        widgets.inactive.bg_stroke = egui::Stroke::NONE;
         widgets.inactive.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
         widgets.hovered.bg_fill = hovered.to_color32();
-        widgets.hovered.bg_stroke = egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
+        widgets.hovered.bg_stroke = egui::Stroke::new(1.0, glass_color(tokens.focus_ring, 72));
         widgets.hovered.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
         widgets.active.bg_fill = pressed.to_color32();
-        widgets.active.bg_stroke = egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
+        widgets.active.bg_stroke = egui::Stroke::new(1.0, glass_color(tokens.focus_ring, 110));
         widgets.active.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
         widgets.noninteractive.bg_fill = tokens.disabled.to_color32();
         widgets.noninteractive.fg_stroke =
             egui::Stroke::new(1.0, tokens.text_disabled.to_color32());
 
         let button = egui::Button::new(cached_text(label, 11.5, foreground, true))
-            .corner_radius(egui::CornerRadius::same(6))
-            .min_size(egui::vec2(74.0, 30.0));
+            .corner_radius(egui::CornerRadius::same(13))
+            .min_size(egui::vec2(82.0, 34.0));
 
         if matches!(kind, ButtonKind::Disabled) {
             ui.add_enabled(false, button)
@@ -266,31 +218,23 @@ pub fn navigation_item(
     active: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let fill = if active {
-        tokens.selection
-    } else {
-        tokens.background
-    };
     let text = if active {
         tokens.text_primary
     } else {
         tokens.text_secondary
     };
-    let border = if active {
-        tokens.accent
+    let fill = if active {
+        glass_color(tokens.accent, 34)
     } else {
-        tokens.border_subtle
+        egui::Color32::TRANSPARENT
     };
 
     ui.add(
-        egui::Button::new(cached_text(label, 11.5, text, true))
-            .fill(fill.to_color32())
-            .stroke(egui::Stroke::new(
-                if active { 1.0 } else { 0.0 },
-                border.to_color32(),
-            ))
-            .corner_radius(egui::CornerRadius::same(6))
-            .min_size(egui::vec2(ui.available_width(), 30.0)),
+        egui::Button::new(cached_text(label, 12.0, text, active))
+            .fill(fill)
+            .stroke(egui::Stroke::NONE)
+            .corner_radius(egui::CornerRadius::same(15))
+            .min_size(egui::vec2(ui.available_width(), 35.0)),
     )
 }
 
@@ -305,8 +249,8 @@ pub fn status_pill(ui: &mut egui::Ui, label: &'static str, tone: StatusTone, tok
 
     egui::Frame::new()
         .fill(background.to_color32())
-        .corner_radius(egui::CornerRadius::same(5))
-        .inner_margin(egui::Margin::symmetric(8, 4))
+        .corner_radius(egui::CornerRadius::same(11))
+        .inner_margin(egui::Margin::symmetric(9, 5))
         .show(ui, |ui| {
             ui.label(cached_text(label, 9.5, foreground, true));
         });
@@ -327,4 +271,11 @@ pub fn information_row(
     ui.add_space(3.0);
     ui.separator();
     ui.add_space(6.0);
+}
+
+pub fn glass_panel_frame(_tokens: ThemeTokens, padding: egui::Margin, _tint: Rgb) -> GlassPanel {
+    GlassPanel::new()
+        .padding(padding)
+        .fill_width(true)
+        .corner_radius(22.0)
 }

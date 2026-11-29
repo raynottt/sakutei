@@ -31,7 +31,7 @@ fn main() -> eframe::Result {
             .with_title("SAKUTEI — 作庭")
             .with_inner_size([1440.0, 900.0])
             .with_min_inner_size([860.0, 600.0]),
-        renderer: eframe::Renderer::Glow,
+        renderer: eframe::Renderer::Wgpu,
         centered: true,
         ..Default::default()
     };
@@ -40,12 +40,10 @@ fn main() -> eframe::Result {
         "SAKUTEI — 作庭",
         native_options,
         Box::new(move |creation_context| {
-            Ok(Box::new(app::SakuteiApp::new(
-                creation_context,
-                database,
-                active_theme,
-                design_preview,
-            )))
+            let app =
+                app::SakuteiApp::new(creation_context, database, active_theme, design_preview)
+                    .map_err(std::io::Error::other)?;
+            Ok(Box::new(app))
         }),
     )
 }

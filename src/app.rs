@@ -1,4 +1,7 @@
 use eframe::egui::{self, Align, Layout, Stroke};
+use egui_prismglass::{
+    BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
+};
 
 use crate::{
     db::Database,
@@ -6,7 +9,7 @@ use crate::{
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
         glass_color, glass_panel_frame, information_row, muted_text, navigation_item,
-        paint_ambient_backdrop, section_title, status_pill, styled_button,
+        section_title, status_pill, styled_button,
     },
 };
 
@@ -43,10 +46,15 @@ impl SakuteiApp {
         database: Database,
         active_theme: &'static ThemeDefinition,
         design_preview: bool,
-    ) -> Self {
+    ) -> Result<Self, String> {
         active_theme.apply(&creation_context.egui_ctx);
+        let render_state = creation_context.wgpu_render_state.as_ref().ok_or_else(|| {
+            "SAKUTEI requires the WGPU renderer for native Liquid Glass optics.".to_owned()
+        })?;
+        egui_prismglass::blur_wgpu::install(&creation_context.egui_ctx, render_state);
+        apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
-        Self {
+        Ok(Self {
             database,
             theme_id: active_theme.id,
             design_preview,
@@ -58,7 +66,7 @@ impl SakuteiApp {
             selected_category: None,
             inspector_expanded: false,
             theme_save_failed: false,
-        }
+        })
     }
 
     fn theme(&self) -> &'static ThemeDefinition {
@@ -76,6 +84,7 @@ impl SakuteiApp {
 
         self.theme_id = id;
         self.theme().apply(context);
+        apply_prism_theme(context, self.theme());
         self.theme_save_failed = self
             .database
             .set_preference("theme", &id.storage_key())
@@ -89,111 +98,115 @@ impl SakuteiApp {
 
         egui::Panel::top("sakutei_header")
             .resizable(false)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(18, 10),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    brand_mark(ui, colors.accent);
-                    ui.vertical(|ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.surface).show(
+                    ui,
+                    |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(cached_text("SAKUTEI", 15.0, colors.text_primary, true));
-                            ui.label(cached_text("作庭", 12.0, colors.accent_hover, false));
-                        });
-                        ui.label(cached_text(
-                            "A PERSONAL DESKTOP ATELIER",
-                            9.0,
-                            colors.text_muted,
-                            true,
-                        ));
-                    });
+                            brand_mark(ui, colors.accent);
+                            ui.vertical(|ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(cached_text(
+                                        "SAKUTEI",
+                                        15.0,
+                                        colors.text_primary,
+                                        true,
+                                    ));
+                                    ui.label(cached_text("作庭", 12.0, colors.accent_hover, false));
+                                });
+                                ui.label(cached_text(
+                                    "A PERSONAL DESKTOP ATELIER",
+                                    9.0,
+                                    colors.text_muted,
+                                    true,
+                                ));
+                            });
 
-                    ui.add_space(12.0);
-                    ui.separator();
-                    ui.add_space(6.0);
+                            ui.add_space(12.0);
+                            ui.separator();
+                            ui.add_space(6.0);
 
-                    if screen_width < 1024.0
-                        && ui
-                            .add_sized(
-                                [88.0, 34.0],
-                                egui::Button::new("CATEGORIES")
-                                    .corner_radius(egui::CornerRadius::same(8)),
-                            )
-                            .clicked()
-                    {
-                        self.navigation_expanded = !self.navigation_expanded;
-                    }
+                            if screen_width < 1024.0
+                                && ui
+                                    .add_sized(
+                                        [88.0, 34.0],
+                                        egui::Button::new("CATEGORIES")
+                                            .corner_radius(egui::CornerRadius::same(8)),
+                                    )
+                                    .clicked()
+                            {
+                                self.navigation_expanded = !self.navigation_expanded;
+                            }
 
-                    if screen_width < 1160.0
-                        && ui
-                            .add_sized(
-                                [72.0, 34.0],
-                                egui::Button::new("DETAILS")
-                                    .corner_radius(egui::CornerRadius::same(8)),
-                            )
-                            .clicked()
-                    {
-                        self.inspector_expanded = !self.inspector_expanded;
-                    }
+                            if screen_width < 1160.0
+                                && ui
+                                    .add_sized(
+                                        [72.0, 34.0],
+                                        egui::Button::new("DETAILS")
+                                            .corner_radius(egui::CornerRadius::same(8)),
+                                    )
+                                    .clicked()
+                            {
+                                self.inspector_expanded = !self.inspector_expanded;
+                            }
 
-                    let search_width = if screen_width >= 1280.0 {
-                        250.0
-                    } else if screen_width >= 1024.0 {
-                        180.0
-                    } else {
-                        112.0
-                    };
-                    ui.add_sized(
-                        [search_width, 36.0],
-                        egui::TextEdit::singleline(&mut self.search_query)
-                            .hint_text(cached_text(
-                                "Search SAKUTEI",
-                                10.5,
-                                colors.text_muted,
-                                false,
-                            ))
-                            .margin(egui::Margin::symmetric(10, 6)),
-                    );
-
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if self.design_preview {
-                            status_pill(ui, "DESIGN PREVIEW", StatusTone::Information, colors);
-                            ui.add_space(8.0);
-                        }
-
-                        glass_panel_frame(
-                            colors,
-                            egui::Margin::symmetric(8, 3),
-                            colors.surface_overlay,
-                        )
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                eyebrow(ui, "THEME", colors.accent);
-                                egui::ComboBox::from_id_salt("sakutei-theme-selector")
-                                    .selected_text(format!(
-                                        "{}  {}",
-                                        active_theme.name, active_theme.japanese
+                            let search_width = if screen_width >= 1280.0 {
+                                250.0
+                            } else if screen_width >= 1024.0 {
+                                180.0
+                            } else {
+                                112.0
+                            };
+                            ui.add_sized(
+                                [search_width, 36.0],
+                                egui::TextEdit::singleline(&mut self.search_query)
+                                    .hint_text(cached_text(
+                                        "Search SAKUTEI",
+                                        10.5,
+                                        colors.text_muted,
+                                        false,
                                     ))
-                                    .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
-                                    .show_ui(ui, |ui| {
-                                        ui.set_min_width(184.0);
-                                        for candidate in THEMES {
-                                            ui.selectable_value(
-                                                &mut selected_theme,
-                                                candidate.id,
-                                                format!(
-                                                    "{}    {}",
-                                                    candidate.name, candidate.japanese
-                                                ),
-                                            );
-                                        }
-                                    });
+                                    .margin(egui::Margin::symmetric(10, 6)),
+                            );
+
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if self.design_preview {
+                                    status_pill(
+                                        ui,
+                                        "DESIGN PREVIEW",
+                                        StatusTone::Information,
+                                        colors,
+                                    );
+                                    ui.add_space(8.0);
+                                }
+
+                                ui.horizontal(|ui| {
+                                    eyebrow(ui, "THEME", colors.text_muted);
+                                    egui::ComboBox::from_id_salt("sakutei-theme-selector")
+                                        .selected_text(format!(
+                                            "{}  {}",
+                                            active_theme.name, active_theme.japanese
+                                        ))
+                                        .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
+                                        .show_ui(ui, |ui| {
+                                            ui.set_min_width(184.0);
+                                            for candidate in THEMES {
+                                                ui.selectable_value(
+                                                    &mut selected_theme,
+                                                    candidate.id,
+                                                    format!(
+                                                        "{}    {}",
+                                                        candidate.name, candidate.japanese
+                                                    ),
+                                                );
+                                            }
+                                        });
+                                });
                             });
                         });
-                    });
-                });
+                    },
+                );
             });
 
         if selected_theme != self.theme_id {
@@ -208,41 +221,49 @@ impl SakuteiApp {
         egui::Panel::left("sakutei_navigation")
             .resizable(false)
             .exact_size(width)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(12, 16),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                eyebrow(ui, "WORKSPACE", colors.text_muted);
-                ui.add_space(9.0);
-                if navigation_item(ui, "All", self.selected_category.is_none(), colors).clicked() {
-                    self.selected_category = None;
-                }
+                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.surface).show(
+                    ui,
+                    |ui| {
+                        eyebrow(ui, "WORKSPACE", colors.text_muted);
+                        ui.add_space(9.0);
+                        if navigation_item(ui, "All", self.selected_category.is_none(), colors)
+                            .clicked()
+                        {
+                            self.selected_category = None;
+                        }
 
-                ui.add_space(22.0);
-                eyebrow(ui, "CATEGORIES", colors.text_muted);
-                ui.add_space(8.0);
+                        ui.add_space(22.0);
+                        eyebrow(ui, "CATEGORIES", colors.text_muted);
+                        ui.add_space(8.0);
 
-                for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
-                    if navigation_item(ui, label, self.selected_category == Some(index), colors)
-                        .clicked()
-                    {
-                        self.selected_category = Some(index);
-                    }
-                    ui.add_space(5.0);
-                }
+                        for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
+                            if navigation_item(
+                                ui,
+                                label,
+                                self.selected_category == Some(index),
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                self.selected_category = Some(index);
+                            }
+                            ui.add_space(5.0);
+                        }
 
-                ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                    ui.separator();
-                    muted_text(
-                        ui,
-                        "A considered space for your desktop.",
-                        colors.text_muted,
-                    );
-                    ui.add_space(5.0);
-                    eyebrow(ui, "SAKUTEI / 03", colors.accent);
-                });
+                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                            ui.separator();
+                            muted_text(
+                                ui,
+                                "A considered space for your desktop.",
+                                colors.text_muted,
+                            );
+                            ui.add_space(5.0);
+                            eyebrow(ui, "SAKUTEI / 03", colors.accent);
+                        });
+                    },
+                );
             });
     }
 
@@ -253,12 +274,9 @@ impl SakuteiApp {
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
             .exact_size(width)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(15, 16),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.surface).show(ui, |ui| {
                 eyebrow(ui, "INSPECTOR", colors.text_muted);
                 ui.add_space(17.0);
                 section_title(ui, "Nothing selected", colors.text_primary);
@@ -287,6 +305,8 @@ impl SakuteiApp {
                     "No catalog entries are loaded in this milestone.",
                     colors.text_muted,
                 );
+
+                });
             });
     }
 
@@ -295,43 +315,43 @@ impl SakuteiApp {
 
         egui::Panel::bottom("sakutei_operation_bar")
             .resizable(false)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(18, 8),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
-                    ui.add_space(7.0);
-                    ui.label(cached_text(
-                        "No operations queued",
-                        10.5,
-                        colors.text_secondary,
-                        false,
-                    ));
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.surface).show(
+                    ui,
+                    |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
+                            ui.add_space(7.0);
+                            ui.label(cached_text(
+                                "No operations queued",
+                                10.5,
+                                colors.text_secondary,
+                                false,
+                            ));
 
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let _ = styled_button(ui, "Review selection", ButtonKind::Disabled, colors);
-                        if self.theme_save_failed {
-                            status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
-                        } else {
-                            muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
-                        }
-                    });
-                });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let _ = styled_button(
+                                    ui,
+                                    "Review selection",
+                                    ButtonKind::Disabled,
+                                    colors,
+                                );
+                                if self.theme_save_failed {
+                                    status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
+                                } else {
+                                    muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
+                                }
+                            });
+                        });
+                    },
+                );
             });
     }
 
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
-        let colors = self.tokens();
-
         egui::CentralPanel::default()
-            .frame(
-                egui::Frame::new()
-                    .fill(glass_color(colors.background, 226))
-                    .inner_margin(egui::Margin::symmetric(28, 24)),
-            )
+            .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(32, 28)))
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
@@ -358,7 +378,7 @@ impl SakuteiApp {
         ui.add_space(16.0);
         ui.label(cached_text(
             "Your desktop, composed with intention.",
-            25.0,
+            28.0,
             colors.text_primary,
             true,
         ));
@@ -369,10 +389,10 @@ impl SakuteiApp {
             colors.text_secondary,
         );
 
-        ui.add_space(22.0);
+        ui.add_space(26.0);
         self.draw_landscape_surface(ui);
 
-        ui.add_space(17.0);
+        ui.add_space(20.0);
         ui.columns(3, |columns| {
             self.draw_principle_card(
                 &mut columns[0],
@@ -405,152 +425,113 @@ impl SakuteiApp {
     fn draw_landscape_surface(&self, ui: &mut egui::Ui) {
         let colors = self.tokens();
         let width = ui.available_width().max(260.0);
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 226.0), egui::Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 238.0), egui::Sense::hover());
         let painter = ui.painter_at(rect);
-        let radius = egui::CornerRadius::same(18);
+        let radius = egui::CornerRadius::same(24);
 
+        // The hero is a standard content surface. Liquid Glass is reserved for floating
+        // navigation and controls above the content layer.
         painter.rect_filled(
-            rect.translate(egui::vec2(0.0, 9.0)),
+            rect.translate(egui::vec2(0.0, 7.0)),
             radius,
-            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 76),
+            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 30),
         );
-        let glow_center = egui::pos2(rect.right() - 142.0, rect.center().y + 2.0);
-        for (glow_radius, alpha) in [
-            (154.0, 3),
-            (126.0, 4),
-            (98.0, 5),
-            (72.0, 7),
-            (48.0, 9),
-            (26.0, 12),
-        ] {
-            painter.circle_filled(glow_center, glow_radius, glass_color(colors.accent, alpha));
-        }
-
-        painter.rect_filled(rect, radius, glass_color(colors.card_background, 218));
+        painter.rect_filled(rect, radius, colors.background_secondary.to_rgba(238));
         painter.rect_stroke(
             rect,
             radius,
-            Stroke::new(1.0, glass_color(colors.border_strong, 94)),
+            Stroke::new(1.0, glass_color(colors.border_subtle, 92)),
             egui::StrokeKind::Inside,
         );
-        painter.rect_stroke(
-            rect.shrink(1.5),
-            egui::CornerRadius::same(17),
-            Stroke::new(
-                1.0,
-                egui::Color32::from_rgba_unmultiplied(244, 250, 255, 30),
-            ),
-            egui::StrokeKind::Inside,
-        );
-        painter.line_segment(
-            [
-                egui::pos2(rect.left() + 22.0, rect.top() + 1.5),
-                egui::pos2(rect.right() - 22.0, rect.top() + 1.5),
-            ],
-            Stroke::new(
-                1.0,
-                egui::Color32::from_rgba_unmultiplied(255, 255, 255, 62),
-            ),
-        );
 
-        let grid = egui::Color32::from_rgba_unmultiplied(230, 240, 255, 8);
-        for step in 0..7 {
-            let x = rect.left() + 24.0 + step as f32 * 54.0;
-            if x < rect.right() - 250.0 {
-                painter.line_segment(
-                    [
-                        egui::pos2(x, rect.top() + 20.0),
-                        egui::pos2(x, rect.bottom() - 20.0),
-                    ],
-                    Stroke::new(1.0, grid),
-                );
-            }
-        }
-
-        let left = rect.left() + 30.0;
-        let top = rect.top() + 30.0;
+        let left = rect.left() + 32.0;
+        let top = rect.top() + 34.0;
         painter.text(
             egui::pos2(left, top),
             egui::Align2::LEFT_TOP,
-            "THE PERSONAL DESKTOP ATELIER",
-            egui::FontId::proportional(9.5),
+            "SAKUTEI  /  THE DESKTOP ATELIER",
+            egui::FontId::proportional(10.0),
             colors.accent_hover.to_color32(),
         );
         painter.text(
-            egui::pos2(left, top + 34.0),
+            egui::pos2(left, top + 39.0),
             egui::Align2::LEFT_TOP,
             "Make room for what matters.",
-            egui::FontId::proportional(22.0),
+            egui::FontId::proportional(25.0),
             colors.text_primary.to_color32(),
         );
         painter.text(
-            egui::pos2(left, top + 68.0),
+            egui::pos2(left, top + 78.0),
             egui::Align2::LEFT_TOP,
             "A quieter canvas. A more personal Windows.",
-            egui::FontId::proportional(11.5),
+            egui::FontId::proportional(13.0),
             colors.text_secondary.to_color32(),
         );
         painter.text(
-            egui::pos2(left, rect.bottom() - 27.0),
+            egui::pos2(left, rect.bottom() - 30.0),
             egui::Align2::LEFT_BOTTOM,
             "DISCOVER     /     COMPOSE     /     REFINE",
-            egui::FontId::proportional(9.0),
+            egui::FontId::proportional(9.5),
             colors.text_muted.to_color32(),
         );
 
-        let chip = egui::Rect::from_min_size(
-            egui::pos2(rect.right() - 224.0, rect.top() + 18.0),
-            egui::vec2(194.0, 27.0),
-        );
-        painter.rect_filled(
-            chip,
-            egui::CornerRadius::same(13),
-            glass_color(colors.surface_elevated, 220),
-        );
-        painter.rect_stroke(
-            chip,
-            egui::CornerRadius::same(13),
-            Stroke::new(1.0, glass_color(colors.border_strong, 100)),
-            egui::StrokeKind::Inside,
-        );
-        painter.text(
-            chip.center(),
-            egui::Align2::CENTER_CENTER,
-            format!("{}  /  ACTIVE THEME", self.theme().name),
-            egui::FontId::proportional(8.5),
-            colors.text_primary.to_color32(),
-        );
-
-        let origin = egui::pos2(rect.right() - 166.0, rect.top() + 132.0);
-        for (ring, alpha) in [(74.0, 24), (54.0, 34), (34.0, 46)] {
+        // Soft, layered light without the old stack of bevel boxes and borders.
+        let origin = egui::pos2(rect.right() - 170.0, rect.center().y + 3.0);
+        for (glow_radius, alpha) in [(112.0, 3), (88.0, 5), (66.0, 8), (48.0, 12), (32.0, 17)] {
+            painter.circle_filled(origin, glow_radius, glass_color(colors.accent, alpha));
+        }
+        for (ring, alpha) in [(82.0, 22), (67.0, 28), (48.0, 42)] {
             painter.circle_stroke(
                 origin,
                 ring,
-                Stroke::new(1.0, glass_color(colors.focus_ring, alpha)),
+                Stroke::new(1.0, glass_color(colors.accent_hover, alpha)),
             );
         }
-        let path = [
-            origin + egui::vec2(-104.0, 35.0),
-            origin + egui::vec2(-67.0, 10.0),
-            origin + egui::vec2(-26.0, 23.0),
-            origin + egui::vec2(14.0, -17.0),
-            origin + egui::vec2(59.0, -42.0),
+        painter.circle_filled(origin, 31.0, glass_color(colors.surface_elevated, 176));
+        painter.circle_stroke(
+            origin,
+            31.0,
+            Stroke::new(1.0, glass_color(colors.text_primary, 96)),
+        );
+        painter.circle_stroke(
+            origin,
+            25.0,
+            Stroke::new(1.0, glass_color(colors.accent_hover, 118)),
+        );
+        painter.circle_filled(
+            origin + egui::vec2(-10.0, -11.0),
+            6.0,
+            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 148),
+        );
+        painter.circle_filled(
+            origin + egui::vec2(12.0, 10.0),
+            3.0,
+            glass_color(colors.accent_hover, 190),
+        );
+
+        let orbit = [
+            origin + egui::vec2(-82.0, 16.0),
+            origin + egui::vec2(-55.0, -28.0),
+            origin + egui::vec2(-8.0, -43.0),
+            origin + egui::vec2(48.0, -20.0),
+            origin + egui::vec2(78.0, 18.0),
         ];
-        for segment in path.windows(2) {
+        for segment in orbit.windows(2) {
             painter.line_segment(
                 [segment[0], segment[1]],
-                Stroke::new(1.5, glass_color(colors.accent_hover, 190)),
+                Stroke::new(1.0, glass_color(colors.focus_ring, 36)),
             );
         }
-        painter.circle_filled(path[1], 5.0, colors.accent.to_color32());
-        painter.circle_filled(path[3], 4.0, colors.accent_hover.to_color32());
-        painter.circle_filled(path[4], 3.5, colors.text_primary.to_color32());
-        painter.circle_stroke(
-            path[4],
-            10.0,
-            Stroke::new(1.0, glass_color(colors.text_primary, 112)),
+        painter.circle_filled(orbit[1], 3.5, glass_color(colors.accent_hover, 172));
+        painter.circle_filled(orbit[3], 3.0, glass_color(colors.text_primary, 138));
+
+        painter.text(
+            egui::pos2(rect.right() - 30.0, rect.top() + 28.0),
+            egui::Align2::RIGHT_TOP,
+            format!("{}  /  ACTIVE THEME", self.theme().name),
+            egui::FontId::proportional(9.0),
+            colors.text_muted.to_color32(),
         );
-        painter.circle_filled(origin, 2.5, glass_color(colors.text_primary, 190));
     }
 
     fn draw_principle_card(
@@ -707,18 +688,16 @@ impl SakuteiApp {
                     colors.text_secondary,
                 );
             });
-            card_frame(colors, 11, colors.selection)
-                .stroke(Stroke::new(1.0, colors.accent.to_color32()))
-                .show(&mut columns[1], |ui| {
-                    eyebrow(ui, "SELECTED", colors.accent);
-                    ui.add_space(5.0);
-                    section_title(ui, "Selected card", colors.text_primary);
-                    muted_text(
-                        ui,
-                        "Selection uses tone and outline.",
-                        colors.text_secondary,
-                    );
-                });
+            card_frame(colors, 11, colors.selection).show(&mut columns[1], |ui| {
+                eyebrow(ui, "SELECTED", colors.accent);
+                ui.add_space(5.0);
+                section_title(ui, "Selected card", colors.text_primary);
+                muted_text(
+                    ui,
+                    "Selection uses tone and outline.",
+                    colors.text_secondary,
+                );
+            });
             card_frame(colors, 11, colors.background_secondary).show(&mut columns[2], |ui| {
                 eyebrow(ui, "DISABLED", colors.text_disabled);
                 ui.add_space(5.0);
@@ -771,6 +750,170 @@ impl SakuteiApp {
     }
 }
 
+fn liquid_surface(
+    mut surface: GlassSurfaceTokens,
+    accent: egui::Color32,
+    is_dark: bool,
+    optics: [f32; 4],
+    floating: bool,
+) -> GlassSurfaceTokens {
+    let [blur_radius, refraction, dispersion, corner_radius] = optics;
+    let accent_glow = egui::Color32::from_rgba_unmultiplied(
+        accent.r(),
+        accent.g(),
+        accent.b(),
+        if is_dark { 74 } else { 60 },
+    );
+
+    surface.tint = if is_dark {
+        egui::Color32::from_rgba_unmultiplied(174, 190, 218, 40)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104)
+    };
+    surface.gradient_top = if is_dark {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 52)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 196)
+    };
+    surface.gradient_bottom = if is_dark {
+        egui::Color32::from_rgba_unmultiplied(116, 135, 176, 22)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(226, 234, 248, 78)
+    };
+    surface.border = if is_dark {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 44)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(45, 55, 76, 38)
+    };
+    surface.specular_top = if is_dark {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 142)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 218)
+    };
+    surface.specular_accent = accent_glow;
+    surface.inner_glow = if is_dark {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 24)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104)
+    };
+    surface.corner_radius = corner_radius;
+    surface.blur_radius = blur_radius;
+    surface.border_width = 0.75;
+    surface.prism_intensity = if floating { 0.24 } else { 0.16 };
+    surface.vibrancy = 1.16;
+    surface.refraction_strength = refraction;
+    surface.chromatic_dispersion = dispersion;
+    surface.grain_intensity = 0.006;
+    surface.blur_tint_alpha = if is_dark { 0.50 } else { 0.58 };
+    surface.shadow = if floating {
+        egui::Shadow {
+            offset: [0, 12],
+            blur: 30,
+            spread: 0,
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 84 } else { 28 }),
+        }
+    } else {
+        egui::Shadow {
+            offset: [0, 6],
+            blur: 20,
+            spread: 0,
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 52 } else { 18 }),
+        }
+    };
+    surface.contact_shadow = if floating {
+        egui::Shadow {
+            offset: [0, 2],
+            blur: 7,
+            spread: 0,
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 72 } else { 18 }),
+        }
+    } else {
+        egui::Shadow::NONE
+    };
+    surface
+}
+
+fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
+    let is_dark = definition.mode == theme::ThemeMode::Dark;
+    let mut prism = if is_dark {
+        PrismTheme::onyx()
+    } else {
+        PrismTheme::frost()
+    };
+    let colors = definition.colors;
+    let accent = colors.accent.to_color32();
+
+    prism.name = definition.name.to_owned();
+    prism.surface_style = SurfaceStyle::Glass;
+    prism.backdrop_scene = BackdropScene::LiquidPrism;
+    prism.palette.canvas = if is_dark {
+        egui::Color32::from_rgb(9, 11, 17)
+    } else {
+        egui::Color32::from_rgb(244, 245, 250)
+    };
+    prism.palette.canvas_secondary = if is_dark {
+        egui::Color32::from_rgb(17, 20, 29)
+    } else {
+        egui::Color32::from_rgb(229, 233, 243)
+    };
+    prism.palette.orb_primary = colors.accent.to_color32();
+    prism.palette.orb_secondary = colors.accent_hover.to_color32();
+    prism.palette.orb_accent = colors.focus_ring.to_color32();
+    prism.palette.text_primary = colors.text_primary.to_color32();
+    prism.palette.text_secondary = colors.text_secondary.to_color32();
+    prism.palette.text_muted = colors.text_muted.to_color32();
+    prism.palette.accent = accent;
+    prism.palette.accent_warm = colors.accent_hover.to_color32();
+
+    prism.surface_subtle = liquid_surface(
+        prism.surface_subtle,
+        accent,
+        is_dark,
+        [16.0, 0.58, 0.12, 16.0],
+        false,
+    );
+    prism.surface_card = liquid_surface(
+        prism.surface_card,
+        accent,
+        is_dark,
+        [20.0, 0.68, 0.16, 18.0],
+        false,
+    );
+    prism.surface_panel = liquid_surface(
+        prism.surface_panel,
+        accent,
+        is_dark,
+        [28.0, 0.82, 0.18, 22.0],
+        true,
+    );
+    prism.surface_sidebar = liquid_surface(
+        prism.surface_sidebar,
+        accent,
+        is_dark,
+        [32.0, 0.88, 0.20, 24.0],
+        true,
+    );
+    prism.surface_floating = liquid_surface(
+        prism.surface_floating,
+        accent,
+        is_dark,
+        [36.0, 0.94, 0.22, 24.0],
+        true,
+    );
+
+    prism.real_blur_enabled = true;
+    prism.glass_opacity_scale = 0.88;
+    prism.specular_scale = 0.76;
+    prism.radius_scale = 1.06;
+    prism.prism_scale = 0.78;
+    prism.blur_radius_scale = 1.0;
+    prism.refraction_scale = 0.96;
+    prism.dispersion_scale = 0.78;
+    prism.vibrancy_scale = 1.08;
+    prism.grain_scale = 0.55;
+    prism.apply(context);
+}
+
 impl eframe::App for SakuteiApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let screen_width = ui.max_rect().width();
@@ -779,7 +922,8 @@ impl eframe::App for SakuteiApp {
         let show_navigation = screen_width >= 1024.0 || self.navigation_expanded;
         let show_inspector = screen_width >= 1160.0 || self.inspector_expanded;
 
-        paint_ambient_backdrop(ui, self.tokens());
+        let prism = PrismTheme::from_ctx(ui.ctx());
+        paint_prism_backdrop_ui(ui, ui.max_rect(), &prism, ui.input(|i| i.time) as f32, 1.0);
         self.draw_header(ui, &context, screen_width);
         self.draw_status_bar(ui);
 
