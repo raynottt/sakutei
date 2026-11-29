@@ -111,5 +111,5 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # GitHub-hosted Windows runners do not provide a reliable interactive
-      # OpenGL desktop. Real startup and RAM acceptance use the local PID script.
+      # GitHub-hosted Windows runners do not provide a reliable interactive desktop.
+      # Real startup and RAM acceptance use the local PID script.

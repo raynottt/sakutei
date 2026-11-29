@@ -137,7 +137,7 @@ pub fn styled_button(
     kind: ButtonKind,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let (background, hovered, pressed, foreground, border) = match kind {
+    let (background, hovered, pressed, foreground, _border) = match kind {
         ButtonKind::Primary => (
             tokens.accent,
             tokens.accent_hover,

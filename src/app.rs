@@ -355,8 +355,6 @@ impl SakuteiApp {
     }
 
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
-        let colors = self.tokens();
-
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::NONE
