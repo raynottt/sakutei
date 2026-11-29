@@ -40,13 +40,9 @@ fn main() -> eframe::Result {
         "SAKUTEI — 作庭",
         native_options,
         Box::new(move |creation_context| {
-            let app = app::SakuteiApp::new(
-                creation_context,
-                database,
-                active_theme,
-                design_preview,
-            )
-            .map_err(std::io::Error::other)?;
+            let app =
+                app::SakuteiApp::new(creation_context, database, active_theme, design_preview)
+                    .map_err(std::io::Error::other)?;
             Ok(Box::new(app))
         }),
     )
