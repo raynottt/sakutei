@@ -25,7 +25,10 @@ impl fmt::Display for DatabaseError {
             Self::Sql(error) => write!(formatter, "SQLite error: {error}"),
             Self::Json(error) => write!(formatter, "preference serialization error: {error}"),
             Self::MissingUserDataDirectory => {
-                write!(formatter, "the current user's data directory is unavailable")
+                write!(
+                    formatter,
+                    "the current user's data directory is unavailable"
+                )
             }
             Self::UnsupportedSchemaVersion { found, supported } => write!(
                 formatter,
@@ -177,9 +180,7 @@ fn user_data_directory() -> DatabaseResult<PathBuf> {
     {
         let base_directory = env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
-            .or_else(|| {
-                env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
-            })
+            .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
             .ok_or(DatabaseError::MissingUserDataDirectory)?;
 
         Ok(base_directory.join("sakutei"))
@@ -230,10 +231,7 @@ fn apply_migrations(connection: &mut Connection) -> DatabaseResult<()> {
     Ok(())
 }
 
-fn apply_migration(
-    connection: &mut Connection,
-    migration: &Migration,
-) -> DatabaseResult<()> {
+fn apply_migration(connection: &mut Connection, migration: &Migration) -> DatabaseResult<()> {
     let transaction = connection.transaction()?;
     transaction.execute_batch(migration.sql)?;
     transaction.pragma_update(None, "user_version", migration.version)?;
@@ -269,10 +267,8 @@ mod tests {
     impl TestDatabasePath {
         fn new() -> Self {
             let sequence = NEXT_TEST_DATABASE.fetch_add(1, Ordering::Relaxed);
-            let path = env::temp_dir().join(format!(
-                "sakutei-test-{}-{sequence}.db",
-                std::process::id()
-            ));
+            let path =
+                env::temp_dir().join(format!("sakutei-test-{}-{sequence}.db", std::process::id()));
 
             Self(path)
         }
@@ -404,9 +400,9 @@ mod tests {
 
         assert!(apply_migration(&mut connection, &invalid_migration).is_err());
 
-        let version =
-            connection.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
-                .expect("schema version should remain readable");
+        let version = connection
+            .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+            .expect("schema version should remain readable");
 
         let table_count = connection
             .query_row(
