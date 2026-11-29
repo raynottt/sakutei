@@ -1,0 +1,90 @@
+# SAKUTEI — Architecture Baseline
+
+## 1. Mandatory stack
+
+- Language: Rust, edition 2024.
+- Desktop UI: eframe / egui.
+- Renderer: Glow (OpenGL) explicitly.
+- Local database: SQLite, mandatory.
+- Target: native Windows desktop application.
+
+Do not introduce Tauri, Electron, a WebView shell, or WGPU. Any proposed deviation requires an explicit architecture decision and user approval.
+
+## 2. Proposed boundaries
+
+Keep responsibilities separated; exact module names may evolve after Stage 02.
+
+- **app:** application lifecycle, routing between the catalog and item inspector.
+- **ui:** egui views, widgets, theme tokens, accessibility and input handling.
+- **catalog:** catalog records, categories, search, filtering, source references.
+- **sources:** official upstream metadata and release discovery.
+- **install:** planning, queue, installer adapters, verification and cancellation.
+- **detection:** installed application discovery and version detection.
+- **config:** safe configuration discovery, import, backup and restore.
+- **resources:** wallpapers, cursors, themes, previews and local asset metadata.
+- **db:** SQLite connection management, migrations, repositories.
+- **platform/windows:** Windows-specific APIs, registry inspection, shell integration and narrowly scoped elevation.
+- **telemetry/logging:** local diagnostics; no undisclosed telemetry.
+
+Avoid circular dependencies. UI code must not own installation logic or perform blocking I/O.
+
+## 3. SQLite responsibilities
+
+SQLite is the source of truth for structured application state:
+- catalog metadata and source references;
+- user preferences and selected theme;
+- installed-state snapshots and detection timestamps;
+- operation queue/history and verification outcomes;
+- resource metadata and preview references;
+- configuration backup metadata.
+
+Large downloads, archives, images, and backup payloads belong in managed files on disk; store paths, hashes when verified, sizes, and metadata in SQLite. Use migrations and transactional updates. Never store secrets or installer credentials in the database.
+
+## 4. Concurrency and responsiveness
+
+- No network, disk-heavy archive extraction, or installer work on the UI thread.
+- Use bounded worker pools and bounded channels.
+- Make cancellation cooperative and report when an operation cannot be safely interrupted.
+- Cache with explicit size and age limits.
+- Decode previews lazily and at bounded dimensions.
+- Avoid repeated database queries and allocations inside every UI frame.
+- Keep UI state snapshots cheap to clone and update.
+
+## 5. Installation state machine
+
+At minimum represent: queued, validating, downloading, verifying, awaiting-approval, installing, checking, succeeded, failed, cancelled, and skipped/already-installed.
+
+Transitions must be explicit and logged. A successful process exit is not sufficient proof of installation; perform an appropriate post-install check. Never report success before verification.
+
+## 6. Trust and privilege boundaries
+
+- Prefer official GitHub releases and vendor download pages.
+- Use WinGet only when the package identity and source are verified.
+- Validate download origin, expected file type, size limits, and archive paths.
+- Verify signatures/checksums when provided by an authoritative source. Never invent expected values.
+- Do not execute arbitrary scripts or commands supplied by catalog metadata.
+- Use documented, fixed installer arguments; do not interpolate untrusted input into command lines.
+- Run unprivileged by default. Request UAC only for a specific operation that genuinely requires elevation.
+- Never disable Windows security controls or bypass SmartScreen.
+- Do not silently change startup, services, registry, firewall, or system-wide settings.
+
+## 7. Failure and recovery
+
+- Preserve original files before modifying configuration.
+- Make backups before changes and record their location and restore instructions.
+- Treat rollback as best-effort unless the operation is demonstrably reversible.
+- Surface partial failure and manual recovery steps.
+- Keep operation logs useful but avoid collecting sensitive user content.
+
+## 8. Performance targets
+
+Initial targets (to be validated, not advertised as achieved):
+- Idle private working set: <= 65 MiB.
+- Typical interactive use: <= 85 MiB.
+- Peak with several selected components and active previews/build operations: <= 120 MiB.
+
+Record OS version, build profile, hardware, measurement method, and workload. Do not claim compliance without repeatable measurements.
+
+## 9. Testing baseline
+
+Unit-test parsers, state transitions, path validation, version comparison, and database migrations. Integration-test detection and installer adapters using fixtures or safe test packages. Test cancellation, interrupted downloads, corrupt archives, missing signatures, insufficient privileges, and existing user configurations.
