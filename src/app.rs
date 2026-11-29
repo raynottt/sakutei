@@ -15,6 +15,7 @@ pub struct SakuteiApp {
     // Database access remains outside the per-frame UI path.
     _database: Database,
     theme: &'static ThemeDefinition,
+    theme_label: String,
     schema_version_label: String,
 }
 
@@ -26,11 +27,13 @@ impl SakuteiApp {
     ) -> Self {
         active_theme.apply(&creation_context.egui_ctx);
 
+        let theme_label = format!("{}  ·  {}", active_theme.name, active_theme.japanese);
         let schema_version_label = format!("SCHEMA  {:02}", database.schema_version());
 
         Self {
             _database: database,
             theme: active_theme,
+            theme_label,
             schema_version_label,
         }
     }
@@ -217,7 +220,7 @@ impl SakuteiApp {
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(
-                            RichText::new("SORA  ·  空")
+                            RichText::new(&self.theme_label)
                                 .size(10.0)
                                 .color(colors.text_muted.to_color32()),
                         );
