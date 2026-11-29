@@ -35,17 +35,17 @@ impl SakuteiApp {
         }
     }
 
-    fn draw_header(&self, context: &egui::Context) {
+    fn draw_header(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
 
-        egui::TopBottomPanel::top("sakutei_header")
+        egui::Panel::top("sakutei_header")
             .frame(
                 egui::Frame::default()
                     .fill(colors.surface.to_color32())
                     .stroke(Stroke::new(1.0, colors.border.to_color32()))
                     .inner_margin(egui::Margin::symmetric(22, 12)),
             )
-            .show(context, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new("作庭")
@@ -77,18 +77,18 @@ impl SakuteiApp {
             });
     }
 
-    fn draw_navigation(&self, context: &egui::Context) {
+    fn draw_navigation(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
 
-        egui::SidePanel::left("sakutei_navigation")
+        egui::Panel::left("sakutei_navigation")
             .resizable(false)
-            .exact_width(226.0)
+            .exact_size(226.0)
             .frame(
                 egui::Frame::default()
                     .fill(colors.surface.to_color32())
                     .inner_margin(egui::Margin::symmetric(18, 20)),
             )
-            .show(context, |ui| {
+            .show(ui, |ui| {
                 ui.label(
                     RichText::new("WORKSPACE")
                         .size(10.0)
@@ -151,18 +151,18 @@ impl SakuteiApp {
             });
     }
 
-    fn draw_inspector(&self, context: &egui::Context) {
+    fn draw_inspector(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
 
-        egui::SidePanel::right("sakutei_inspector")
+        egui::Panel::right("sakutei_inspector")
             .resizable(false)
-            .exact_width(258.0)
+            .exact_size(258.0)
             .frame(
                 egui::Frame::default()
                     .fill(colors.surface.to_color32())
                     .inner_margin(egui::Margin::symmetric(18, 20)),
             )
-            .show(context, |ui| {
+            .show(ui, |ui| {
                 ui.label(
                     RichText::new("INSPECTOR")
                         .size(10.0)
@@ -198,7 +198,7 @@ impl SakuteiApp {
             });
     }
 
-    fn draw_workspace(&self, context: &egui::Context) {
+    fn draw_workspace(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
 
         egui::CentralPanel::default()
@@ -207,7 +207,7 @@ impl SakuteiApp {
                     .fill(colors.background.to_color32())
                     .inner_margin(egui::Margin::same(26)),
             )
-            .show(context, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new("STAGE 01  /  NATIVE FOUNDATION")
@@ -272,17 +272,17 @@ impl SakuteiApp {
             });
     }
 
-    fn draw_status_bar(&self, context: &egui::Context) {
+    fn draw_status_bar(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
 
-        egui::TopBottomPanel::bottom("sakutei_status")
+        egui::Panel::bottom("sakutei_status")
             .frame(
                 egui::Frame::default()
                     .fill(colors.surface.to_color32())
                     .stroke(Stroke::new(1.0, colors.border.to_color32()))
                     .inner_margin(egui::Margin::symmetric(18, 7)),
             )
-            .show(context, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new("●")
@@ -315,12 +315,10 @@ impl SakuteiApp {
 
 impl eframe::App for SakuteiApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let context = ui.ctx().clone();
-
-        self.draw_header(&context);
-        self.draw_status_bar(&context);
-        self.draw_navigation(&context);
-        self.draw_inspector(&context);
-        self.draw_workspace(&context);
+        self.draw_header(ui);
+        self.draw_status_bar(ui);
+        self.draw_navigation(ui);
+        self.draw_inspector(ui);
+        self.draw_workspace(ui);
     }
 }
