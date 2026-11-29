@@ -133,7 +133,9 @@ Also see [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Cond
 
 ## Development status
 
-No executable build or completed integration is claimed at this stage. Implementation proceeds one roadmap stage at a time, beginning with evidence-based upstream research. Build instructions will be added alongside the first verified native application foundation.
+The approved implementation sequence begins with **Stage 01 — Native application foundation**. Upstream integration research follows as Stage 02; catalog and installation functionality remain later, separately approved work.
+
+A source change or successful compilation alone does not establish Windows runtime or performance acceptance. The native application must be launched on Windows and its memory footprint measured before those results are claimed. See [Roadmap](src/docs/ROADMAP.md).
 
 ## License
 

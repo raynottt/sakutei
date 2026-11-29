@@ -1,0 +1,62 @@
+name: Prompt 01 native foundation
+
+on:
+  push:
+    branches:
+      - implementation/prompt-01-native-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    name: Windows x64 validation
+    runs-on: windows-latest
+    steps:
+      - name: Check out milestone branch
+        uses: actions/checkout@v4
+        with:
+          ref: implementation/prompt-01-native-foundation
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Generate and commit Cargo.lock
+        shell: pwsh
+        run: |
+          cargo generate-lockfile
+          if (git status --porcelain -- Cargo.lock) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "build: lock Prompt 01 dependencies"
+            git push origin HEAD:implementation/prompt-01-native-foundation
+          }
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check Windows x64 dependency features
+        shell: pwsh
+        run: |
+          $tree = cargo tree --locked --target x86_64-pc-windows-msvc -e features
+          $tree | Set-Content -Path cargo-feature-tree.txt
+          if ($tree -match '(?m)^\s*(?:├──|└──|│\s+)*(?:wgpu|egui-wgpu) v') {
+            throw "WGPU was unexpectedly included in the Windows dependency tree."
+          }
+          Write-Host "Verified: WGPU and egui-wgpu are absent."
+
+      - name: Cargo check
+        run: cargo check --locked --target x86_64-pc-windows-msvc
+
+      - name: Unit tests
+        run: cargo test --locked --target x86_64-pc-windows-msvc
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Release build
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc
