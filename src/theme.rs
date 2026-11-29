@@ -218,7 +218,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_on_accent: Rgb::new(7, 21, 34),
             border: Rgb::new(51, 74, 103),
             border_subtle: Rgb::new(38, 60, 89),
-            border_strong: Rgb::new(82, 112, 143),
+            border_strong: Rgb::new(156, 203, 240),
             accent: Rgb::new(87, 146, 201),
             accent_hover: Rgb::new(111, 165, 216),
             accent_pressed: Rgb::new(74, 131, 186),
@@ -256,7 +256,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_on_accent: Rgb::new(23, 37, 29),
             border: Rgb::new(64, 86, 69),
             border_subtle: Rgb::new(49, 73, 54),
-            border_strong: Rgb::new(87, 111, 89),
+            border_strong: Rgb::new(196, 226, 155),
             accent: Rgb::new(169, 200, 126),
             accent_hover: Rgb::new(185, 214, 143),
             accent_pressed: Rgb::new(136, 169, 99),
@@ -294,7 +294,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_on_accent: Rgb::new(255, 255, 255),
             border: Rgb::new(204, 192, 223),
             border_subtle: Rgb::new(221, 212, 235),
-            border_strong: Rgb::new(171, 151, 199),
+            border_strong: Rgb::new(106, 77, 153),
             accent: Rgb::new(128, 101, 176),
             accent_hover: Rgb::new(111, 85, 156),
             accent_pressed: Rgb::new(94, 71, 135),
@@ -332,7 +332,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_on_accent: Rgb::new(33, 31, 25),
             border: Rgb::new(83, 72, 54),
             border_subtle: Rgb::new(61, 55, 42),
-            border_strong: Rgb::new(117, 96, 68),
+            border_strong: Rgb::new(213, 174, 120),
             accent: Rgb::new(178, 138, 89),
             accent_hover: Rgb::new(196, 154, 104),
             accent_pressed: Rgb::new(167, 127, 80),
@@ -370,7 +370,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_on_accent: Rgb::new(16, 40, 45),
             border: Rgb::new(48, 91, 95),
             border_subtle: Rgb::new(37, 76, 81),
-            border_strong: Rgb::new(60, 150, 147),
+            border_strong: Rgb::new(154, 217, 206),
             accent: Rgb::new(121, 200, 185),
             accent_hover: Rgb::new(145, 215, 200),
             accent_pressed: Rgb::new(95, 179, 166),
@@ -408,7 +408,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
             text_on_accent: Rgb::new(255, 255, 255),
             border: Rgb::new(205, 190, 145),
             border_subtle: Rgb::new(224, 212, 176),
-            border_strong: Rgb::new(184, 155, 85),
+            border_strong: Rgb::new(106, 89, 44),
             accent: Rgb::new(137, 115, 60),
             accent_hover: Rgb::new(119, 99, 47),
             accent_pressed: Rgb::new(100, 81, 36),
@@ -595,6 +595,12 @@ mod tests {
                 colors.focus_ring.contrast_ratio(colors.background) >= 3.0
                     && colors.focus_ring.contrast_ratio(colors.surface) >= 3.0,
                 "{} focus ring does not meet 3:1 against the workspace",
+                theme.name
+            );
+            assert!(
+                colors.border_strong.contrast_ratio(colors.background) >= 3.0
+                    && colors.border_strong.contrast_ratio(colors.surface) >= 3.0,
+                "{} strong boundary does not meet 3:1 against the workspace",
                 theme.name
             );
         }

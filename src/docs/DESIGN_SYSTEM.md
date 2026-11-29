@@ -50,7 +50,7 @@ The theme registry contains executable WCAG contrast checks. Normal primary, sec
 
 Targets:
 - Normal text: at least 4.5:1.
-- Large text and essential non-text UI graphics: at least 3:1.
+- Large text and essential non-text UI graphics: at least 3:1; strong component boundaries and focus outlines are checked against the workspace and adjoining surfaces.
 - Focus indicators: visible against the workspace and not communicated solely by hue.
 - Disabled controls: use both a disabled surface and an explicit disabled label/state; disabled text is contrast-checked as well.
 

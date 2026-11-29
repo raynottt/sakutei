@@ -514,7 +514,6 @@ impl SakuteiApp {
         });
     }
 
-
     fn draw_theme_gallery(&self, ui: &mut egui::Ui) {
         let tokens = self.tokens();
         section_title(ui, "Six official themes", tokens.text_primary);
