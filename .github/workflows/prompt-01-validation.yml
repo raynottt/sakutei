@@ -72,14 +72,31 @@ jobs:
           Add-Content $summary "- Method: Windows Process performance counters, matched by PID"
           Add-Content $summary "- Child installer processes: none (no installer functionality exists in this milestone)"
           $appProc = $null
+          $stdoutPath = Join-Path $env:RUNNER_TEMP "sakutei-stdout.txt"
+          $stderrPath = Join-Path $env:RUNNER_TEMP "sakutei-stderr.txt"
           try {
             $appPath = Join-Path $PWD "target/x86_64-pc-windows-msvc/release/sakutei.exe"
-            $appProc = Start-Process -FilePath $appPath -PassThru
+            $appProc = Start-Process -FilePath $appPath -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
             Start-Sleep -Seconds 15
             $appProc.Refresh()
             if ($appProc.HasExited) {
-              Add-Content $summary "- Startup: UNVERIFIED (process exited before the idle sample)"
-              Write-Warning "SAKUTEI exited before the memory sample; GUI startup is not verified on this runner."
+              $exitCode = $appProc.ExitCode
+              Add-Content $summary "- Startup: UNVERIFIED (process exited before the idle sample; exit code $exitCode)"
+              Write-Warning "SAKUTEI exited before the memory sample; exit code: $exitCode"
+              if (Test-Path $stderrPath) {
+                $stderrText = Get-Content $stderrPath -Raw
+                if ($stderrText) {
+                  Add-Content $summary "- Startup stderr: $($stderrText -replace '[\r\n]+', ' ')"
+                  Write-Warning "SAKUTEI stderr: $stderrText"
+                }
+              }
+              if (Test-Path $stdoutPath) {
+                $stdoutText = Get-Content $stdoutPath -Raw
+                if ($stdoutText) {
+                  Add-Content $summary "- Startup stdout: $($stdoutText -replace '[\r\n]+', ' ')"
+                  Write-Host "SAKUTEI stdout: $stdoutText"
+                }
+              }
               exit 0
             }
 
