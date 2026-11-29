@@ -33,7 +33,7 @@
 
 ---
 
-> **Project status:** Foundation and planning. This repository documents the intended product and constraints; documented goals are not claims of implemented or verified functionality.
+> **Project status:** The native foundation and initial performance optimization are in place. The complete visual redesign establishes the application shell and design system; catalog and integration functionality remain later, separately approved stages.
 
 ## The idea
 
@@ -78,11 +78,11 @@ Six official **SAKUTEI application UI themes**:
 | **SORA** | 空 | Deep sky blue, calm and technical | Dark |
 | **MATCHA** | 抹茶 | Botanical green, organic | Dark |
 | **FUJI** | 藤 | Wisteria and lavender, artistic | Light |
-| **HINOKI** | 檜 | Warm wood and amber | Dark |
+| **HINOKI** | 檜 | Warm wood and amber, tactile | Dark |
 | **SUIREN** | 睡蓮 | Aquatic teal, atmospheric | Dark |
 | **KOHAKU** | 琥珀 | Warm paper and muted gold | Light |
 
-SORA is the recommended initial default. These themes style the SAKUTEI interface; they are not Windows theme packs. See [Design System](src/docs/DESIGN_SYSTEM.md).
+SORA is the recommended initial default. Normal text, status, focus, and strong-boundary combinations are checked against WCAG contrast thresholds. These themes style the SAKUTEI interface; they are not Windows theme packs. See [Design System](src/docs/DESIGN_SYSTEM.md).
 
 ## Technology
 
@@ -133,9 +133,13 @@ Also see [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Cond
 
 ## Development status
 
-**Prompt 01 — Native Rust Foundation** is implemented. The approved next milestone is **Prompt 02 — Performance Engineering & Memory Optimization**. Complete the Windows memory/CPU baseline and evidence-backed optimizations before **Stage 03 — Complete Visual Redesign & Design System**. Catalog and integration work remain later, separately approved stages.
+- **Prompt 01 — Native Rust Foundation:** implemented.
+- **Prompt 02 — Performance Engineering & Memory Optimization:** source-level allocation optimization implemented. The owner-reported idle memory baseline is 100.7 MB; formal Windows process-counter acceptance remains unverified.
+- **Prompt 03 — Complete Visual Redesign & Design System:** the six-theme semantic system, responsive application shell, component styles, and design preview are implemented. Visual and Windows runtime acceptance remain subject to project-owner review.
 
-A successful compilation alone does not establish Windows runtime or performance acceptance. See [Roadmap](src/docs/ROADMAP.md) and the [Performance Report](src/docs/PERFORMANCE_REPORT.md).
+Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only; category navigation demonstrates active selection styling without filtering or loading catalog data. No installation actions are performed.
+
+A successful compilation alone does not establish Windows runtime, visual, accessibility, or performance acceptance. See [Roadmap](src/docs/ROADMAP.md), [Design System](src/docs/DESIGN_SYSTEM.md), and the [Performance Report](src/docs/PERFORMANCE_REPORT.md).
 
 ## License
 
