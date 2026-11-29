@@ -111,7 +111,7 @@ All preview records are explicitly illustrative. The preview does not persist ca
 - Do not add continuous animation or a repaint timer for static decoration.
 - Keep the brand mark and landscape illustration as small vector geometry.
 - Do not allocate or rebuild theme palettes inside the frame loop.
-- Reuse static interface labels through the bounded UI-thread `Arc<RichText>` cache in `src/ui.rs`; cache keys include label, size, emphasis, and semantic color.
+- Reuse static interface labels through the bounded UI-thread `Arc<RichText>` cache in `src/ui.rs`; cache keys include label, size, emphasis, and semantic color. Editable input buffers remain owned by their corresponding widgets.
 - Apply a theme only when the user changes it.
 - Persist the selection with one preference write; do not poll SQLite from UI rendering.
 - Measure Windows memory and CPU after the redesign before claiming that performance targets are met.
