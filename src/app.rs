@@ -1,4 +1,5 @@
 use eframe::egui::{self, Align, Layout, Stroke};
+use std::sync::Arc;
 use egui_prismglass::{
     BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
 };
@@ -28,6 +29,7 @@ const TYPEFACE_NOTE: &str = "System interface fonts with Windows Japanese fallba
 
 pub struct SakuteiApp {
     database: Database,
+    blur_provider: Arc<egui_prismglass::blur_wgpu::WgpuBlurProvider>,
     theme_id: ThemeId,
     design_preview: bool,
     search_query: String,
@@ -51,11 +53,14 @@ impl SakuteiApp {
         let render_state = creation_context.wgpu_render_state.as_ref().ok_or_else(|| {
             "SAKUTEI requires the WGPU renderer for native Liquid Glass optics.".to_owned()
         })?;
-        egui_prismglass::blur_wgpu::install(&creation_context.egui_ctx, render_state);
+        let blur_provider =
+            egui_prismglass::blur_wgpu::install(&creation_context.egui_ctx, render_state);
+        set_theme_backdrop(&blur_provider, active_theme);
         apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
         Ok(Self {
             database,
+            blur_provider,
             theme_id: active_theme.id,
             design_preview,
             search_query: String::new(),
@@ -84,6 +89,7 @@ impl SakuteiApp {
 
         self.theme_id = id;
         self.theme().apply(context);
+        set_theme_backdrop(&self.blur_provider, self.theme());
         apply_prism_theme(context, self.theme());
         self.theme_save_failed = self
             .database
@@ -509,21 +515,17 @@ impl SakuteiApp {
             glass_color(colors.accent_hover, 190),
         );
 
-        let orbit = [
-            origin + egui::vec2(-82.0, 16.0),
-            origin + egui::vec2(-55.0, -28.0),
-            origin + egui::vec2(-8.0, -43.0),
-            origin + egui::vec2(48.0, -20.0),
-            origin + egui::vec2(78.0, 18.0),
-        ];
-        for segment in orbit.windows(2) {
-            painter.line_segment(
-                [segment[0], segment[1]],
-                Stroke::new(1.0, glass_color(colors.focus_ring, 36)),
-            );
-        }
-        painter.circle_filled(orbit[1], 3.5, glass_color(colors.accent_hover, 172));
-        painter.circle_filled(orbit[3], 3.0, glass_color(colors.text_primary, 138));
+        // Separate points of light keep the hero calm; no diagonal orbital wire or crease.
+        painter.circle_filled(
+            origin + egui::vec2(-72.0, -24.0),
+            3.5,
+            glass_color(colors.accent_hover, 172),
+        );
+        painter.circle_filled(
+            origin + egui::vec2(74.0, 28.0),
+            3.0,
+            glass_color(colors.text_primary, 138),
+        );
 
         painter.text(
             egui::pos2(rect.right() - 30.0, rect.top() + 28.0),
@@ -833,6 +835,123 @@ fn liquid_surface(
     surface
 }
 
+fn set_theme_backdrop(
+    provider: &egui_prismglass::blur_wgpu::WgpuBlurProvider,
+    definition: &ThemeDefinition,
+) {
+    const WIDTH: u32 = 1280;
+    const HEIGHT: u32 = 720;
+    provider.set_external_backdrop_rgba8(
+        WIDTH,
+        HEIGHT,
+        generate_theme_backdrop(definition, WIDTH, HEIGHT),
+    );
+}
+
+fn color_channels(color: theme::Rgb) -> [f32; 3] {
+    let color = color.to_color32();
+    [
+        f32::from(color.r()),
+        f32::from(color.g()),
+        f32::from(color.b()),
+    ]
+}
+
+fn mix_rgb(first: [f32; 3], second: [f32; 3], amount: f32) -> [f32; 3] {
+    let amount = amount.clamp(0.0, 1.0);
+    [
+        first[0] + (second[0] - first[0]) * amount,
+        first[1] + (second[1] - first[1]) * amount,
+        first[2] + (second[2] - first[2]) * amount,
+    ]
+}
+
+fn ambient_glow(u: f32, v: f32, center: [f32; 2], radius: [f32; 2]) -> f32 {
+    let dx = (u - center[0]) / radius[0];
+    let dy = (v - center[1]) / radius[1];
+    (-2.35 * (dx * dx + dy * dy)).exp()
+}
+
+fn smoothstep01(value: f32) -> f32 {
+    let value = value.clamp(0.0, 1.0);
+    value * value * (3.0 - 2.0 * value)
+}
+
+/// Builds a quiet, theme-specific studio wallpaper. It intentionally contains no
+/// diagonal crease, wire, horizon, or sharp vector line: only broad color fields and light.
+fn generate_theme_backdrop(
+    definition: &ThemeDefinition,
+    width: u32,
+    height: u32,
+) -> Vec<u8> {
+    let width = width.max(1);
+    let height = height.max(1);
+    let colors = definition.colors;
+    let is_dark = definition.mode == theme::ThemeMode::Dark;
+
+    let base_top = color_channels(colors.background);
+    let base_bottom = color_channels(colors.background_secondary);
+    let middle = color_channels(colors.surface);
+    let primary_glow = color_channels(colors.accent);
+    let secondary_glow = color_channels(colors.accent_hover);
+    let tertiary_glow = color_channels(colors.information);
+
+    let (primary_center, secondary_center, tertiary_center) = match definition.id {
+        ThemeId::Sora => ([0.78, 0.22], [0.20, 0.78], [0.50, 0.46]),
+        ThemeId::Matcha => ([0.24, 0.72], [0.78, 0.24], [0.54, 0.52]),
+        ThemeId::Fuji => ([0.76, 0.24], [0.20, 0.76], [0.52, 0.55]),
+        ThemeId::Hinoki => ([0.78, 0.72], [0.19, 0.24], [0.52, 0.48]),
+        ThemeId::Suiren => ([0.22, 0.25], [0.80, 0.76], [0.48, 0.55]),
+        ThemeId::Kohaku => ([0.76, 0.25], [0.20, 0.78], [0.48, 0.52]),
+    };
+
+    let primary_strength = if is_dark { 0.23 } else { 0.15 };
+    let secondary_strength = if is_dark { 0.16 } else { 0.10 };
+    let tertiary_strength = if is_dark { 0.075 } else { 0.055 };
+
+    let mut pixels = Vec::with_capacity((width as usize) * (height as usize) * 4);
+    let denominator_x = width.saturating_sub(1).max(1) as f32;
+    let denominator_y = height.saturating_sub(1).max(1) as f32;
+
+    for y in 0..height {
+        let v = y as f32 / denominator_y;
+        let vertical_mix = 0.12 + 0.76 * smoothstep01(v);
+        for x in 0..width {
+            let u = x as f32 / denominator_x;
+
+            // A vertical tonal bed, gently lifted by the selected theme's own surface color.
+            let mut pixel = mix_rgb(base_top, base_bottom, vertical_mix);
+            pixel = mix_rgb(pixel, middle, 0.10);
+
+            // Broad, overlapping Gaussian light pools create depth without visible geometry.
+            let glow_primary = ambient_glow(u, v, primary_center, [0.76, 0.82]);
+            let glow_secondary = ambient_glow(u, v, secondary_center, [0.70, 0.76]);
+            let glow_tertiary = ambient_glow(u, v, tertiary_center, [0.90, 0.92]);
+
+            pixel = mix_rgb(pixel, primary_glow, glow_primary * primary_strength);
+            pixel = mix_rgb(pixel, secondary_glow, glow_secondary * secondary_strength);
+            pixel = mix_rgb(pixel, tertiary_glow, glow_tertiary * tertiary_strength);
+
+            // Soft edge falloff keeps the brightest color in the scene, not at the window edge.
+            let edge_x = (u - 0.5).abs() * 1.55;
+            let edge_y = (v - 0.5).abs() * 1.45;
+            let vignette = 1.0 - 0.055 * (edge_x * edge_x + edge_y * edge_y).clamp(0.0, 1.0);
+            let grain = (((x.wrapping_mul(17) ^ y.wrapping_mul(131) ^ x.wrapping_mul(y * 3)) % 17) as f32
+                / 16.0
+                - 0.5)
+                * 0.72;
+
+            for channel in pixel {
+                let value = (channel * vignette + grain).round().clamp(0.0, 255.0) as u8;
+                pixels.push(value);
+            }
+            pixels.push(255);
+        }
+    }
+
+    pixels
+}
+
 fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     let is_dark = definition.mode == theme::ThemeMode::Dark;
     let mut prism = if is_dark {
@@ -846,16 +965,8 @@ fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     prism.name = definition.name.to_owned();
     prism.surface_style = SurfaceStyle::Glass;
     prism.backdrop_scene = BackdropScene::LiquidPrism;
-    prism.palette.canvas = if is_dark {
-        egui::Color32::from_rgb(9, 11, 17)
-    } else {
-        egui::Color32::from_rgb(244, 245, 250)
-    };
-    prism.palette.canvas_secondary = if is_dark {
-        egui::Color32::from_rgb(17, 20, 29)
-    } else {
-        egui::Color32::from_rgb(229, 233, 243)
-    };
+    prism.palette.canvas = colors.background.to_color32();
+    prism.palette.canvas_secondary = colors.background_secondary.to_color32();
     prism.palette.orb_primary = colors.accent.to_color32();
     prism.palette.orb_secondary = colors.accent_hover.to_color32();
     prism.palette.orb_accent = colors.focus_ring.to_color32();
