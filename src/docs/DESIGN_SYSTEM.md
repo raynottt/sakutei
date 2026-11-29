@@ -79,7 +79,7 @@ The main window is one workspace with:
 
 The layout adapts below 1280 px and exposes navigation and inspector toggles at narrower widths. The minimum window size is 860 × 600 logical points. Avoid a fixed three-column layout that overflows at smaller sizes.
 
-Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep cards compact, align edges deliberately, and use restrained 6–9 px corner radii.
+Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep cards compact, align edges deliberately, and use restrained 6–9 px corner radii. Category items expose a single active selection for layout review; catalog filtering remains deferred.
 
 ## 7. Component language
 
