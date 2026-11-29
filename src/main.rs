@@ -45,7 +45,7 @@ fn main() -> eframe::Result {
                 database,
                 active_theme,
                 design_preview,
-            )))
+            )?))
         }),
     )
 }
