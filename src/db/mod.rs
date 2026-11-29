@@ -203,11 +203,8 @@ fn apply_migrations(connection: &mut Connection) -> DatabaseResult<()> {
         });
     }
 
-    let mut expected_version = current_version + 1;
-
-    for migration in MIGRATIONS
-        .iter()
-        .filter(|migration| migration.version > current_version)
+    for (expected_version, migration) in (current_version + 1..)
+        .zip(MIGRATIONS.iter().filter(|migration| migration.version > current_version))
     {
         if migration.version != expected_version {
             return Err(DatabaseError::MissingMigration {
@@ -216,7 +213,6 @@ fn apply_migrations(connection: &mut Connection) -> DatabaseResult<()> {
         }
 
         apply_migration(connection, migration)?;
-        expected_version += 1;
     }
 
     let migrated_version =
