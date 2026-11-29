@@ -46,11 +46,15 @@ impl SakuteiApp {
         database: Database,
         active_theme: &'static ThemeDefinition,
         design_preview: bool,
-    ) -> Self {
+    ) -> Result<Self, eframe::Error> {
         active_theme.apply(&creation_context.egui_ctx);
-        let blur_provider = creation_context.gl.as_ref().and_then(|gl| {
-            egui_prismglass::blur_glow::install(&creation_context.egui_ctx, gl).ok()
-        });
+        let gl = creation_context.gl.as_ref().ok_or_else(|| {
+            eframe::Error::AppCreation(Box::new(std::io::Error::other(
+                "SAKUTEI requires an OpenGL context for its native glass renderer.",
+            )))
+        })?;
+        let blur_provider = egui_prismglass::blur_glow::install(&creation_context.egui_ctx, gl)
+            .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?;
         apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
         Self {
@@ -65,8 +69,8 @@ impl SakuteiApp {
             selected_category: None,
             inspector_expanded: false,
             theme_save_failed: false,
-            blur_provider,
-        }
+            blur_provider: Some(blur_provider),
+        })
     }
 
     fn theme(&self) -> &'static ThemeDefinition {
