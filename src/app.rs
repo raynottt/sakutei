@@ -100,6 +100,7 @@ impl SakuteiApp {
             .resizable(false)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.surface).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     brand_mark(ui, colors.accent);
                     ui.vertical(|ui| {
@@ -199,6 +200,8 @@ impl SakuteiApp {
                         });
                     });
                 });
+            
+                });
             });
 
         if selected_theme != self.theme_id {
@@ -215,6 +218,7 @@ impl SakuteiApp {
             .exact_size(width)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.surface).show(ui, |ui| {
                 eyebrow(ui, "WORKSPACE", colors.text_muted);
                 ui.add_space(9.0);
                 if navigation_item(ui, "All", self.selected_category.is_none(), colors).clicked() {
@@ -244,6 +248,8 @@ impl SakuteiApp {
                     ui.add_space(5.0);
                     eyebrow(ui, "SAKUTEI / 03", colors.accent);
                 });
+            
+                });
             });
     }
 
@@ -256,6 +262,7 @@ impl SakuteiApp {
             .exact_size(width)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.surface).show(ui, |ui| {
                 eyebrow(ui, "INSPECTOR", colors.text_muted);
                 ui.add_space(17.0);
                 section_title(ui, "Nothing selected", colors.text_primary);
@@ -284,6 +291,8 @@ impl SakuteiApp {
                     "No catalog entries are loaded in this milestone.",
                     colors.text_muted,
                 );
+            
+                });
             });
     }
 
@@ -294,6 +303,7 @@ impl SakuteiApp {
             .resizable(false)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.surface).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
                     ui.add_space(7.0);
@@ -312,6 +322,8 @@ impl SakuteiApp {
                             muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
                         }
                     });
+                });
+            
                 });
             });
     }
