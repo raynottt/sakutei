@@ -436,7 +436,7 @@ impl SakuteiApp {
             radius,
             egui::Color32::from_rgba_unmultiplied(0, 0, 0, 30),
         );
-        painter.rect_filled(rect, radius, glass_color(colors.background_secondary, 238));
+        painter.rect_filled(rect, radius, colors.background_secondary.to_rgba(238));
         painter.rect_stroke(
             rect,
             radius,

@@ -118,8 +118,14 @@ pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
 }
 
 pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
+    let content_surface = if fill == tokens.surface {
+        tokens.card_background
+    } else {
+        fill
+    };
+
     egui::Frame::new()
-        .fill(glass_color(fill, 226))
+        .fill(glass_color(content_surface, 226))
         .stroke(egui::Stroke::new(
             1.0,
             glass_color(tokens.border_subtle, 78),
