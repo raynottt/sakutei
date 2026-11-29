@@ -286,7 +286,10 @@ mod tests {
 
     #[test]
     fn theme_names_are_resolved_from_the_central_registry() {
-        assert_eq!(theme_by_name("SORA").map(|theme| theme.id), Some(ThemeId::Sora));
+        assert_eq!(
+            theme_by_name("SORA").map(|theme| theme.id),
+            Some(ThemeId::Sora)
+        );
         assert_eq!(theme_by_name("UNKNOWN"), None);
     }
 }
