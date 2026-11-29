@@ -90,6 +90,7 @@ const MIGRATIONS: &[Migration] = &[Migration {
 
 pub struct Database {
     connection: Connection,
+    #[cfg(test)]
     schema_version: i64,
 }
 
@@ -119,10 +120,12 @@ impl Database {
 
         Ok(Self {
             connection,
+            #[cfg(test)]
             schema_version: latest_schema_version(),
         })
     }
 
+    #[cfg(test)]
     pub fn schema_version(&self) -> i64 {
         self.schema_version
     }

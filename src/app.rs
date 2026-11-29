@@ -221,7 +221,7 @@ impl SakuteiApp {
                 ui.add_space(8.0);
 
                 for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
-                    if navigation_item(ui, *label, self.selected_category == Some(index), colors)
+                    if navigation_item(ui, label, self.selected_category == Some(index), colors)
                         .clicked()
                     {
                         self.selected_category = Some(index);
@@ -617,7 +617,7 @@ impl SakuteiApp {
             );
             ui.add_sized(
                 [250.0, 32.0],
-                egui::TextEdit::singleline(&mut self.search_query)
+                egui::TextEdit::singleline(&mut self.preview_search)
                     .hint_text(cached_text(
                         "Search field sample",
                         10.5,
