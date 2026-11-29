@@ -1,6 +1,6 @@
 use eframe::egui::{self, Align, Layout, Stroke};
 use std::sync::Arc;
-use egui_prismglass::{GlassElevation, PrismContextExt, PrismTheme, paint_prism_backdrop_ui};
+use egui_prismglass::{PrismTheme, paint_prism_backdrop_ui};
 
 use crate::{
     db::Database,
@@ -8,7 +8,7 @@ use crate::{
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
         glass_color, glass_panel_frame, information_row, muted_text, navigation_item,
-        paint_ambient_backdrop, section_title, status_pill, styled_button,
+        section_title, status_pill, styled_button,
     },
 };
 
@@ -98,11 +98,7 @@ impl SakuteiApp {
 
         egui::Panel::top("sakutei_header")
             .resizable(false)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(18, 10),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     brand_mark(ui, colors.accent);
@@ -217,11 +213,7 @@ impl SakuteiApp {
         egui::Panel::left("sakutei_navigation")
             .resizable(false)
             .exact_size(width)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(12, 16),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
                 eyebrow(ui, "WORKSPACE", colors.text_muted);
                 ui.add_space(9.0);
@@ -262,11 +254,7 @@ impl SakuteiApp {
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
             .exact_size(width)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(15, 16),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
                 eyebrow(ui, "INSPECTOR", colors.text_muted);
                 ui.add_space(17.0);
@@ -304,11 +292,7 @@ impl SakuteiApp {
 
         egui::Panel::bottom("sakutei_operation_bar")
             .resizable(false)
-            .frame(glass_panel_frame(
-                colors,
-                egui::Margin::symmetric(18, 8),
-                colors.surface,
-            ))
+            .frame(egui::Frame::NONE)
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
@@ -717,7 +701,6 @@ impl SakuteiApp {
                 );
             });
             card_frame(colors, 11, colors.selection)
-                .stroke(Stroke::new(1.0, colors.accent.to_color32()))
                 .show(&mut columns[1], |ui| {
                     eyebrow(ui, "SELECTED", colors.accent);
                     ui.add_space(5.0);
@@ -796,19 +779,13 @@ fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     prism.palette.accent = colors.accent.to_color32();
     prism.palette.accent_warm = colors.accent_hover.to_color32();
     prism.surface_card = prism.surface_card
-        .with_tint(egui::Color32::from_rgba_unmultiplied(
-            colors.surface.0(), colors.surface.1(), colors.surface.2(), 82
-        ))
+        .with_tint(colors.surface.to_rgba(82))
         .with_blur_radius(22.0);
     prism.surface_sidebar = prism.surface_sidebar
-        .with_tint(egui::Color32::from_rgba_unmultiplied(
-            colors.surface_overlay.0(), colors.surface_overlay.1(), colors.surface_overlay.2(), 70
-        ))
+        .with_tint(colors.surface_overlay.to_rgba(70))
         .with_blur_radius(26.0);
     prism.surface_panel = prism.surface_panel
-        .with_tint(egui::Color32::from_rgba_unmultiplied(
-            colors.surface.0(), colors.surface.1(), colors.surface.2(), 78
-        ))
+        .with_tint(colors.surface.to_rgba(78))
         .with_blur_radius(24.0);
     prism.surface_floating = prism.surface_floating
         .with_blur_radius(30.0);
