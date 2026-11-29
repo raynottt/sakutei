@@ -48,10 +48,9 @@ impl SakuteiApp {
         design_preview: bool,
     ) -> Result<Self, String> {
         active_theme.apply(&creation_context.egui_ctx);
-        let render_state = creation_context
-            .wgpu_render_state
-            .as_ref()
-            .ok_or_else(|| "SAKUTEI requires the WGPU renderer for native Liquid Glass optics.".to_owned())?;
+        let render_state = creation_context.wgpu_render_state.as_ref().ok_or_else(|| {
+            "SAKUTEI requires the WGPU renderer for native Liquid Glass optics.".to_owned()
+        })?;
         egui_prismglass::blur_wgpu::install(&creation_context.egui_ctx, render_state);
         apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
@@ -189,11 +188,7 @@ impl SakuteiApp {
                                             "{}  {}",
                                             active_theme.name, active_theme.japanese
                                         ))
-                                        .width(if screen_width >= 1280.0 {
-                                            154.0
-                                        } else {
-                                            126.0
-                                        })
+                                        .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
                                         .show_ui(ui, |ui| {
                                             ui.set_min_width(184.0);
                                             for candidate in THEMES {
@@ -356,10 +351,7 @@ impl SakuteiApp {
 
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()
-            .frame(
-                egui::Frame::NONE
-                    .inner_margin(egui::Margin::symmetric(32, 28)),
-            )
+            .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(32, 28)))
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
@@ -762,12 +754,10 @@ fn liquid_surface(
     mut surface: GlassSurfaceTokens,
     accent: egui::Color32,
     is_dark: bool,
-    blur_radius: f32,
-    refraction: f32,
-    dispersion: f32,
-    corner_radius: f32,
+    optics: [f32; 4],
     floating: bool,
 ) -> GlassSurfaceTokens {
+    let [blur_radius, refraction, dispersion, corner_radius] = optics;
     let accent_glow = egui::Color32::from_rgba_unmultiplied(
         accent.r(),
         accent.g(),
@@ -820,18 +810,14 @@ fn liquid_surface(
             offset: [0, 12],
             blur: 30,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(
-                0, 0, 0, if is_dark { 84 } else { 28 },
-            ),
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 84 } else { 28 }),
         }
     } else {
         egui::Shadow {
             offset: [0, 6],
             blur: 20,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(
-                0, 0, 0, if is_dark { 52 } else { 18 },
-            ),
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 52 } else { 18 }),
         }
     };
     surface.contact_shadow = if floating {
@@ -839,9 +825,7 @@ fn liquid_surface(
             offset: [0, 2],
             blur: 7,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(
-                0, 0, 0, if is_dark { 72 } else { 18 },
-            ),
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 72 } else { 18 }),
         }
     } else {
         egui::Shadow::NONE
@@ -881,11 +865,41 @@ fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     prism.palette.accent = accent;
     prism.palette.accent_warm = colors.accent_hover.to_color32();
 
-    prism.surface_subtle = liquid_surface(prism.surface_subtle, accent, is_dark, 16.0, 0.58, 0.12, 16.0, false);
-    prism.surface_card = liquid_surface(prism.surface_card, accent, is_dark, 20.0, 0.68, 0.16, 18.0, false);
-    prism.surface_panel = liquid_surface(prism.surface_panel, accent, is_dark, 28.0, 0.82, 0.18, 22.0, true);
-    prism.surface_sidebar = liquid_surface(prism.surface_sidebar, accent, is_dark, 32.0, 0.88, 0.20, 24.0, true);
-    prism.surface_floating = liquid_surface(prism.surface_floating, accent, is_dark, 36.0, 0.94, 0.22, 24.0, true);
+    prism.surface_subtle = liquid_surface(
+        prism.surface_subtle,
+        accent,
+        is_dark,
+        [16.0, 0.58, 0.12, 16.0],
+        false,
+    );
+    prism.surface_card = liquid_surface(
+        prism.surface_card,
+        accent,
+        is_dark,
+        [20.0, 0.68, 0.16, 18.0],
+        false,
+    );
+    prism.surface_panel = liquid_surface(
+        prism.surface_panel,
+        accent,
+        is_dark,
+        [28.0, 0.82, 0.18, 22.0],
+        true,
+    );
+    prism.surface_sidebar = liquid_surface(
+        prism.surface_sidebar,
+        accent,
+        is_dark,
+        [32.0, 0.88, 0.20, 24.0],
+        true,
+    );
+    prism.surface_floating = liquid_surface(
+        prism.surface_floating,
+        accent,
+        is_dark,
+        [36.0, 0.94, 0.22, 24.0],
+        true,
+    );
 
     prism.real_blur_enabled = true;
     prism.glass_opacity_scale = 0.88;

@@ -120,7 +120,10 @@ pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
 pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
     egui::Frame::new()
         .fill(glass_color(fill, 226))
-        .stroke(egui::Stroke::new(1.0, glass_color(tokens.border_subtle, 78)))
+        .stroke(egui::Stroke::new(
+            1.0,
+            glass_color(tokens.border_subtle, 78),
+        ))
         .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(egui::Margin::same(padding))
         .shadow(egui::Shadow {
@@ -209,8 +212,16 @@ pub fn navigation_item(
     active: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let text = if active { tokens.text_primary } else { tokens.text_secondary };
-    let fill = if active { glass_color(tokens.accent, 34) } else { egui::Color32::TRANSPARENT };
+    let text = if active {
+        tokens.text_primary
+    } else {
+        tokens.text_secondary
+    };
+    let fill = if active {
+        glass_color(tokens.accent, 34)
+    } else {
+        egui::Color32::TRANSPARENT
+    };
 
     ui.add(
         egui::Button::new(cached_text(label, 12.0, text, active))
@@ -256,11 +267,7 @@ pub fn information_row(
     ui.add_space(6.0);
 }
 
-pub fn glass_panel_frame(
-    _tokens: ThemeTokens,
-    padding: egui::Margin,
-    _tint: Rgb,
-) -> GlassPanel {
+pub fn glass_panel_frame(_tokens: ThemeTokens, padding: egui::Margin, _tint: Rgb) -> GlassPanel {
     GlassPanel::new()
         .padding(padding)
         .fill_width(true)
