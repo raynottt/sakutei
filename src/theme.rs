@@ -90,7 +90,14 @@ impl ThemeDefinition {
             egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         visuals.widgets.active.bg_fill = colors.selection.to_color32();
+        visuals.widgets.active.bg_stroke =
+            egui::Stroke::new(1.0, colors.border_strong.to_color32());
         visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0, colors.text_primary.to_color32());
+
+        visuals.widgets.inactive.bg_stroke =
+            egui::Stroke::new(1.0, colors.disabled.to_color32());
+
+        visuals.error_fg_color = colors.error.to_color32();
 
         visuals.widgets.open.bg_fill = colors.surface_elevated.to_color32();
         visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0, colors.text_primary.to_color32());
@@ -290,6 +297,6 @@ mod tests {
             theme_by_name("SORA").map(|theme| theme.id),
             Some(ThemeId::Sora)
         );
-        assert_eq!(theme_by_name("UNKNOWN"), None);
+        assert!(theme_by_name("UNKNOWN").is_none());
     }
 }
