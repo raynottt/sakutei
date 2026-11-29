@@ -90,6 +90,14 @@ jobs:
           $sizeMiB = [math]::Round($exe.Length / 1MB, 2)
           Add-Content $env:GITHUB_STEP_SUMMARY "- Release executable: $sizeMiB MiB (binary size only; not a RAM measurement)."
 
+      - name: Publish Windows x64 preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAKUTEI-preview-win-x64
+          path: target/x86_64-pc-windows-msvc/release/sakutei.exe
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Validate Windows measurement script syntax
         shell: pwsh
         run: |

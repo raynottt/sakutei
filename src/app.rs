@@ -1048,3 +1048,30 @@ impl eframe::App for SakuteiApp {
         self.draw_workspace(ui);
     }
 }
+
+#[cfg(test)]
+mod backdrop_tests {
+    use super::*;
+
+    #[test]
+    fn every_theme_has_a_distinct_opaque_ambient_backdrop() {
+        let mut unique_backdrops = std::collections::HashSet::new();
+
+        for definition in THEMES {
+            let pixels = generate_theme_backdrop(definition, 96, 54);
+            assert_eq!(pixels.len(), 96 * 54 * 4);
+            assert!(
+                pixels.chunks_exact(4).all(|pixel| pixel[3] == 255),
+                "{} backdrop contains non-opaque pixels",
+                definition.name
+            );
+            unique_backdrops.insert(pixels);
+        }
+
+        assert_eq!(
+            unique_backdrops.len(),
+            THEMES.len(),
+            "each named theme must produce its own background image"
+        );
+    }
+}
