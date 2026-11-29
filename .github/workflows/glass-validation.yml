@@ -71,3 +71,11 @@ jobs:
 
       - name: Release build
         run: cargo build --locked --release --target x86_64-pc-windows-msvc
+
+      - name: Publish Windows x64 preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAKUTEI-preview-win-x64
+          path: target/x86_64-pc-windows-msvc/release/sakutei.exe
+          if-no-files-found: error
+          retention-days: 14
