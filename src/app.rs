@@ -221,13 +221,8 @@ impl SakuteiApp {
                 ui.add_space(8.0);
 
                 for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
-                    if navigation_item(
-                        ui,
-                        *label,
-                        self.selected_category == Some(index),
-                        colors,
-                    )
-                    .clicked()
+                    if navigation_item(ui, *label, self.selected_category == Some(index), colors)
+                        .clicked()
                     {
                         self.selected_category = Some(index);
                     }

@@ -258,7 +258,7 @@ mod tests {
 
     use serde::{Deserialize, Serialize};
 
-    use crate::theme::{resolve_theme_preference, ThemeId};
+    use crate::theme::{ThemeId, resolve_theme_preference};
 
     static NEXT_TEST_DATABASE: AtomicU64 = AtomicU64::new(0);
 
