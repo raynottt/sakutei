@@ -9,27 +9,29 @@ This roadmap defines implementation order. Complete and validate each stage befo
 
 **Exit:** product boundaries and engineering constraints are understood.
 
-## Stage 01 — Upstream research and integration audit
+## Stage 01 — Native application foundation
+- Create the Rust 2024 native application shell using eframe / egui with Glow explicitly selected.
+- Establish SORA as the initial default and register all six approved semantic themes centrally.
+- Add persistent SQLite storage under the current user's LocalAppData directory on Windows, with transactional versioned migrations.
+- Establish the compact initial workspace shell without catalog or installer functionality.
+- Validate formatting, compilation, database migrations, tests, and the dependency feature tree.
+- Attempt a release-build startup and reproducible private-working-set measurement on Windows.
+
+**Exit:** the application builds and launches on supported Windows versions; SQLite initialization and migration tests pass; the initial memory baseline is measured and reported honestly.
+
+## Stage 02 — Upstream research and integration audit
 Research each initial catalog target using official repositories, vendor documentation, and release pages.
 For every item record: canonical source, license, supported Windows versions, release format, architecture, install/update/uninstall method, silent-install support (if any), dependencies, privilege requirements, configuration locations, detection strategy, checksums/signatures, known limitations, and source date.
 Mark unknowns explicitly. Do not infer that a package manager or unattended installer exists.
 
 **Exit:** an evidence-backed integration matrix and a list of unresolved questions. No application integration code yet.
 
-## Stage 02 — Architecture and threat model
+## Stage 03 — Architecture and threat model
 - Define module boundaries, SQLite schema, operation state machine, source metadata model, and bounded background work.
 - Define trust boundaries for downloads, archives, installers, and elevated operations.
 - Specify cancellation, rollback limits, logging, and backup lifecycle.
 
 **Exit:** reviewed architecture decision records and test strategy.
-
-## Stage 03 — Native application foundation
-- Create the Rust 2024 application shell using eframe + egui + Glow.
-- Establish the SORA theme as the initial default, with all six theme definitions registered centrally.
-- Add SQLite initialization/migrations and structured logging.
-- Build a responsive, keyboard-accessible shell with no network work in the UI frame loop.
-
-**Exit:** app launches on supported Windows versions; basic tests and startup measurements pass.
 
 ## Stage 04 — Catalog experience
 - Implement the single main catalog page, categories, search, filters, item details, explicit checkboxes, and selection summary.

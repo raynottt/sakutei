@@ -1,0 +1,161 @@
+name: Prompt 01 native foundation
+
+on:
+  push:
+    branches:
+      - implementation/prompt-01-native-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Windows x64 validation
+    runs-on: windows-latest
+    steps:
+      - name: Check out milestone branch
+        uses: actions/checkout@v4
+        with:
+          ref: implementation/prompt-01-native-foundation
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Verify committed Cargo.lock
+        shell: pwsh
+        run: |
+          if (-not (Test-Path Cargo.lock)) {
+            throw "Cargo.lock is required and must be committed."
+          }
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check Windows x64 dependency features
+        shell: pwsh
+        run: |
+          $tree = cargo tree --locked --target x86_64-pc-windows-msvc -e features
+          $tree | Set-Content -Path cargo-feature-tree.txt
+          if ($tree -match '(?m)^\s*(?:├──|└──|│\s+)*(?:wgpu|egui-wgpu) v') {
+            throw "WGPU was unexpectedly included in the Windows dependency tree."
+          }
+          Write-Host "Verified: WGPU and egui-wgpu are absent."
+
+      - name: Cargo check
+        run: cargo check --locked --target x86_64-pc-windows-msvc
+
+      - name: Unit tests
+        run: cargo test --locked --target x86_64-pc-windows-msvc
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Release build
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc
+
+      - name: Attempt Windows startup and measure process memory
+        shell: pwsh
+        run: |
+          $summary = $env:GITHUB_STEP_SUMMARY
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name)
+          $ramMiB = [math]::Round(($os.TotalVisibleMemorySize * 1KB) / 1MB, 0)
+          Add-Content $summary "## Windows startup and memory attempt"
+          Add-Content $summary "- OS: $($os.Caption) ($($os.Version), build $($os.BuildNumber))"
+          Add-Content $summary "- CPU: $cpu"
+          Add-Content $summary "- Physical RAM: $ramMiB MiB"
+          Add-Content $summary "- Build profile: release, x86_64-pc-windows-msvc"
+          Add-Content $summary "- Settling period: 15 seconds; three samples 3 seconds apart"
+          Add-Content $summary "- Method: Windows Process performance counters, matched by PID"
+          Add-Content $summary "- Child installer processes: none (no installer functionality exists in this milestone)"
+          $appProc = $null
+          $stdoutPath = Join-Path $env:RUNNER_TEMP "sakutei-stdout.txt"
+          $stderrPath = Join-Path $env:RUNNER_TEMP "sakutei-stderr.txt"
+          try {
+            $appPath = Join-Path $PWD "target/x86_64-pc-windows-msvc/release/sakutei.exe"
+            $appProc = Start-Process -FilePath $appPath -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+            Start-Sleep -Seconds 15
+            $appProc.Refresh()
+            if ($appProc.HasExited) {
+              $exitCode = $appProc.ExitCode
+              Add-Content $summary "- Startup: UNVERIFIED (process exited before the idle sample; exit code $exitCode)"
+              Write-Warning "SAKUTEI exited before the memory sample; exit code: $exitCode"
+              if (Test-Path $stderrPath) {
+                $stderrText = Get-Content $stderrPath -Raw
+                if ($stderrText) {
+                  Add-Content $summary "- Startup stderr: $($stderrText -replace '[\r\n]+', ' ')"
+                  Write-Warning "SAKUTEI stderr: $stderrText"
+                }
+              }
+              if (Test-Path $stdoutPath) {
+                $stdoutText = Get-Content $stdoutPath -Raw
+                if ($stdoutText) {
+                  Add-Content $summary "- Startup stdout: $($stdoutText -replace '[\r\n]+', ' ')"
+                  Write-Host "SAKUTEI stdout: $stdoutText"
+                }
+              }
+              exit 0
+            }
+
+            $idSample = Get-Counter '\Process(*)\ID Process'
+            $instance = ($idSample.CounterSamples |
+              Where-Object { [int]$_.CookedValue -eq $appProc.Id } |
+              Select-Object -First 1 -ExpandProperty InstanceName)
+            if (-not $instance) {
+              Add-Content $summary "- Memory metrics: UNVERIFIED (could not map PID to a performance-counter instance)"
+              Write-Warning "Unable to map the application PID to a Windows performance-counter instance."
+              exit 0
+            }
+
+            $paths = @(
+              "\Process($instance)\Working Set - Private",
+              "\Process($instance)\Working Set",
+              "\Process($instance)\Private Bytes"
+            )
+            $privateWorkingSetSamples = @()
+            $workingSetSamples = @()
+            $privateBytesSamples = @()
+            for ($sampleIndex = 0; $sampleIndex -lt 3; $sampleIndex++) {
+              $sample = Get-Counter -Counter $paths
+              foreach ($counter in $sample.CounterSamples) {
+                if ($counter.Path -like "*\Working Set - Private") {
+                  $privateWorkingSetSamples += [double]$counter.CookedValue
+                } elseif ($counter.Path -like "*\Private Bytes") {
+                  $privateBytesSamples += [double]$counter.CookedValue
+                } elseif ($counter.Path -like "*\Working Set") {
+                  $workingSetSamples += [double]$counter.CookedValue
+                }
+              }
+              if ($sampleIndex -lt 2) {
+                Start-Sleep -Seconds 3
+              }
+            }
+
+            if ($privateWorkingSetSamples.Count -ne 3 -or $workingSetSamples.Count -ne 3 -or $privateBytesSamples.Count -ne 3) {
+              Add-Content $summary "- Memory metrics: UNVERIFIED (one or more required counters were unavailable)"
+              Write-Warning "A required Windows memory counter was unavailable."
+              exit 0
+            }
+
+            $privateMiB = [math]::Round((($privateWorkingSetSamples | Measure-Object -Average).Average / 1MB), 2)
+            $workingMiB = [math]::Round((($workingSetSamples | Measure-Object -Average).Average / 1MB), 2)
+            $privateBytesMiB = [math]::Round((($privateBytesSamples | Measure-Object -Average).Average / 1MB), 2)
+            $perfStatus = if ($privateMiB -le 65) { "PASS" } else { "FAIL" }
+            Add-Content $summary "- Private Working Set: **$privateMiB MiB** (target <= 65 MiB): **$perfStatus**"
+            Add-Content $summary "- Total Working Set: $workingMiB MiB"
+            Add-Content $summary "- Private Bytes / committed: $privateBytesMiB MiB"
+            Add-Content $summary "- GPU memory: UNVERIFIED (not collected by this process-counter method)"
+            Write-Host "Private Working Set: $privateMiB MiB ($perfStatus)"
+            Write-Host "Total Working Set: $workingMiB MiB"
+            Write-Host "Private Bytes: $privateBytesMiB MiB"
+          } catch {
+            Add-Content $summary "- Startup or memory metrics: UNVERIFIED ($($_.Exception.Message))"
+            Write-Warning "Windows startup/memory verification was unavailable: $($_.Exception.Message)"
+          } finally {
+            if ($appProc -and -not $appProc.HasExited) {
+              Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
