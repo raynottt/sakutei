@@ -204,7 +204,7 @@ impl SakuteiApp {
                         });
                     });
                 });
-            
+
                 });
             });
 
@@ -252,7 +252,7 @@ impl SakuteiApp {
                     ui.add_space(5.0);
                     eyebrow(ui, "SAKUTEI / 03", colors.accent);
                 });
-            
+
                 });
             });
     }
@@ -295,7 +295,7 @@ impl SakuteiApp {
                     "No catalog entries are loaded in this milestone.",
                     colors.text_muted,
                 );
-            
+
                 });
             });
     }
@@ -327,7 +327,7 @@ impl SakuteiApp {
                         }
                     });
                 });
-            
+
                 });
             });
     }
