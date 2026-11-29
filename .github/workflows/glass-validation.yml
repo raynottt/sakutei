@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - stage-03-final-glass
-    paths:
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "src/**"
-      - ".github/workflows/glass-validation.yml"
   workflow_dispatch:
 
 permissions:
