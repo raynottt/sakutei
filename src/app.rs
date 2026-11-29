@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use eframe::egui::{self, Align, Layout, RichText, Stroke};
 
 use crate::{db::Database, theme::ThemeDefinition};
@@ -10,13 +12,294 @@ const NAVIGATION_ITEMS: [(&str, &str); 5] = [
     ("Visual resources", "Wallpapers, cursors and themes"),
 ];
 
+type CachedText = Arc<RichText>;
+
+fn cached_text(
+    text: impl Into<String>,
+    size: Option<f32>,
+    color: Option<egui::Color32>,
+    strong: bool,
+    heading: bool,
+) -> CachedText {
+    let mut text = RichText::new(text);
+
+    if let Some(size) = size {
+        text = text.size(size);
+    }
+    if let Some(color) = color {
+        text = text.color(color);
+    }
+    if strong {
+        text = text.strong();
+    }
+    if heading {
+        text = text.heading();
+    }
+
+    Arc::new(text)
+}
+
+fn show_label(ui: &mut egui::Ui, text: &CachedText) {
+    // WidgetText accepts Arc<RichText>; cloning this value only increments
+    // the reference count and does not clone or allocate the underlying String.
+    ui.label(Arc::clone(text));
+}
+
+struct AppTexts {
+    brand_mark: CachedText,
+    brand_name: CachedText,
+    tagline: CachedText,
+    studio_label: CachedText,
+
+    workspace_heading: CachedText,
+    unified_catalog: CachedText,
+    workspace_description: CachedText,
+    categories_heading: CachedText,
+    navigation_marker: CachedText,
+    categories: [(CachedText, CachedText); 5],
+    navigation_preview: CachedText,
+    navigation_placeholder: CachedText,
+
+    inspector_heading: CachedText,
+    nothing_selected: CachedText,
+    component_information: CachedText,
+    selection_heading: CachedText,
+    no_components: CachedText,
+
+    stage: CachedText,
+    active_theme: CachedText,
+    intro_heading: CachedText,
+    intro_description: CachedText,
+    catalog_label: CachedText,
+    catalog_heading: CachedText,
+    catalog_description: CachedText,
+    unavailable: CachedText,
+
+    status_dot: CachedText,
+    status_text: CachedText,
+    schema_version: CachedText,
+    renderer: CachedText,
+}
+
+impl AppTexts {
+    fn new(theme: &ThemeDefinition, schema_version: i64) -> Self {
+        let colors = theme.colors;
+
+        let categories = std::array::from_fn(|index| {
+            let (title, description) = NAVIGATION_ITEMS[index];
+
+            (
+                cached_text(
+                    title,
+                    Some(12.0),
+                    Some(colors.text_secondary.to_color32()),
+                    false,
+                    false,
+                ),
+                cached_text(
+                    description,
+                    Some(10.0),
+                    Some(colors.text_muted.to_color32()),
+                    false,
+                    false,
+                ),
+            )
+        });
+
+        Self {
+            brand_mark: cached_text(
+                "作庭",
+                Some(23.0),
+                Some(colors.accent_hover.to_color32()),
+                true,
+                false,
+            ),
+            brand_name: cached_text("SAKUTEI", Some(16.0), None, true, false),
+            tagline: cached_text(
+                "Create your own digital landscape.",
+                Some(11.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+            studio_label: cached_text(
+                "NATIVE WINDOWS PERSONALIZATION STUDIO",
+                Some(10.0),
+                Some(colors.text_secondary.to_color32()),
+                true,
+                false,
+            ),
+
+            workspace_heading: cached_text(
+                "WORKSPACE",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                true,
+                false,
+            ),
+            unified_catalog: cached_text("Unified catalog", None, None, true, false),
+            workspace_description: cached_text(
+                "The central place for your choices.",
+                Some(11.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+            categories_heading: cached_text(
+                "CATEGORIES",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                true,
+                false,
+            ),
+            navigation_marker: cached_text(
+                "—",
+                None,
+                Some(colors.accent.to_color32()),
+                true,
+                false,
+            ),
+            categories,
+            navigation_preview: cached_text(
+                "Navigation preview",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+            navigation_placeholder: cached_text(
+                "Catalog categories are placeholders in this milestone.",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+
+            inspector_heading: cached_text(
+                "INSPECTOR",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                true,
+                false,
+            ),
+            nothing_selected: cached_text("Nothing selected", Some(16.0), None, true, false),
+            component_information: cached_text(
+                "Component information and source details will appear here                          when the catalog is introduced.",
+                Some(11.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+            selection_heading: cached_text(
+                "SELECTION",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                true,
+                false,
+            ),
+            no_components: cached_text(
+                "No components selected",
+                Some(11.0),
+                Some(colors.text_secondary.to_color32()),
+                false,
+                false,
+            ),
+
+            stage: cached_text(
+                "STAGE 01  /  NATIVE FOUNDATION",
+                Some(10.0),
+                Some(colors.accent_hover.to_color32()),
+                true,
+                false,
+            ),
+            active_theme: cached_text(
+                format!("{}  ·  {}", theme.name, theme.japanese),
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+            intro_heading: cached_text(
+                "Your desktop, composed with intention.",
+                Some(25.0),
+                None,
+                true,
+                false,
+            ),
+            intro_description: cached_text(
+                "Discover the elements that make a Windows environment your own.",
+                Some(13.0),
+                Some(colors.text_secondary.to_color32()),
+                false,
+                false,
+            ),
+            catalog_label: cached_text(
+                "THE CATALOG",
+                Some(10.0),
+                Some(colors.text_muted.to_color32()),
+                true,
+                false,
+            ),
+            catalog_heading: cached_text(
+                "A considered space for your choices.",
+                None,
+                None,
+                false,
+                true,
+            ),
+            catalog_description: cached_text(
+                "The unified catalog is under development. This foundation                                  milestone establishes the native application, persistent                                  preferences, and visual system.",
+                Some(12.0),
+                Some(colors.text_secondary.to_color32()),
+                false,
+                false,
+            ),
+            unavailable: cached_text(
+                "NOT AVAILABLE IN THIS MILESTONE",
+                Some(9.0),
+                Some(colors.warning.to_color32()),
+                true,
+                false,
+            ),
+
+            status_dot: cached_text(
+                "●",
+                Some(9.0),
+                Some(colors.success.to_color32()),
+                false,
+                false,
+            ),
+            status_text: cached_text(
+                "LOCAL DATABASE READY",
+                Some(9.0),
+                Some(colors.text_secondary.to_color32()),
+                false,
+                false,
+            ),
+            schema_version: cached_text(
+                format!("SCHEMA  {schema_version:02}"),
+                Some(9.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+            renderer: cached_text(
+                "GLOW / OPENGL",
+                Some(9.0),
+                Some(colors.text_muted.to_color32()),
+                false,
+                false,
+            ),
+        }
+    }
+}
+
 pub struct SakuteiApp {
     // Keep the single SQLite connection alive for the application lifetime.
     // Database access remains outside the per-frame UI path.
     _database: Database,
     theme: &'static ThemeDefinition,
-    theme_label: String,
-    schema_version_label: String,
+    texts: AppTexts,
 }
 
 impl SakuteiApp {
@@ -27,19 +310,18 @@ impl SakuteiApp {
     ) -> Self {
         active_theme.apply(&creation_context.egui_ctx);
 
-        let theme_label = format!("{}  ·  {}", active_theme.name, active_theme.japanese);
-        let schema_version_label = format!("SCHEMA  {:02}", database.schema_version());
+        let texts = AppTexts::new(active_theme, database.schema_version());
 
         Self {
             _database: database,
             theme: active_theme,
-            theme_label,
-            schema_version_label,
+            texts,
         }
     }
 
     fn draw_header(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
+        let texts = &self.texts;
 
         egui::Panel::top("sakutei_header")
             .frame(
@@ -50,31 +332,17 @@ impl SakuteiApp {
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("作庭")
-                            .size(23.0)
-                            .strong()
-                            .color(colors.accent_hover.to_color32()),
-                    );
+                    show_label(ui, &texts.brand_mark);
 
                     ui.separator();
 
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("SAKUTEI").size(16.0).strong());
-                        ui.label(
-                            RichText::new("Create your own digital landscape.")
-                                .size(11.0)
-                                .color(colors.text_muted.to_color32()),
-                        );
+                        show_label(ui, &texts.brand_name);
+                        show_label(ui, &texts.tagline);
                     });
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(
-                            RichText::new("NATIVE WINDOWS PERSONALIZATION STUDIO")
-                                .size(10.0)
-                                .strong()
-                                .color(colors.text_secondary.to_color32()),
-                        );
+                        show_label(ui, &texts.studio_label);
                     });
                 });
             });
@@ -82,6 +350,7 @@ impl SakuteiApp {
 
     fn draw_navigation(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
+        let texts = &self.texts;
 
         egui::Panel::left("sakutei_navigation")
             .resizable(false)
@@ -92,47 +361,21 @@ impl SakuteiApp {
                     .inner_margin(egui::Margin::symmetric(18, 20)),
             )
             .show(ui, |ui| {
-                ui.label(
-                    RichText::new("WORKSPACE")
-                        .size(10.0)
-                        .strong()
-                        .color(colors.text_muted.to_color32()),
-                );
+                show_label(ui, &texts.workspace_heading);
                 ui.add_space(12.0);
-                ui.label(RichText::new("Unified catalog").strong());
-                ui.label(
-                    RichText::new("The central place for your choices.")
-                        .size(11.0)
-                        .color(colors.text_muted.to_color32()),
-                );
+                show_label(ui, &texts.unified_catalog);
+                show_label(ui, &texts.workspace_description);
 
                 ui.add_space(28.0);
-                ui.label(
-                    RichText::new("CATEGORIES")
-                        .size(10.0)
-                        .strong()
-                        .color(colors.text_muted.to_color32()),
-                );
+                show_label(ui, &texts.categories_heading);
                 ui.add_space(10.0);
 
-                for (title, description) in NAVIGATION_ITEMS {
+                for (title, description) in &texts.categories {
                     ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new("—")
-                                .color(colors.accent.to_color32())
-                                .strong(),
-                        );
+                        show_label(ui, &texts.navigation_marker);
                         ui.vertical(|ui| {
-                            ui.label(
-                                RichText::new(title)
-                                    .size(12.0)
-                                    .color(colors.text_secondary.to_color32()),
-                            );
-                            ui.label(
-                                RichText::new(description)
-                                    .size(10.0)
-                                    .color(colors.text_muted.to_color32()),
-                            );
+                            show_label(ui, title);
+                            show_label(ui, description);
                         });
                     });
                     ui.add_space(13.0);
@@ -140,22 +383,15 @@ impl SakuteiApp {
 
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     ui.separator();
-                    ui.label(
-                        RichText::new("Navigation preview")
-                            .size(10.0)
-                            .color(colors.text_muted.to_color32()),
-                    );
-                    ui.label(
-                        RichText::new("Catalog categories are placeholders in this milestone.")
-                            .size(10.0)
-                            .color(colors.text_muted.to_color32()),
-                    );
+                    show_label(ui, &texts.navigation_preview);
+                    show_label(ui, &texts.navigation_placeholder);
                 });
             });
     }
 
     fn draw_inspector(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
+        let texts = &self.texts;
 
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
@@ -166,43 +402,24 @@ impl SakuteiApp {
                     .inner_margin(egui::Margin::symmetric(18, 20)),
             )
             .show(ui, |ui| {
-                ui.label(
-                    RichText::new("INSPECTOR")
-                        .size(10.0)
-                        .strong()
-                        .color(colors.text_muted.to_color32()),
-                );
+                show_label(ui, &texts.inspector_heading);
                 ui.add_space(18.0);
-                ui.label(RichText::new("Nothing selected").size(16.0).strong());
+                show_label(ui, &texts.nothing_selected);
                 ui.add_space(6.0);
-                ui.label(
-                    RichText::new(
-                        "Component information and source details will appear here                          when the catalog is introduced.",
-                    )
-                    .size(11.0)
-                    .color(colors.text_muted.to_color32()),
-                );
+                show_label(ui, &texts.component_information);
 
                 ui.add_space(24.0);
                 ui.separator();
                 ui.add_space(12.0);
-                ui.label(
-                    RichText::new("SELECTION")
-                        .size(10.0)
-                        .strong()
-                        .color(colors.text_muted.to_color32()),
-                );
+                show_label(ui, &texts.selection_heading);
                 ui.add_space(6.0);
-                ui.label(
-                    RichText::new("No components selected")
-                        .size(11.0)
-                        .color(colors.text_secondary.to_color32()),
-                );
+                show_label(ui, &texts.no_components);
             });
     }
 
     fn draw_workspace(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
+        let texts = &self.texts;
 
         egui::CentralPanel::default()
             .frame(
@@ -212,35 +429,16 @@ impl SakuteiApp {
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("STAGE 01  /  NATIVE FOUNDATION")
-                            .size(10.0)
-                            .strong()
-                            .color(colors.accent_hover.to_color32()),
-                    );
+                    show_label(ui, &texts.stage);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(&self.theme_label)
-                                .size(10.0)
-                                .color(colors.text_muted.to_color32()),
-                        );
+                        show_label(ui, &texts.active_theme);
                     });
                 });
 
                 ui.add_space(18.0);
-                ui.heading(
-                    RichText::new("Your desktop, composed with intention.")
-                        .size(25.0)
-                        .strong(),
-                );
+                show_label(ui, &texts.intro_heading);
                 ui.add_space(7.0);
-                ui.label(
-                    RichText::new(
-                        "Discover the elements that make a Windows environment your own.",
-                    )
-                    .size(13.0)
-                    .color(colors.text_secondary.to_color32()),
-                );
+                show_label(ui, &texts.intro_description);
 
                 ui.add_space(30.0);
                 egui::Frame::group(ui.style())
@@ -248,35 +446,20 @@ impl SakuteiApp {
                     .stroke(Stroke::new(1.0, colors.border.to_color32()))
                     .inner_margin(egui::Margin::same(26))
                     .show(ui, |ui| {
-                        ui.label(
-                            RichText::new("THE CATALOG")
-                                .size(10.0)
-                                .strong()
-                                .color(colors.text_muted.to_color32()),
-                        );
+                        show_label(ui, &texts.catalog_label);
                         ui.add_space(14.0);
-                        ui.heading("A considered space for your choices.");
+                        show_label(ui, &texts.catalog_heading);
                         ui.add_space(8.0);
-                        ui.label(
-                            RichText::new(
-                                "The unified catalog is under development. This foundation                                  milestone establishes the native application, persistent                                  preferences, and visual system.",
-                            )
-                            .size(12.0)
-                            .color(colors.text_secondary.to_color32()),
-                        );
+                        show_label(ui, &texts.catalog_description);
                         ui.add_space(20.0);
-                        ui.label(
-                            RichText::new("NOT AVAILABLE IN THIS MILESTONE")
-                                .size(9.0)
-                                .strong()
-                                .color(colors.warning.to_color32()),
-                        );
+                        show_label(ui, &texts.unavailable);
                     });
             });
     }
 
     fn draw_status_bar(&self, ui: &mut egui::Ui) {
         let colors = self.theme.colors;
+        let texts = &self.texts;
 
         egui::Panel::bottom("sakutei_status")
             .frame(
@@ -287,29 +470,13 @@ impl SakuteiApp {
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("●")
-                            .size(9.0)
-                            .color(colors.success.to_color32()),
-                    );
-                    ui.label(
-                        RichText::new("LOCAL DATABASE READY")
-                            .size(9.0)
-                            .color(colors.text_secondary.to_color32()),
-                    );
+                    show_label(ui, &texts.status_dot);
+                    show_label(ui, &texts.status_text);
                     ui.separator();
-                    ui.label(
-                        RichText::new(&self.schema_version_label)
-                            .size(9.0)
-                            .color(colors.text_muted.to_color32()),
-                    );
+                    show_label(ui, &texts.schema_version);
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(
-                            RichText::new("GLOW / OPENGL")
-                                .size(9.0)
-                                .color(colors.text_muted.to_color32()),
-                        );
+                        show_label(ui, &texts.renderer);
                     });
                 });
             });

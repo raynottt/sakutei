@@ -1,0 +1,114 @@
+name: Prompt 02 performance validation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "README.md"
+      - "src/**"
+      - "scripts/performance/**"
+      - ".github/workflows/prompt-02-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "README.md"
+      - "src/**"
+      - "scripts/performance/**"
+      - ".github/workflows/prompt-02-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Windows x64 build and audit
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Verify committed Cargo.lock
+        shell: pwsh
+        run: |
+          if (-not (Test-Path Cargo.lock)) {
+            throw "Cargo.lock is required and must be committed."
+          }
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Audit Windows dependency tree
+        shell: pwsh
+        run: |
+          cargo tree --locked --target x86_64-pc-windows-msvc | Set-Content cargo-tree.txt
+          if ($LASTEXITCODE -ne 0) { throw "cargo tree failed." }
+
+          cargo tree -d --locked --target x86_64-pc-windows-msvc | Set-Content cargo-tree-duplicates.txt
+          if ($LASTEXITCODE -ne 0) { throw "cargo tree -d failed." }
+
+          $features = cargo tree -e features --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo tree -e features failed." }
+          $features | Set-Content cargo-tree-features.txt
+
+          if ($features -match '(?m)(^|\s)(wgpu|egui-wgpu) v') {
+            throw "WGPU or egui-wgpu is unexpectedly present in the Windows feature tree."
+          }
+          Write-Host "Verified: WGPU and egui-wgpu are absent from the Windows feature tree."
+
+      - name: Cargo check
+        run: cargo check --locked --target x86_64-pc-windows-msvc
+
+      - name: Unit tests
+        run: cargo test --locked --target x86_64-pc-windows-msvc
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Release build
+        shell: pwsh
+        run: |
+          cargo build --locked --release --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "Release build failed." }
+          $exe = Get-Item "target/x86_64-pc-windows-msvc/release/sakutei.exe"
+          $sizeMiB = [math]::Round($exe.Length / 1MB, 2)
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Release executable: $sizeMiB MiB (binary size only; not a RAM measurement)."
+
+      - name: Validate Windows measurement script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $scriptPath = (Resolve-Path "scripts/performance/measure-windows.ps1").Path
+          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.Message }
+            throw "PowerShell parser found syntax errors."
+          }
+          Write-Host "PowerShell syntax is valid."
+
+      - name: Upload dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prompt-02-windows-dependency-audit
+          path: |
+            cargo-tree.txt
+            cargo-tree-duplicates.txt
+            cargo-tree-features.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      # GitHub-hosted Windows runners do not provide a reliable interactive
+      # OpenGL desktop. Real startup and RAM acceptance use the local PID script.

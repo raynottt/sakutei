@@ -133,9 +133,9 @@ Also see [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Cond
 
 ## Development status
 
-The approved implementation sequence begins with **Stage 01 — Native application foundation**. Upstream integration research follows as Stage 02; catalog and installation functionality remain later, separately approved work.
+**Prompt 01 — Native Rust Foundation** is implemented. The approved next milestone is **Prompt 02 — Performance Engineering & Memory Optimization**. Complete the Windows memory/CPU baseline and evidence-backed optimizations before **Stage 03 — Complete Visual Redesign & Design System**. Catalog and integration work remain later, separately approved stages.
 
-A source change or successful compilation alone does not establish Windows runtime or performance acceptance. The native application must be launched on Windows and its memory footprint measured before those results are claimed. See [Roadmap](src/docs/ROADMAP.md).
+A successful compilation alone does not establish Windows runtime or performance acceptance. See [Roadmap](src/docs/ROADMAP.md) and the [Performance Report](src/docs/PERFORMANCE_REPORT.md).
 
 ## License
 
