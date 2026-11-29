@@ -82,7 +82,7 @@ Six official **SAKUTEI application UI themes**:
 | **SUIREN** | 睡蓮 | Aquatic teal, atmospheric | Dark |
 | **KOHAKU** | 琥珀 | Warm paper and muted gold | Light |
 
-SORA is the recommended initial default. These themes style the SAKUTEI interface; they are not Windows theme packs. See [Design System](src/docs/DESIGN_SYSTEM.md).
+SORA is the recommended initial default. Normal text, status, focus, and strong-boundary combinations are checked against WCAG contrast thresholds. These themes style the SAKUTEI interface; they are not Windows theme packs. See [Design System](src/docs/DESIGN_SYSTEM.md).
 
 ## Technology
 
