@@ -1,6 +1,6 @@
 use eframe::egui::{self, Align, Layout, Stroke};
-use std::sync::Arc;
 use egui_prismglass::{PrismTheme, paint_prism_backdrop_ui};
+use std::sync::Arc;
 
 use crate::{
     db::Database,
@@ -104,108 +104,124 @@ impl SakuteiApp {
             .resizable(false)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.surface).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    brand_mark(ui, colors.accent);
-                    ui.vertical(|ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.surface).show(
+                    ui,
+                    |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(cached_text("SAKUTEI", 15.0, colors.text_primary, true));
-                            ui.label(cached_text("作庭", 12.0, colors.accent_hover, false));
-                        });
-                        ui.label(cached_text(
-                            "A PERSONAL DESKTOP ATELIER",
-                            9.0,
-                            colors.text_muted,
-                            true,
-                        ));
-                    });
+                            brand_mark(ui, colors.accent);
+                            ui.vertical(|ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(cached_text(
+                                        "SAKUTEI",
+                                        15.0,
+                                        colors.text_primary,
+                                        true,
+                                    ));
+                                    ui.label(cached_text("作庭", 12.0, colors.accent_hover, false));
+                                });
+                                ui.label(cached_text(
+                                    "A PERSONAL DESKTOP ATELIER",
+                                    9.0,
+                                    colors.text_muted,
+                                    true,
+                                ));
+                            });
 
-                    ui.add_space(12.0);
-                    ui.separator();
-                    ui.add_space(6.0);
+                            ui.add_space(12.0);
+                            ui.separator();
+                            ui.add_space(6.0);
 
-                    if screen_width < 1024.0
-                        && ui
-                            .add_sized(
-                                [88.0, 34.0],
-                                egui::Button::new("CATEGORIES")
-                                    .corner_radius(egui::CornerRadius::same(8)),
-                            )
-                            .clicked()
-                    {
-                        self.navigation_expanded = !self.navigation_expanded;
-                    }
+                            if screen_width < 1024.0
+                                && ui
+                                    .add_sized(
+                                        [88.0, 34.0],
+                                        egui::Button::new("CATEGORIES")
+                                            .corner_radius(egui::CornerRadius::same(8)),
+                                    )
+                                    .clicked()
+                            {
+                                self.navigation_expanded = !self.navigation_expanded;
+                            }
 
-                    if screen_width < 1160.0
-                        && ui
-                            .add_sized(
-                                [72.0, 34.0],
-                                egui::Button::new("DETAILS")
-                                    .corner_radius(egui::CornerRadius::same(8)),
-                            )
-                            .clicked()
-                    {
-                        self.inspector_expanded = !self.inspector_expanded;
-                    }
+                            if screen_width < 1160.0
+                                && ui
+                                    .add_sized(
+                                        [72.0, 34.0],
+                                        egui::Button::new("DETAILS")
+                                            .corner_radius(egui::CornerRadius::same(8)),
+                                    )
+                                    .clicked()
+                            {
+                                self.inspector_expanded = !self.inspector_expanded;
+                            }
 
-                    let search_width = if screen_width >= 1280.0 {
-                        250.0
-                    } else if screen_width >= 1024.0 {
-                        180.0
-                    } else {
-                        112.0
-                    };
-                    ui.add_sized(
-                        [search_width, 36.0],
-                        egui::TextEdit::singleline(&mut self.search_query)
-                            .hint_text(cached_text(
-                                "Search SAKUTEI",
-                                10.5,
-                                colors.text_muted,
-                                false,
-                            ))
-                            .margin(egui::Margin::symmetric(10, 6)),
-                    );
-
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if self.design_preview {
-                            status_pill(ui, "DESIGN PREVIEW", StatusTone::Information, colors);
-                            ui.add_space(8.0);
-                        }
-
-                        glass_panel_frame(
-                            colors,
-                            egui::Margin::symmetric(8, 3),
-                            colors.surface_overlay,
-                        )
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                eyebrow(ui, "THEME", colors.accent);
-                                egui::ComboBox::from_id_salt("sakutei-theme-selector")
-                                    .selected_text(format!(
-                                        "{}  {}",
-                                        active_theme.name, active_theme.japanese
+                            let search_width = if screen_width >= 1280.0 {
+                                250.0
+                            } else if screen_width >= 1024.0 {
+                                180.0
+                            } else {
+                                112.0
+                            };
+                            ui.add_sized(
+                                [search_width, 36.0],
+                                egui::TextEdit::singleline(&mut self.search_query)
+                                    .hint_text(cached_text(
+                                        "Search SAKUTEI",
+                                        10.5,
+                                        colors.text_muted,
+                                        false,
                                     ))
-                                    .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
-                                    .show_ui(ui, |ui| {
-                                        ui.set_min_width(184.0);
-                                        for candidate in THEMES {
-                                            ui.selectable_value(
-                                                &mut selected_theme,
-                                                candidate.id,
-                                                format!(
-                                                    "{}    {}",
-                                                    candidate.name, candidate.japanese
-                                                ),
-                                            );
-                                        }
+                                    .margin(egui::Margin::symmetric(10, 6)),
+                            );
+
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if self.design_preview {
+                                    status_pill(
+                                        ui,
+                                        "DESIGN PREVIEW",
+                                        StatusTone::Information,
+                                        colors,
+                                    );
+                                    ui.add_space(8.0);
+                                }
+
+                                glass_panel_frame(
+                                    colors,
+                                    egui::Margin::symmetric(8, 3),
+                                    colors.surface_overlay,
+                                )
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        eyebrow(ui, "THEME", colors.accent);
+                                        egui::ComboBox::from_id_salt("sakutei-theme-selector")
+                                            .selected_text(format!(
+                                                "{}  {}",
+                                                active_theme.name, active_theme.japanese
+                                            ))
+                                            .width(if screen_width >= 1280.0 {
+                                                154.0
+                                            } else {
+                                                126.0
+                                            })
+                                            .show_ui(ui, |ui| {
+                                                ui.set_min_width(184.0);
+                                                for candidate in THEMES {
+                                                    ui.selectable_value(
+                                                        &mut selected_theme,
+                                                        candidate.id,
+                                                        format!(
+                                                            "{}    {}",
+                                                            candidate.name, candidate.japanese
+                                                        ),
+                                                    );
+                                                }
+                                            });
                                     });
+                                });
                             });
                         });
-                    });
-                });
-
-                });
+                    },
+                );
             });
 
         if selected_theme != self.theme_id {
@@ -222,38 +238,47 @@ impl SakuteiApp {
             .exact_size(width)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.surface).show(ui, |ui| {
-                eyebrow(ui, "WORKSPACE", colors.text_muted);
-                ui.add_space(9.0);
-                if navigation_item(ui, "All", self.selected_category.is_none(), colors).clicked() {
-                    self.selected_category = None;
-                }
+                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.surface).show(
+                    ui,
+                    |ui| {
+                        eyebrow(ui, "WORKSPACE", colors.text_muted);
+                        ui.add_space(9.0);
+                        if navigation_item(ui, "All", self.selected_category.is_none(), colors)
+                            .clicked()
+                        {
+                            self.selected_category = None;
+                        }
 
-                ui.add_space(22.0);
-                eyebrow(ui, "CATEGORIES", colors.text_muted);
-                ui.add_space(8.0);
+                        ui.add_space(22.0);
+                        eyebrow(ui, "CATEGORIES", colors.text_muted);
+                        ui.add_space(8.0);
 
-                for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
-                    if navigation_item(ui, label, self.selected_category == Some(index), colors)
-                        .clicked()
-                    {
-                        self.selected_category = Some(index);
-                    }
-                    ui.add_space(5.0);
-                }
+                        for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
+                            if navigation_item(
+                                ui,
+                                label,
+                                self.selected_category == Some(index),
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                self.selected_category = Some(index);
+                            }
+                            ui.add_space(5.0);
+                        }
 
-                ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                    ui.separator();
-                    muted_text(
-                        ui,
-                        "A considered space for your desktop.",
-                        colors.text_muted,
-                    );
-                    ui.add_space(5.0);
-                    eyebrow(ui, "SAKUTEI / 03", colors.accent);
-                });
-
-                });
+                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                            ui.separator();
+                            muted_text(
+                                ui,
+                                "A considered space for your desktop.",
+                                colors.text_muted,
+                            );
+                            ui.add_space(5.0);
+                            eyebrow(ui, "SAKUTEI / 03", colors.accent);
+                        });
+                    },
+                );
             });
     }
 
@@ -307,28 +332,35 @@ impl SakuteiApp {
             .resizable(false)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.surface).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
-                    ui.add_space(7.0);
-                    ui.label(cached_text(
-                        "No operations queued",
-                        10.5,
-                        colors.text_secondary,
-                        false,
-                    ));
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.surface).show(
+                    ui,
+                    |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
+                            ui.add_space(7.0);
+                            ui.label(cached_text(
+                                "No operations queued",
+                                10.5,
+                                colors.text_secondary,
+                                false,
+                            ));
 
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let _ = styled_button(ui, "Review selection", ButtonKind::Disabled, colors);
-                        if self.theme_save_failed {
-                            status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
-                        } else {
-                            muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
-                        }
-                    });
-                });
-
-                });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let _ = styled_button(
+                                    ui,
+                                    "Review selection",
+                                    ButtonKind::Disabled,
+                                    colors,
+                                );
+                                if self.theme_save_failed {
+                                    status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
+                                } else {
+                                    muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
+                                }
+                            });
+                        });
+                    },
+                );
             });
     }
 
@@ -716,17 +748,16 @@ impl SakuteiApp {
                     colors.text_secondary,
                 );
             });
-            card_frame(colors, 11, colors.selection)
-                .show(&mut columns[1], |ui| {
-                    eyebrow(ui, "SELECTED", colors.accent);
-                    ui.add_space(5.0);
-                    section_title(ui, "Selected card", colors.text_primary);
-                    muted_text(
-                        ui,
-                        "Selection uses tone and outline.",
-                        colors.text_secondary,
-                    );
-                });
+            card_frame(colors, 11, colors.selection).show(&mut columns[1], |ui| {
+                eyebrow(ui, "SELECTED", colors.accent);
+                ui.add_space(5.0);
+                section_title(ui, "Selected card", colors.text_primary);
+                muted_text(
+                    ui,
+                    "Selection uses tone and outline.",
+                    colors.text_secondary,
+                );
+            });
             card_frame(colors, 11, colors.background_secondary).show(&mut columns[2], |ui| {
                 eyebrow(ui, "DISABLED", colors.text_disabled);
                 ui.add_space(5.0);
@@ -779,7 +810,6 @@ impl SakuteiApp {
     }
 }
 
-
 fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     let mut prism = match definition.mode {
         theme::ThemeMode::Dark => PrismTheme::onyx(),
@@ -794,19 +824,20 @@ fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     prism.palette.text_muted = colors.text_muted.to_color32();
     prism.palette.accent = colors.accent.to_color32();
     prism.palette.accent_warm = colors.accent_hover.to_color32();
-    prism.surface_card = prism.surface_card
+    prism.surface_card = prism
+        .surface_card
         .with_tint(colors.surface.to_rgba(82))
         .with_blur_radius(22.0);
-    prism.surface_sidebar = prism.surface_sidebar
+    prism.surface_sidebar = prism
+        .surface_sidebar
         .with_tint(colors.surface_overlay.to_rgba(70))
         .with_blur_radius(26.0);
-    prism.surface_panel = prism.surface_panel
+    prism.surface_panel = prism
+        .surface_panel
         .with_tint(colors.surface.to_rgba(78))
         .with_blur_radius(24.0);
-    prism.surface_floating = prism.surface_floating
-        .with_blur_radius(30.0);
-    prism.surface_subtle = prism.surface_subtle
-        .with_blur_radius(14.0);
+    prism.surface_floating = prism.surface_floating.with_blur_radius(30.0);
+    prism.surface_subtle = prism.surface_subtle.with_blur_radius(14.0);
     prism.real_blur_enabled = true;
     prism.glass_opacity_scale = 0.78;
     prism.specular_scale = 1.15;
