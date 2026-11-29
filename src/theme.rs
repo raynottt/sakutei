@@ -166,7 +166,11 @@ impl ThemeDefinition {
         visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0, colors.border_strong.to_color32());
         visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
-        let mut style = (*context.style()).clone();
+        let egui_theme = match self.mode {
+            ThemeMode::Dark => egui::Theme::Dark,
+            ThemeMode::Light => egui::Theme::Light,
+        };
+        let mut style = (*context.style_of(egui_theme)).clone();
         style.visuals = visuals;
         style.spacing.item_spacing = egui::vec2(10.0, 8.0);
         style.spacing.button_padding = egui::vec2(12.0, 7.0);
@@ -188,7 +192,8 @@ impl ThemeDefinition {
             egui::TextStyle::Small,
             egui::FontId::new(10.5, egui::FontFamily::Proportional),
         );
-        context.set_style(style);
+        context.set_style_of(egui_theme, style);
+        context.set_theme(egui_theme);
     }
 }
 
