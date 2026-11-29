@@ -5,7 +5,8 @@ use crate::{
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
-        information_row, muted_text, navigation_item, section_title, status_pill, styled_button,
+        glass_color, glass_panel_frame, information_row, muted_text, navigation_item,
+        paint_ambient_backdrop, section_title, status_pill, styled_button,
     },
 };
 
@@ -84,16 +85,15 @@ impl SakuteiApp {
     fn draw_header(&mut self, ui: &mut egui::Ui, context: &egui::Context, screen_width: f32) {
         let colors = self.tokens();
         let active_theme = self.theme();
-        let mut selected_theme = None;
+        let mut selected_theme = self.theme_id;
 
         egui::Panel::top("sakutei_header")
             .resizable(false)
-            .frame(
-                egui::Frame::new()
-                    .fill(colors.surface.to_color32())
-                    .stroke(Stroke::new(1.0, colors.border_subtle.to_color32()))
-                    .inner_margin(egui::Margin::symmetric(18, 10)),
-            )
+            .frame(glass_panel_frame(
+                colors,
+                egui::Margin::symmetric(18, 10),
+                colors.surface,
+            ))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     brand_mark(ui, colors.accent);
@@ -103,10 +103,10 @@ impl SakuteiApp {
                             ui.label(cached_text("作庭", 12.0, colors.accent_hover, false));
                         });
                         ui.label(cached_text(
-                            "Create your own digital landscape.",
-                            9.5,
+                            "A PERSONAL DESKTOP ATELIER",
+                            9.0,
                             colors.text_muted,
-                            false,
+                            true,
                         ));
                     });
 
@@ -116,9 +116,10 @@ impl SakuteiApp {
 
                     if screen_width < 1024.0
                         && ui
-                            .add(
+                            .add_sized(
+                                [88.0, 34.0],
                                 egui::Button::new("CATEGORIES")
-                                    .corner_radius(egui::CornerRadius::same(5)),
+                                    .corner_radius(egui::CornerRadius::same(8)),
                             )
                             .clicked()
                     {
@@ -127,9 +128,10 @@ impl SakuteiApp {
 
                     if screen_width < 1160.0
                         && ui
-                            .add(
+                            .add_sized(
+                                [72.0, 34.0],
                                 egui::Button::new("DETAILS")
-                                    .corner_radius(egui::CornerRadius::same(5)),
+                                    .corner_radius(egui::CornerRadius::same(8)),
                             )
                             .clicked()
                     {
@@ -137,62 +139,65 @@ impl SakuteiApp {
                     }
 
                     let search_width = if screen_width >= 1280.0 {
-                        300.0
+                        250.0
                     } else if screen_width >= 1024.0 {
-                        220.0
+                        180.0
                     } else {
-                        148.0
+                        112.0
                     };
                     ui.add_sized(
-                        [search_width, 32.0],
+                        [search_width, 36.0],
                         egui::TextEdit::singleline(&mut self.search_query)
                             .hint_text(cached_text(
-                                "Search catalog",
+                                "Search SAKUTEI",
                                 10.5,
                                 colors.text_muted,
                                 false,
                             ))
-                            .margin(egui::Margin::symmetric(9, 5)),
+                            .margin(egui::Margin::symmetric(10, 6)),
                     );
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if self.design_preview {
                             status_pill(ui, "DESIGN PREVIEW", StatusTone::Information, colors);
+                            ui.add_space(8.0);
                         }
 
-                        ui.menu_button(
-                            cached_text(active_theme.name, 11.5, colors.text_primary, true),
-                            |ui| {
-                                eyebrow(ui, "APPLICATION THEME", colors.text_muted);
-                                ui.add_space(6.0);
-                                for candidate in THEMES {
-                                    ui.horizontal(|ui| {
-                                        if ui
-                                            .selectable_label(
-                                                self.theme_id == candidate.id,
-                                                cached_text(
-                                                    candidate.name,
-                                                    11.5,
-                                                    colors.text_primary,
-                                                    false,
+                        glass_panel_frame(
+                            colors,
+                            egui::Margin::symmetric(8, 3),
+                            colors.surface_overlay,
+                        )
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                eyebrow(ui, "THEME", colors.accent);
+                                egui::ComboBox::from_id_salt("sakutei-theme-selector")
+                                    .selected_text(format!(
+                                        "{}  {}",
+                                        active_theme.name, active_theme.japanese
+                                    ))
+                                    .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
+                                    .show_ui(ui, |ui| {
+                                        ui.set_min_width(184.0);
+                                        for candidate in THEMES {
+                                            ui.selectable_value(
+                                                &mut selected_theme,
+                                                candidate.id,
+                                                format!(
+                                                    "{}    {}",
+                                                    candidate.name, candidate.japanese
                                                 ),
-                                            )
-                                            .clicked()
-                                        {
-                                            selected_theme = Some(candidate.id);
+                                            );
                                         }
-                                        muted_text(ui, candidate.japanese, colors.text_muted);
                                     });
-                                }
-                            },
-                        );
-                        muted_text(ui, active_theme.japanese, colors.text_muted);
+                            });
+                        });
                     });
                 });
             });
 
-        if let Some(id) = selected_theme {
-            self.select_theme(id, context);
+        if selected_theme != self.theme_id {
+            self.select_theme(selected_theme, context);
         }
     }
 
@@ -203,12 +208,11 @@ impl SakuteiApp {
         egui::Panel::left("sakutei_navigation")
             .resizable(false)
             .exact_size(width)
-            .frame(
-                egui::Frame::new()
-                    .fill(colors.surface.to_color32())
-                    .stroke(Stroke::new(1.0, colors.border_subtle.to_color32()))
-                    .inner_margin(egui::Margin::symmetric(12, 16)),
-            )
+            .frame(glass_panel_frame(
+                colors,
+                egui::Margin::symmetric(12, 16),
+                colors.surface,
+            ))
             .show(ui, |ui| {
                 eyebrow(ui, "WORKSPACE", colors.text_muted);
                 ui.add_space(9.0);
@@ -226,14 +230,14 @@ impl SakuteiApp {
                     {
                         self.selected_category = Some(index);
                     }
-                    ui.add_space(4.0);
+                    ui.add_space(5.0);
                 }
 
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     ui.separator();
                     muted_text(
                         ui,
-                        "Catalog navigation is staged for the next milestone.",
+                        "A considered space for your desktop.",
                         colors.text_muted,
                     );
                     ui.add_space(5.0);
@@ -249,12 +253,11 @@ impl SakuteiApp {
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
             .exact_size(width)
-            .frame(
-                egui::Frame::new()
-                    .fill(colors.surface.to_color32())
-                    .stroke(Stroke::new(1.0, colors.border_subtle.to_color32()))
-                    .inner_margin(egui::Margin::symmetric(15, 16)),
-            )
+            .frame(glass_panel_frame(
+                colors,
+                egui::Margin::symmetric(15, 16),
+                colors.surface,
+            ))
             .show(ui, |ui| {
                 eyebrow(ui, "INSPECTOR", colors.text_muted);
                 ui.add_space(17.0);
@@ -292,16 +295,15 @@ impl SakuteiApp {
 
         egui::Panel::bottom("sakutei_operation_bar")
             .resizable(false)
-            .frame(
-                egui::Frame::new()
-                    .fill(colors.surface.to_color32())
-                    .stroke(Stroke::new(1.0, colors.border_subtle.to_color32()))
-                    .inner_margin(egui::Margin::symmetric(18, 8)),
-            )
+            .frame(glass_panel_frame(
+                colors,
+                egui::Margin::symmetric(18, 8),
+                colors.surface,
+            ))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
-                    ui.add_space(4.0);
+                    ui.add_space(7.0);
                     ui.label(cached_text(
                         "No operations queued",
                         10.5,
@@ -314,7 +316,7 @@ impl SakuteiApp {
                         if self.theme_save_failed {
                             status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
                         } else {
-                            muted_text(ui, "QUEUE / IDLE", colors.text_muted);
+                            muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
                         }
                     });
                 });
@@ -327,8 +329,8 @@ impl SakuteiApp {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(colors.background.to_color32())
-                    .inner_margin(egui::Margin::symmetric(24, 20)),
+                    .fill(glass_color(colors.background, 226))
+                    .inner_margin(egui::Margin::symmetric(28, 24)),
             )
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
@@ -403,90 +405,153 @@ impl SakuteiApp {
     fn draw_landscape_surface(&self, ui: &mut egui::Ui) {
         let colors = self.tokens();
         let width = ui.available_width().max(260.0);
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 194.0), egui::Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 226.0), egui::Sense::hover());
         let painter = ui.painter_at(rect);
-        let radius = egui::CornerRadius::same(9);
+        let radius = egui::CornerRadius::same(18);
 
-        painter.rect_filled(rect, radius, colors.card_background.to_color32());
+        painter.rect_filled(
+            rect.translate(egui::vec2(0.0, 9.0)),
+            radius,
+            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 76),
+        );
+        let glow_center = egui::pos2(rect.right() - 142.0, rect.center().y + 2.0);
+        for (glow_radius, alpha) in [
+            (154.0, 3),
+            (126.0, 4),
+            (98.0, 5),
+            (72.0, 7),
+            (48.0, 9),
+            (26.0, 12),
+        ] {
+            painter.circle_filled(
+                glow_center,
+                glow_radius,
+                glass_color(colors.accent, alpha),
+            );
+        }
+
+        painter.rect_filled(rect, radius, glass_color(colors.card_background, 218));
         painter.rect_stroke(
             rect,
             radius,
-            Stroke::new(1.0, colors.border.to_color32()),
+            Stroke::new(1.0, glass_color(colors.border_strong, 94)),
             egui::StrokeKind::Inside,
         );
+        painter.rect_stroke(
+            rect.shrink(1.5),
+            egui::CornerRadius::same(17),
+            Stroke::new(
+                1.0,
+                egui::Color32::from_rgba_unmultiplied(244, 250, 255, 30),
+            ),
+            egui::StrokeKind::Inside,
+        );
+        painter.line_segment(
+            [
+                egui::pos2(rect.left() + 22.0, rect.top() + 1.5),
+                egui::pos2(rect.right() - 22.0, rect.top() + 1.5),
+            ],
+            Stroke::new(
+                1.0,
+                egui::Color32::from_rgba_unmultiplied(255, 255, 255, 62),
+            ),
+        );
 
-        let left = rect.left() + 22.0;
-        let top = rect.top() + 22.0;
+        let grid = egui::Color32::from_rgba_unmultiplied(230, 240, 255, 8);
+        for step in 0..7 {
+            let x = rect.left() + 24.0 + step as f32 * 54.0;
+            if x < rect.right() - 250.0 {
+                painter.line_segment(
+                    [egui::pos2(x, rect.top() + 20.0), egui::pos2(x, rect.bottom() - 20.0)],
+                    Stroke::new(1.0, grid),
+                );
+            }
+        }
+
+        let left = rect.left() + 30.0;
+        let top = rect.top() + 30.0;
         painter.text(
             egui::pos2(left, top),
             egui::Align2::LEFT_TOP,
-            "A PERSONAL LANDSCAPE",
+            "THE PERSONAL DESKTOP ATELIER",
             egui::FontId::proportional(9.5),
-            colors.text_muted.to_color32(),
+            colors.accent_hover.to_color32(),
         );
         painter.text(
-            egui::pos2(left, top + 31.0),
+            egui::pos2(left, top + 34.0),
             egui::Align2::LEFT_TOP,
             "Make room for what matters.",
-            egui::FontId::proportional(18.0),
+            egui::FontId::proportional(22.0),
             colors.text_primary.to_color32(),
         );
         painter.text(
-            egui::pos2(left, top + 59.0),
+            egui::pos2(left, top + 68.0),
             egui::Align2::LEFT_TOP,
-            "Discover  /  Select  /  Arrange",
-            egui::FontId::proportional(10.5),
+            "A quieter canvas. A more personal Windows.",
+            egui::FontId::proportional(11.5),
             colors.text_secondary.to_color32(),
         );
         painter.text(
-            egui::pos2(left, rect.bottom() - 22.0),
+            egui::pos2(left, rect.bottom() - 27.0),
             egui::Align2::LEFT_BOTTOM,
-            "SAKUTEI  —  作庭",
+            "DISCOVER     /     COMPOSE     /     REFINE",
             egui::FontId::proportional(9.0),
-            colors.accent.to_color32(),
+            colors.text_muted.to_color32(),
         );
 
-        let origin = egui::pos2(rect.right() - 196.0, rect.top() + 18.0);
-        let path_color = colors.border_strong.to_color32();
+        let chip = egui::Rect::from_min_size(
+            egui::pos2(rect.right() - 224.0, rect.top() + 18.0),
+            egui::vec2(194.0, 27.0),
+        );
+        painter.rect_filled(
+            chip,
+            egui::CornerRadius::same(13),
+            glass_color(colors.surface_elevated, 220),
+        );
+        painter.rect_stroke(
+            chip,
+            egui::CornerRadius::same(13),
+            Stroke::new(1.0, glass_color(colors.border_strong, 100)),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            chip.center(),
+            egui::Align2::CENTER_CENTER,
+            format!("{}  /  ACTIVE THEME", self.theme().name),
+            egui::FontId::proportional(8.5),
+            colors.text_primary.to_color32(),
+        );
+
+        let origin = egui::pos2(rect.right() - 166.0, rect.top() + 132.0);
+        for (ring, alpha) in [(74.0, 24), (54.0, 34), (34.0, 46)] {
+            painter.circle_stroke(
+                origin,
+                ring,
+                Stroke::new(1.0, glass_color(colors.focus_ring, alpha)),
+            );
+        }
         let path = [
-            origin + egui::vec2(15.0, 128.0),
-            origin + egui::vec2(52.0, 100.0),
-            origin + egui::vec2(84.0, 111.0),
-            origin + egui::vec2(116.0, 69.0),
-            origin + egui::vec2(163.0, 42.0),
+            origin + egui::vec2(-104.0, 35.0),
+            origin + egui::vec2(-67.0, 10.0),
+            origin + egui::vec2(-26.0, 23.0),
+            origin + egui::vec2(14.0, -17.0),
+            origin + egui::vec2(59.0, -42.0),
         ];
         for segment in path.windows(2) {
-            painter.line_segment([segment[0], segment[1]], Stroke::new(1.4, path_color));
+            painter.line_segment(
+                [segment[0], segment[1]],
+                Stroke::new(1.5, glass_color(colors.accent_hover, 190)),
+            );
         }
-
-        painter.circle_filled(
-            origin + egui::vec2(51.0, 100.0),
-            7.0,
-            colors.accent.to_color32(),
-        );
-        painter.circle_filled(
-            origin + egui::vec2(116.0, 69.0),
-            5.0,
-            colors.accent_hover.to_color32(),
-        );
+        painter.circle_filled(path[1], 5.0, colors.accent.to_color32());
+        painter.circle_filled(path[3], 4.0, colors.accent_hover.to_color32());
+        painter.circle_filled(path[4], 3.5, colors.text_primary.to_color32());
         painter.circle_stroke(
-            origin + egui::vec2(163.0, 42.0),
-            12.0,
-            Stroke::new(1.3, colors.focus_ring.to_color32()),
+            path[4],
+            10.0,
+            Stroke::new(1.0, glass_color(colors.text_primary, 112)),
         );
-        painter.circle_filled(
-            origin + egui::vec2(84.0, 111.0),
-            3.0,
-            colors.text_secondary.to_color32(),
-        );
-
-        painter.line_segment(
-            [
-                origin + egui::vec2(10.0, 147.0),
-                origin + egui::vec2(177.0, 147.0),
-            ],
-            Stroke::new(1.0, colors.border_subtle.to_color32()),
-        );
+        painter.circle_filled(origin, 2.5, glass_color(colors.text_primary, 190));
     }
 
     fn draw_principle_card(
@@ -715,6 +780,7 @@ impl eframe::App for SakuteiApp {
         let show_navigation = screen_width >= 1024.0 || self.navigation_expanded;
         let show_inspector = screen_width >= 1160.0 || self.inspector_expanded;
 
+        paint_ambient_backdrop(ui, self.tokens());
         self.draw_header(ui, &context, screen_width);
         self.draw_status_bar(ui);
 

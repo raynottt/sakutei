@@ -111,12 +111,78 @@ pub fn muted_text(ui: &mut egui::Ui, text: &'static str, color: Rgb) {
     ui.label(cached_text(text, 10.5, color, false));
 }
 
-pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
+pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
+    let color = color.to_color32();
+    egui::Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha)
+}
+
+pub fn paint_ambient_backdrop(ui: &mut egui::Ui, tokens: ThemeTokens) {
+    let rect = ui.max_rect();
+    let painter = ui.painter();
+    painter.rect_filled(rect, egui::CornerRadius::ZERO, tokens.background.to_color32());
+
+    let first_glow = egui::pos2(
+        rect.left() + rect.width() * 0.20,
+        rect.top() + rect.height() * 0.40,
+    );
+    let second_glow = egui::pos2(
+        rect.right() - rect.width() * 0.16,
+        rect.bottom() - rect.height() * 0.16,
+    );
+
+    for (radius, alpha) in [
+        (250.0, 2),
+        (205.0, 3),
+        (160.0, 4),
+        (118.0, 5),
+        (78.0, 7),
+        (42.0, 9),
+    ] {
+        painter.circle_filled(first_glow, radius, glass_color(tokens.accent, alpha));
+    }
+    for (radius, alpha) in [(210.0, 2), (168.0, 3), (126.0, 4), (88.0, 5), (52.0, 7)] {
+        painter.circle_filled(second_glow, radius, glass_color(tokens.accent_hover, alpha));
+    }
+
+    let grid_color = glass_color(tokens.text_primary, 5);
+    let mut x = rect.left() + 72.0;
+    while x < rect.right() {
+        painter.line_segment(
+            [egui::pos2(x, rect.top()), egui::pos2(x, rect.bottom())],
+            egui::Stroke::new(1.0, grid_color),
+        );
+        x += 72.0;
+    }
+    let mut y = rect.top() + 72.0;
+    while y < rect.bottom() {
+        painter.line_segment(
+            [egui::pos2(rect.left(), y), egui::pos2(rect.right(), y)],
+            egui::Stroke::new(1.0, grid_color),
+        );
+        y += 72.0;
+    }
+}
+
+pub fn glass_panel_frame(
+    tokens: ThemeTokens,
+    padding: egui::Margin,
+    fill: Rgb,
+) -> egui::Frame {
     egui::Frame::new()
-        .fill(fill.to_color32())
-        .stroke(egui::Stroke::new(1.0, tokens.border_subtle.to_color32()))
-        .corner_radius(egui::CornerRadius::same(8))
-        .inner_margin(egui::Margin::same(padding))
+        .fill(glass_color(fill, 220))
+        .stroke(egui::Stroke::new(1.0, glass_color(tokens.border_strong, 92)))
+        .corner_radius(egui::CornerRadius::same(14))
+        .inner_margin(padding)
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 8],
+            blur: 22,
+            spread: 0,
+            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 76),
+        })
+}
+
+pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
+    glass_panel_frame(tokens, egui::Margin::same(padding), fill)
 }
 
 pub fn styled_button(

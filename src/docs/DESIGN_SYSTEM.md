@@ -9,7 +9,11 @@ The interface is an editorial workspace: confident typography, a deliberate grid
 
 The Japanese reference is compositional, not decorative. Do not scatter random kanji, use anime motifs, cherry-blossom clichés, a giant red sun, katana imagery, or cyberpunk styling. Do not imitate SHIORI's red/graphite palette or archive-oriented visual language.
 
-Avoid generic administration dashboards, giant empty cards, oversized navigation, excessive borders, heavy shadows, gradients, and animation used only for decoration.
+The SAKUTEI surface language is a contemporary interpretation of Japanese editorial craft: deep ink-like backdrops, layered translucent glass, precise highlights, restrained atmospheric colour, and tactile depth. The composition should feel closer to a premium creative instrument than a settings dashboard.
+
+Glass is structural, not decorative. Use semi-transparent panels over a quiet ambient field, thin luminous edge strokes, soft directional shadows, and a restrained top-edge highlight. Keep text contrast strong and surfaces differentiated by depth rather than by heavy borders. Let the active theme tint the ambient light and glass surfaces; do not flatten all six themes into one blue glass palette.
+
+Use larger corner radii and deliberate spacing for primary surfaces, compact but legible controls, refined hover/pressed states, and asymmetric visual balance. Avoid opaque stacks of generic cards, harsh neon, excessive bloom, fake frosted effects that obscure text, and gradients without a compositional purpose. The result should feel richer and more modern than the reference while remaining unmistakably SAKUTEI.
 
 ## 2. Six application themes
 
