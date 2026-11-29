@@ -1,9 +1,6 @@
 use eframe::egui::{self, Align, Layout, RichText, Stroke};
 
-use crate::{
-    db::Database,
-    theme::ThemeDefinition,
-};
+use crate::{db::Database, theme::ThemeDefinition};
 
 const NAVIGATION_ITEMS: [(&str, &str); 5] = [
     ("Desktop environments", "Desktop shells and workspaces"),
