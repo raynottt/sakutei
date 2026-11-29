@@ -1,8 +1,8 @@
 use eframe::egui::{self, Align, Layout, Stroke};
-use std::sync::Arc;
 use egui_prismglass::{
     BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
 };
+use std::sync::Arc;
 
 use crate::{
     db::Database,
@@ -879,11 +879,7 @@ fn smoothstep01(value: f32) -> f32 {
 
 /// Builds a quiet, theme-specific studio wallpaper. It intentionally contains no
 /// diagonal crease, wire, horizon, or sharp vector line: only broad color fields and light.
-fn generate_theme_backdrop(
-    definition: &ThemeDefinition,
-    width: u32,
-    height: u32,
-) -> Vec<u8> {
+fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32) -> Vec<u8> {
     let width = width.max(1);
     let height = height.max(1);
     let colors = definition.colors;
@@ -936,7 +932,8 @@ fn generate_theme_backdrop(
             let edge_x = (u - 0.5).abs() * 1.55;
             let edge_y = (v - 0.5).abs() * 1.45;
             let vignette = 1.0 - 0.055 * (edge_x * edge_x + edge_y * edge_y).clamp(0.0, 1.0);
-            let grain = (((x.wrapping_mul(17) ^ y.wrapping_mul(131) ^ x.wrapping_mul(y * 3)) % 17) as f32
+            let grain = (((x.wrapping_mul(17) ^ y.wrapping_mul(131) ^ x.wrapping_mul(y * 3)) % 17)
+                as f32
                 / 16.0
                 - 0.5)
                 * 0.72;
