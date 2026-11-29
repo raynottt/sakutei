@@ -57,7 +57,7 @@ impl SakuteiApp {
             .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?;
         apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
-        Self {
+        Ok(Self {
             database,
             theme_id: active_theme.id,
             design_preview,
