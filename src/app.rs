@@ -2,7 +2,7 @@ use eframe::egui::{self, Align, Layout, Stroke};
 
 use crate::{
     db::Database,
-    theme::{self, ThemeDefinition, ThemeId, ThemeTokens, THEMES},
+    theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, card_frame, eyebrow, information_row,
         muted_text, navigation_item, section_title, status_pill, styled_button,
@@ -212,15 +212,11 @@ impl SakuteiApp {
                 for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
                     ui.horizontal(|ui| {
                         let marker = if index == 5 { "◇" } else { "·" };
-                        ui.label(
-                            egui::RichText::new(marker)
-                                .size(14.0)
-                                .color(if index == 5 {
-                                    colors.accent.to_color32()
-                                } else {
-                                    colors.text_muted.to_color32()
-                                }),
-                        );
+                        ui.label(egui::RichText::new(marker).size(14.0).color(if index == 5 {
+                            colors.accent.to_color32()
+                        } else {
+                            colors.text_muted.to_color32()
+                        }));
                         ui.label(
                             egui::RichText::new(*label)
                                 .size(10.5)
@@ -310,19 +306,9 @@ impl SakuteiApp {
                     );
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let _ = styled_button(
-                            ui,
-                            "Review selection",
-                            ButtonKind::Disabled,
-                            colors,
-                        );
+                        let _ = styled_button(ui, "Review selection", ButtonKind::Disabled, colors);
                         if self.theme_save_failed {
-                            status_pill(
-                                ui,
-                                "THEME NOT SAVED",
-                                StatusTone::Error,
-                                colors,
-                            );
+                            status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
                         } else {
                             muted_text(ui, "QUEUE / IDLE", colors.text_muted);
                         }
@@ -413,8 +399,7 @@ impl SakuteiApp {
     fn draw_landscape_surface(&self, ui: &mut egui::Ui) {
         let colors = self.tokens();
         let width = ui.available_width().max(260.0);
-        let (rect, _) =
-            ui.allocate_exact_size(egui::vec2(width, 194.0), egui::Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 194.0), egui::Sense::hover());
         let painter = ui.painter_at(rect);
         let radius = egui::CornerRadius::same(9);
 
@@ -500,13 +485,7 @@ impl SakuteiApp {
         );
     }
 
-    fn draw_principle_card(
-        &self,
-        ui: &mut egui::Ui,
-        number: &str,
-        title: &str,
-        description: &str,
-    ) {
+    fn draw_principle_card(&self, ui: &mut egui::Ui, number: &str, title: &str, description: &str) {
         let colors = self.tokens();
         ui.set_min_width(ui.available_width());
         ui.set_min_height(110.0);
@@ -584,7 +563,11 @@ impl SakuteiApp {
                 eyebrow(ui, "DEFAULT", colors.text_muted);
                 ui.add_space(5.0);
                 section_title(ui, "Standard card", colors.text_primary);
-                muted_text(ui, "Neutral surface and subtle edge.", colors.text_secondary);
+                muted_text(
+                    ui,
+                    "Neutral surface and subtle edge.",
+                    colors.text_secondary,
+                );
             });
             card_frame(colors, 11, colors.selection)
                 .stroke(Stroke::new(1.0, colors.accent.to_color32()))
@@ -592,7 +575,11 @@ impl SakuteiApp {
                     eyebrow(ui, "SELECTED", colors.accent);
                     ui.add_space(5.0);
                     section_title(ui, "Selected card", colors.text_primary);
-                    muted_text(ui, "Selection uses tone and outline.", colors.text_secondary);
+                    muted_text(
+                        ui,
+                        "Selection uses tone and outline.",
+                        colors.text_secondary,
+                    );
                 });
             card_frame(colors, 11, colors.background_secondary).show(&mut columns[2], |ui| {
                 eyebrow(ui, "DISABLED", colors.text_disabled);

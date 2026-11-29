@@ -147,8 +147,7 @@ impl ThemeDefinition {
             egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         visuals.widgets.inactive.bg_fill = colors.surface_secondary.to_color32();
-        visuals.widgets.inactive.bg_stroke =
-            egui::Stroke::new(1.0, colors.border.to_color32());
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, colors.border.to_color32());
         visuals.widgets.inactive.fg_stroke =
             egui::Stroke::new(1.0, colors.text_secondary.to_color32());
 
@@ -159,16 +158,13 @@ impl ThemeDefinition {
             egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         visuals.widgets.active.bg_fill = colors.accent_pressed.to_color32();
-        visuals.widgets.active.bg_stroke =
-            egui::Stroke::new(1.0, colors.focus_ring.to_color32());
+        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0, colors.focus_ring.to_color32());
         visuals.widgets.active.fg_stroke =
             egui::Stroke::new(1.0, colors.text_on_accent.to_color32());
 
         visuals.widgets.open.bg_fill = colors.surface_elevated.to_color32();
-        visuals.widgets.open.bg_stroke =
-            egui::Stroke::new(1.0, colors.border_strong.to_color32());
-        visuals.widgets.open.fg_stroke =
-            egui::Stroke::new(1.0, colors.text_primary.to_color32());
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0, colors.border_strong.to_color32());
+        visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0, colors.text_primary.to_color32());
 
         let mut style = (*context.style()).clone();
         style.visuals = visuals;
@@ -435,9 +431,9 @@ pub fn theme_by_id(id: ThemeId) -> &'static ThemeDefinition {
 }
 
 pub fn theme_by_storage_key(value: &str) -> Option<&'static ThemeDefinition> {
-    THEMES.iter().find(|theme| {
-        theme.id.storage_key() == value || theme.name.eq_ignore_ascii_case(value)
-    })
+    THEMES
+        .iter()
+        .find(|theme| theme.id.storage_key() == value || theme.name.eq_ignore_ascii_case(value))
 }
 
 pub fn resolve_theme_preference(value: Option<&str>) -> &'static ThemeDefinition {
@@ -470,8 +466,14 @@ mod tests {
     #[test]
     fn stable_theme_keys_and_legacy_names_are_resolved_centrally() {
         for theme in THEMES {
-            assert_eq!(theme_by_storage_key(theme.id.storage_key()).map(|item| item.id), Some(theme.id));
-            assert_eq!(theme_by_storage_key(theme.name).map(|item| item.id), Some(theme.id));
+            assert_eq!(
+                theme_by_storage_key(theme.id.storage_key()).map(|item| item.id),
+                Some(theme.id)
+            );
+            assert_eq!(
+                theme_by_storage_key(theme.name).map(|item| item.id),
+                Some(theme.id)
+            );
         }
 
         assert!(theme_by_storage_key("SORA").is_some());
@@ -485,10 +487,7 @@ mod tests {
             resolve_theme_preference(Some("not-a-theme")).id,
             ThemeId::Sora
         );
-        assert_eq!(
-            resolve_theme_preference(Some("fuji")).id,
-            ThemeId::Fuji
-        );
+        assert_eq!(resolve_theme_preference(Some("fuji")).id, ThemeId::Fuji);
     }
 
     #[test]
@@ -530,10 +529,9 @@ mod tests {
     fn accent_and_status_combinations_meet_wcag_aa() {
         for theme in THEMES {
             let colors = theme.colors;
-            for (surface_name, surface) in [
-                ("hover", colors.hover),
-                ("selection", colors.selection),
-            ] {
+            for (surface_name, surface) in
+                [("hover", colors.hover), ("selection", colors.selection)]
+            {
                 let ratio = colors.text_primary.contrast_ratio(surface);
                 assert!(
                     ratio >= 4.5,

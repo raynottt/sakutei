@@ -42,8 +42,16 @@ pub fn brand_mark(ui: &mut egui::Ui, color: Rgb) {
         ],
         egui::Stroke::new(1.0, color.to_color32()),
     );
-    painter.circle_filled(rect.left_top() + egui::vec2(7.0, 26.0), 2.4, color.to_color32());
-    painter.circle_filled(rect.left_top() + egui::vec2(28.0, 20.0), 2.4, color.to_color32());
+    painter.circle_filled(
+        rect.left_top() + egui::vec2(7.0, 26.0),
+        2.4,
+        color.to_color32(),
+    );
+    painter.circle_filled(
+        rect.left_top() + egui::vec2(28.0, 20.0),
+        2.4,
+        color.to_color32(),
+    );
 }
 
 pub fn eyebrow(ui: &mut egui::Ui, text: &str, color: Rgb) {
@@ -138,15 +146,11 @@ pub fn styled_button(
         widgets.inactive.bg_stroke = egui::Stroke::new(1.0, border.to_color32());
         widgets.inactive.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
         widgets.hovered.bg_fill = hovered.to_color32();
-        widgets.hovered.bg_stroke =
-            egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
-        widgets.hovered.fg_stroke =
-            egui::Stroke::new(1.0, foreground.to_color32());
+        widgets.hovered.bg_stroke = egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
+        widgets.hovered.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
         widgets.active.bg_fill = pressed.to_color32();
-        widgets.active.bg_stroke =
-            egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
-        widgets.active.fg_stroke =
-            egui::Stroke::new(1.0, foreground.to_color32());
+        widgets.active.bg_stroke = egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
+        widgets.active.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
         widgets.noninteractive.bg_fill = tokens.disabled.to_color32();
         widgets.noninteractive.fg_stroke =
             egui::Stroke::new(1.0, tokens.text_disabled.to_color32());
@@ -199,18 +203,16 @@ pub fn navigation_item(
                 .strong(),
         )
         .fill(fill.to_color32())
-        .stroke(egui::Stroke::new(if active { 1.0 } else { 0.0 }, border.to_color32()))
+        .stroke(egui::Stroke::new(
+            if active { 1.0 } else { 0.0 },
+            border.to_color32(),
+        ))
         .corner_radius(egui::CornerRadius::same(6))
         .min_size(egui::vec2(ui.available_width(), 30.0)),
     )
 }
 
-pub fn status_pill(
-    ui: &mut egui::Ui,
-    label: &str,
-    tone: StatusTone,
-    tokens: ThemeTokens,
-) {
+pub fn status_pill(ui: &mut egui::Ui, label: &str, tone: StatusTone, tokens: ThemeTokens) {
     let (foreground, background) = match tone {
         StatusTone::Neutral => (tokens.text_secondary, tokens.surface_secondary),
         StatusTone::Success => (tokens.success, tokens.success_background),
@@ -240,16 +242,13 @@ pub fn information_row(ui: &mut egui::Ui, name: &str, value: &str, tokens: Theme
                 .size(10.0)
                 .color(tokens.text_muted.to_color32()),
         );
-        ui.with_layout(
-            egui::Layout::right_to_left(egui::Align::Center),
-            |ui| {
-                ui.label(
-                    egui::RichText::new(value)
-                        .size(10.5)
-                        .color(tokens.text_secondary.to_color32()),
-                );
-            },
-        );
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                egui::RichText::new(value)
+                    .size(10.5)
+                    .color(tokens.text_secondary.to_color32()),
+            );
+        });
     });
     ui.add_space(3.0);
     ui.separator();
