@@ -5,88 +5,112 @@
 
 ## 1. Art direction
 
-The interface should feel like a carefully composed editorial workspace: confident typography, a deliberate grid, rich but restrained surfaces, asymmetrical accents, and useful visual previews.
+The interface is an editorial workspace: confident typography, a deliberate grid, a compact working density, expressive but restrained surfaces, and geometric composition.
 
 The Japanese reference is compositional, not decorative. Do not scatter random kanji, use anime motifs, cherry-blossom clichés, a giant red sun, katana imagery, or cyberpunk styling. Do not imitate SHIORI's red/graphite palette or archive-oriented visual language.
 
+Avoid generic administration dashboards, giant empty cards, oversized navigation, excessive borders, heavy shadows, gradients, and animation used only for decoration.
+
 ## 2. Six application themes
 
-These are themes for the SAKUTEI application UI, not Windows desktop themes. Preserve the names and seed colors.
+These are themes for the SAKUTEI application UI, not Windows desktop themes. The six seed palettes are fixed and their identities must remain distinct.
 
-### SORA — 空 (recommended initial default)
-Deep sky blue; calm, technical, airy. Dark.
-- Base: #111D32
-- Surface: #1C2D48
-- Elevated: #294363
-- Accent: #5792C9
-- Accent-soft: #9CCBF0
-- Text: #EAF3FC
+| Theme | Japanese | Character | Mode | Seed palette |
+|---|---|---|---|---|
+| SORA | 空 | Deep sky blue, calm and technical | Dark | `#111D32` · `#1C2D48` · `#294363` · `#5792C9` · `#9CCBF0` · `#EAF3FC` |
+| MATCHA | 抹茶 | Botanical green, organic and grounded | Dark | `#17251D` · `#23372A` · `#344C38` · `#66875B` · `#A9C87E` · `#EAF0D9` |
+| FUJI | 藤 | Wisteria and lavender, artistic and expressive | Light | `#F2EFF9` · `#E5DDF2` · `#C9B7E2` · `#A58BCA` · `#8065B0` · `#403358` |
+| HINOKI | 檜 | Warm wood and amber, tactile and crafted | Dark | `#211F19` · `#302C22` · `#443B2C` · `#756044` · `#B28A59` · `#F4EEE2` |
+| SUIREN | 睡蓮 | Aquatic teal, fresh and atmospheric | Dark | `#10282D` · `#194047` · `#245A60` · `#3C9693` · `#79C8B9` · `#DDF2EA` |
+| KOHAKU | 琥珀 | Warm paper and muted gold, editorial | Light | `#F5F0DE` · `#EAE0BD` · `#D6C58F` · `#B89B55` · `#89733C` · `#393522` |
 
-### MATCHA — 抹茶
-Botanical green; organic and grounded. Dark.
-- Base: #17251D
-- Surface: #23372A
-- Elevated: #344C38
-- Accent: #66875B
-- Accent-soft: #A9C87E
-- Text: #EAF0D9
+SORA is the default theme. Every theme is registered once in `src/theme.rs`; UI modules do not define palettes or select themes by scattered string comparisons.
 
-### FUJI — 藤
-Lavender and wisteria; artistic and expressive. Light.
-- Base: #F2EFF9
-- Surface: #E5DDF2
-- Elevated: #C9B7E2
-- Accent: #A58BCA
-- Accent-soft: #8065B0
-- Text: #403358
+## 3. Semantic color architecture
 
-### HINOKI — 檜
-Warm wood and amber; tactile and crafted. Dark.
-- Base: #211F19
-- Surface: #302C22
-- Elevated: #443B2C
-- Accent: #756044
-- Accent-soft: #B28A59
-- Text: #F4EEE2
+Every theme independently defines the complete token set:
 
-### SUIREN — 睡蓮
-Aquatic teal; fresh and atmospheric. Dark.
-- Base: #10282D
-- Surface: #194047
-- Elevated: #245A60
-- Accent: #3C9693
-- Accent-soft: #79C8B9
-- Text: #DDF2EA
+| Group | Tokens |
+|---|---|
+| Backgrounds | `background`, `background_secondary` |
+| Surfaces | `surface`, `surface_secondary`, `surface_elevated`, `surface_overlay`, `card_background` |
+| Text | `text_primary`, `text_secondary`, `text_muted`, `text_disabled`, `text_on_accent` |
+| Borders | `border`, `border_subtle`, `border_strong` |
+| Accents | `accent`, `accent_hover`, `accent_pressed`, `accent_subtle` |
+| Interaction | `selection`, `focus_ring`, `hover`, `disabled` |
+| Status | `success`, `success_background`, `warning`, `warning_background`, `error`, `error_background`, `information` |
 
-### KOHAKU — 琥珀
-Warm paper and gold; editorial and luminous. Light.
-- Base: #F5F0DE
-- Surface: #EAE0BD
-- Elevated: #D6C58F
-- Accent: #B89B55
-- Accent-soft: #89733C
-- Text: #393522
+Hexadecimal values belong in the central theme registry only. Components consume semantic tokens.
 
-## 3. Semantic tokens
+Theme IDs are stable storage keys (`sora`, `matcha`, `fuji`, `hinoki`, `suiren`, `kohaku`). Existing uppercase theme-name preferences remain readable and are normalized to the stable key. Missing or invalid preferences resolve to SORA. A user selection applies the new egui style immediately and updates the existing SQLite preference.
 
-Each theme must define the complete semantic token set centrally:
-- background, surface, surface-secondary, surface-elevated;
-- text-primary, text-secondary, text-muted;
-- border, border-strong;
-- accent, accent-hover, accent-subtle;
-- selection, focus-ring, disabled;
-- success, warning, error.
+## 4. Contrast and accessibility
 
-Do not scatter raw hex values through widgets. Components consume semantic tokens. Validate contrast for text, focus, selected, disabled, and status states in both dark and light themes.
+The theme registry contains executable WCAG contrast checks. Normal primary, secondary, and muted text is checked against every semantic surface. Accent-button text (normal, hover and pressed), primary text on hover/selection/accent-subtle surfaces, disabled text, and success, warning, error, information, and focus combinations are checked separately.
 
-## 4. Layout and density
+Targets:
+- Normal text: at least 4.5:1.
+- Large text and essential non-text UI graphics: at least 3:1.
+- Focus indicators: visible against the workspace and not communicated solely by hue.
+- Disabled controls: use both a disabled surface and an explicit disabled label/state; disabled text is contrast-checked as well.
 
-- Main view: compact header with brand/system status/search; category navigation; catalog grid/list; contextual item inspector; persistent selection/installation summary.
-- Cards must show clear identity, concise purpose, source/status, explicit checkbox, and a meaningful preview where available.
-- Keep information density practical. Avoid oversized empty cards and decorative whitespace.
-- Use consistent spacing, alignment, corner radii, and typography hierarchy.
-- Support keyboard navigation, visible focus, scalable text, and reduced-motion preferences where applicable.
+Palette changes must update the contrast tests in the same change. A color that fails a required combination must not be shipped as the token for that role.
 
-## 5. Repository identity
+## 5. Typography
 
-Repository badges and documentation accents should use SORA blues, not the red palette of SHIORI. Prefer readable badges with restrained blue tones and accurate status labels.
+Use the platform/system font stack and the enabled system-font fallback for Japanese glyphs. Do not bundle proprietary fonts or add a large font package for decoration.
+
+The central typography scale is compact:
+- Display / primary heading: 23–25 px.
+- Section heading: 15 px.
+- Body: approximately 12–14 px.
+- Metadata and supporting labels: approximately 9.5–11 px.
+
+Use consistent weights and line spacing. Preserve readability at normal Windows DPI scaling.
+
+## 6. Layout and density
+
+The main window is one workspace with:
+- compact brand and search header;
+- category navigation;
+- flexible central content;
+- contextual inspector;
+- persistent selection / operation summary.
+
+The layout adapts below 1280 px and exposes navigation and inspector toggles at narrower widths. The minimum window size is 860 × 600 logical points. Avoid a fixed three-column layout that overflows at smaller sizes.
+
+Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep cards compact, align edges deliberately, and use restrained 6–9 px corner radii.
+
+## 7. Component language
+
+Reusable initial component styles are defined in `src/ui.rs`:
+- primary, secondary, ghost, destructive, and disabled buttons;
+- category navigation item;
+- compact status pills for neutral, success, warning, error, and information;
+- section labels, headings, body and muted text;
+- standard, selected, and disabled card surfaces;
+- compact information rows and dividers;
+- geometric brand mark.
+
+Focus, hover, pressed, selected, and disabled appearances must remain distinguishable. Essential states use both shape/border/label and color.
+
+## 8. Brand mark
+
+The SAKUTEI mark uses a few vector strokes and small geometric points to suggest a garden path and carefully placed stones. It must remain legible at small sizes, without a raster dependency, seal treatment, or vermilion stamp.
+
+## 9. Design preview
+
+Run `cargo run -- --design-preview` to inspect the component showcase. It demonstrates all six themes through the live theme picker, button variants, text inputs, focus, standard/selected/disabled surfaces, status vocabulary, empty state, and inspector sample.
+
+All preview records are explicitly illustrative. The preview does not persist catalog data, perform search/filtering, make network requests, or start installation operations.
+
+## 10. Performance rules
+
+- Keep Glow / OpenGL as the renderer.
+- Do not introduce WebView, WGPU, image libraries, or large raster assets.
+- Do not add continuous animation or a repaint timer for static decoration.
+- Keep the brand mark and landscape illustration as small vector geometry.
+- Do not allocate or rebuild theme palettes inside the frame loop.
+- Apply a theme only when the user changes it.
+- Persist the selection with one preference write; do not poll SQLite from UI rendering.
+- Measure Windows memory and CPU after the redesign before claiming that performance targets are met.

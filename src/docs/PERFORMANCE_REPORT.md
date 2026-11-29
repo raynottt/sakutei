@@ -105,7 +105,7 @@ The previous Prompt 01 CI run's compile/test/lint/release results are listed abo
 - `cargo build --locked --release --target x86_64-pc-windows-msvc`
 - PowerShell parser validation for the measurement script.
 
-This report must be updated with the actual result of that workflow after it finishes. The current environment has no Rust toolchain and no Windows desktop, so it cannot independently execute the Windows runtime measurements.
+This report must be updated with the actual result of that workflow after it finishes. Windows runtime measurements remain a separate acceptance gate. The owner-reported baseline stays unchanged until a comparable post-change run is recorded.
 
 ## J. Remaining issues
 
@@ -130,3 +130,10 @@ This report must be updated with the actual result of that workflow after it fin
 **Overall:** PARTIALLY PASSED. Source-level allocation churn has been removed and reproducible Windows measurement tooling has been added. The 65 MiB memory and 1% CPU acceptance targets are not claimed as passed.
 
 Prompt 03 is not started. Owner review is required before the next milestone.
+
+
+## Prompt 03 visual-system impact
+
+The visual redesign uses vector painting for the brand mark and editorial landscape motif. It adds no image assets, font packages, renderer, or runtime dependency. Theme palettes are static registry data; changing a theme applies the selected style and performs one SQLite preference write. Static decoration does not schedule continuous repaints.
+
+No post-redesign Windows memory or CPU measurement is recorded here. The owner-reported 100.7 MB idle baseline remains the comparison point; the Prompt 02 targets and Prompt 03 regression acceptance are not claimed as achieved.

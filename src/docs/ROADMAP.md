@@ -28,11 +28,14 @@ This roadmap defines the approved implementation order. Complete and validate ea
 
 ## Stage 03 — Complete Visual Redesign & Design System
 - Implement the approved Visual Atelier × Japanese Editorial direction.
-- Complete the six-theme design system, semantic states, typography, density, responsive layout, and keyboard behavior.
-- Preserve SORA as the initial default and all approved theme identities.
-- Validate contrast, accessibility, and visual behavior without adding catalog or installation features.
+- Complete all semantic surface, text, border, accent, interaction, and status tokens for the six registered themes.
+- Implement immediate theme switching and persist stable theme IDs through the existing SQLite preference.
+- Establish reusable typography, button, input, navigation, card, status, divider, empty-state, and inspector styles.
+- Implement the responsive single-workspace shell, geometric brand mark, and operation summary area.
+- Provide the development-only component showcase through `--design-preview`.
+- Validate text/status/focus contrast with actual token combinations; retain the Windows visual, DPI, and memory review as explicit acceptance gates.
 
-**Exit:** the complete visual system is implemented and reviewed across all six themes.
+**Exit:** all six themes and the component system are implemented; the owner has reviewed the running application across themes and sizes. No catalog or installer functionality is included in this stage.
 
 ## Stage 04 — Catalog Domain & SQLite Architecture
 - Define catalog entities, categories, source references, compatibility metadata, selection state, and persistence boundaries.

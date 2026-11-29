@@ -1,0 +1,257 @@
+use eframe::egui;
+
+use crate::theme::{Rgb, ThemeTokens};
+
+#[derive(Clone, Copy)]
+pub enum ButtonKind {
+    Primary,
+    Secondary,
+    Ghost,
+    Destructive,
+    Disabled,
+}
+
+#[derive(Clone, Copy)]
+pub enum StatusTone {
+    Neutral,
+    Success,
+    Warning,
+    Error,
+    Information,
+}
+
+pub fn brand_mark(ui: &mut egui::Ui, color: Rgb) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+    let painter = ui.painter();
+    let stroke = egui::Stroke::new(1.8, color.to_color32());
+
+    let points = [
+        rect.left_top() + egui::vec2(7.0, 26.0),
+        rect.left_top() + egui::vec2(14.0, 8.0),
+        rect.left_top() + egui::vec2(28.0, 20.0),
+        rect.left_top() + egui::vec2(21.0, 29.0),
+    ];
+
+    painter.line_segment([points[0], points[1]], stroke);
+    painter.line_segment([points[1], points[2]], stroke);
+    painter.line_segment([points[2], points[3]], stroke);
+    painter.line_segment(
+        [
+            rect.left_top() + egui::vec2(14.0, 8.0),
+            rect.left_top() + egui::vec2(15.0, 27.0),
+        ],
+        egui::Stroke::new(1.0, color.to_color32()),
+    );
+    painter.circle_filled(rect.left_top() + egui::vec2(7.0, 26.0), 2.4, color.to_color32());
+    painter.circle_filled(rect.left_top() + egui::vec2(28.0, 20.0), 2.4, color.to_color32());
+}
+
+pub fn eyebrow(ui: &mut egui::Ui, text: &str, color: Rgb) {
+    ui.label(
+        egui::RichText::new(text)
+            .size(9.5)
+            .strong()
+            .color(color.to_color32()),
+    );
+}
+
+pub fn section_title(ui: &mut egui::Ui, text: &str, color: Rgb) {
+    ui.label(
+        egui::RichText::new(text)
+            .size(15.0)
+            .strong()
+            .color(color.to_color32()),
+    );
+}
+
+pub fn body_text(ui: &mut egui::Ui, text: &str, color: Rgb) {
+    ui.label(
+        egui::RichText::new(text)
+            .size(12.0)
+            .color(color.to_color32()),
+    );
+}
+
+pub fn muted_text(ui: &mut egui::Ui, text: &str, color: Rgb) {
+    ui.label(
+        egui::RichText::new(text)
+            .size(10.5)
+            .color(color.to_color32()),
+    );
+}
+
+pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
+    egui::Frame::new()
+        .fill(fill.to_color32())
+        .stroke(egui::Stroke::new(1.0, tokens.border_subtle.to_color32()))
+        .corner_radius(egui::CornerRadius::same(8))
+        .inner_margin(egui::Margin::same(padding))
+}
+
+pub fn styled_button(
+    ui: &mut egui::Ui,
+    label: &str,
+    kind: ButtonKind,
+    tokens: ThemeTokens,
+) -> egui::Response {
+    let (background, hovered, pressed, foreground, border) = match kind {
+        ButtonKind::Primary => (
+            tokens.accent,
+            tokens.accent_hover,
+            tokens.accent_pressed,
+            tokens.text_on_accent,
+            tokens.accent,
+        ),
+        ButtonKind::Secondary => (
+            tokens.surface_secondary,
+            tokens.hover,
+            tokens.selection,
+            tokens.text_primary,
+            tokens.border,
+        ),
+        ButtonKind::Ghost => (
+            tokens.surface_overlay,
+            tokens.hover,
+            tokens.selection,
+            tokens.text_secondary,
+            tokens.border_subtle,
+        ),
+        ButtonKind::Destructive => (
+            tokens.error_background,
+            tokens.error_background,
+            tokens.error_background,
+            tokens.error,
+            tokens.error,
+        ),
+        ButtonKind::Disabled => (
+            tokens.disabled,
+            tokens.disabled,
+            tokens.disabled,
+            tokens.text_disabled,
+            tokens.disabled,
+        ),
+    };
+
+    ui.scope(|ui| {
+        let widgets = &mut ui.style_mut().visuals.widgets;
+        widgets.inactive.bg_fill = background.to_color32();
+        widgets.inactive.bg_stroke = egui::Stroke::new(1.0, border.to_color32());
+        widgets.inactive.fg_stroke = egui::Stroke::new(1.0, foreground.to_color32());
+        widgets.hovered.bg_fill = hovered.to_color32();
+        widgets.hovered.bg_stroke =
+            egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
+        widgets.hovered.fg_stroke =
+            egui::Stroke::new(1.0, foreground.to_color32());
+        widgets.active.bg_fill = pressed.to_color32();
+        widgets.active.bg_stroke =
+            egui::Stroke::new(1.0, tokens.focus_ring.to_color32());
+        widgets.active.fg_stroke =
+            egui::Stroke::new(1.0, foreground.to_color32());
+        widgets.noninteractive.bg_fill = tokens.disabled.to_color32();
+        widgets.noninteractive.fg_stroke =
+            egui::Stroke::new(1.0, tokens.text_disabled.to_color32());
+
+        let button = egui::Button::new(
+            egui::RichText::new(label)
+                .size(11.5)
+                .strong()
+                .color(foreground.to_color32()),
+        )
+        .corner_radius(egui::CornerRadius::same(6))
+        .min_size(egui::vec2(74.0, 30.0));
+
+        if matches!(kind, ButtonKind::Disabled) {
+            ui.add_enabled(false, button)
+        } else {
+            ui.add(button)
+        }
+    })
+    .inner
+}
+
+pub fn navigation_item(
+    ui: &mut egui::Ui,
+    label: &str,
+    active: bool,
+    tokens: ThemeTokens,
+) -> egui::Response {
+    let fill = if active {
+        tokens.selection
+    } else {
+        tokens.background
+    };
+    let text = if active {
+        tokens.text_primary
+    } else {
+        tokens.text_secondary
+    };
+    let border = if active {
+        tokens.accent
+    } else {
+        tokens.border_subtle
+    };
+
+    ui.add(
+        egui::Button::new(
+            egui::RichText::new(label)
+                .size(11.5)
+                .color(text.to_color32())
+                .strong(),
+        )
+        .fill(fill.to_color32())
+        .stroke(egui::Stroke::new(if active { 1.0 } else { 0.0 }, border.to_color32()))
+        .corner_radius(egui::CornerRadius::same(6))
+        .min_size(egui::vec2(ui.available_width(), 30.0)),
+    )
+}
+
+pub fn status_pill(
+    ui: &mut egui::Ui,
+    label: &str,
+    tone: StatusTone,
+    tokens: ThemeTokens,
+) {
+    let (foreground, background) = match tone {
+        StatusTone::Neutral => (tokens.text_secondary, tokens.surface_secondary),
+        StatusTone::Success => (tokens.success, tokens.success_background),
+        StatusTone::Warning => (tokens.warning, tokens.warning_background),
+        StatusTone::Error => (tokens.error, tokens.error_background),
+        StatusTone::Information => (tokens.information, tokens.accent_subtle),
+    };
+
+    egui::Frame::new()
+        .fill(background.to_color32())
+        .corner_radius(egui::CornerRadius::same(5))
+        .inner_margin(egui::Margin::symmetric(8, 4))
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(label)
+                    .size(9.5)
+                    .strong()
+                    .color(foreground.to_color32()),
+            );
+        });
+}
+
+pub fn information_row(ui: &mut egui::Ui, name: &str, value: &str, tokens: ThemeTokens) {
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new(name)
+                .size(10.0)
+                .color(tokens.text_muted.to_color32()),
+        );
+        ui.with_layout(
+            egui::Layout::right_to_left(egui::Align::Center),
+            |ui| {
+                ui.label(
+                    egui::RichText::new(value)
+                        .size(10.5)
+                        .color(tokens.text_secondary.to_color32()),
+                );
+            },
+        );
+    });
+    ui.add_space(3.0);
+    ui.separator();
+    ui.add_space(6.0);
+}

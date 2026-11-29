@@ -3,8 +3,11 @@
 mod app;
 mod db;
 mod theme;
+mod ui;
 
 fn main() -> eframe::Result {
+    let design_preview = std::env::args().any(|argument| argument == "--design-preview");
+
     let database = db::Database::open_default()
         .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?;
 
@@ -12,22 +15,22 @@ fn main() -> eframe::Result {
         .get_preference::<String>("theme")
         .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?;
 
-    let active_theme = stored_theme
-        .as_deref()
-        .and_then(theme::theme_by_name)
-        .unwrap_or_else(|| theme::theme_by_id(theme::ThemeId::Sora));
+    let active_theme = theme::resolve_theme_preference(stored_theme.as_deref());
+    let canonical_theme_key = active_theme.id.storage_key();
 
-    if stored_theme.is_none() {
+    // Migrate the original display-name preference to the stable theme key.
+    // Missing or invalid values resolve to SORA before being persisted.
+    if stored_theme.as_deref() != Some(canonical_theme_key) {
         database
-            .set_preference("theme", &active_theme.name)
+            .set_preference("theme", &canonical_theme_key)
             .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?;
     }
 
     let native_options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("SAKUTEI — 作庭")
-            .with_inner_size([1280.0, 820.0])
-            .with_min_inner_size([1040.0, 680.0]),
+            .with_inner_size([1440.0, 900.0])
+            .with_min_inner_size([860.0, 600.0]),
         renderer: eframe::Renderer::Glow,
         centered: true,
         ..Default::default()
@@ -41,6 +44,7 @@ fn main() -> eframe::Result {
                 creation_context,
                 database,
                 active_theme,
+                design_preview,
             )))
         }),
     )
