@@ -258,6 +258,8 @@ mod tests {
 
     use serde::{Deserialize, Serialize};
 
+    use crate::theme::{resolve_theme_preference, ThemeId};
+
     static NEXT_TEST_DATABASE: AtomicU64 = AtomicU64::new(0);
 
     struct TestDatabasePath(PathBuf);
@@ -354,6 +356,30 @@ mod tests {
             .expect("preference should be read");
 
         assert_eq!(actual, Some(expected));
+    }
+
+    #[test]
+    fn theme_preferences_restore_stable_theme_ids_after_database_reopening() {
+        let path = TestDatabasePath::new();
+
+        {
+            let database = Database::open(path.as_path()).expect("database should initialize");
+            let selected_theme = ThemeId::Kohaku.storage_key();
+            database
+                .set_preference("theme", &selected_theme)
+                .expect("theme preference should be saved");
+        }
+
+        let database = Database::open(path.as_path()).expect("database should reopen");
+        let stored_theme = database
+            .get_preference::<String>("theme")
+            .expect("theme preference should be readable");
+
+        assert_eq!(stored_theme.as_deref(), Some("kohaku"));
+        assert_eq!(
+            resolve_theme_preference(stored_theme.as_deref()).id,
+            ThemeId::Kohaku
+        );
     }
 
     #[test]

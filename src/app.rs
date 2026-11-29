@@ -31,6 +31,7 @@ pub struct SakuteiApp {
     preview_feedback: &'static str,
     preview_search: String,
     navigation_expanded: bool,
+    selected_category: Option<usize>,
     inspector_expanded: bool,
     theme_save_failed: bool,
 }
@@ -53,6 +54,7 @@ impl SakuteiApp {
             preview_feedback: "No preview interaction yet.",
             preview_search: String::new(),
             navigation_expanded: false,
+            selected_category: None,
             inspector_expanded: false,
             theme_save_failed: false,
         }
@@ -194,7 +196,7 @@ impl SakuteiApp {
         }
     }
 
-    fn draw_navigation(&self, ui: &mut egui::Ui, screen_width: f32) {
+    fn draw_navigation(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
         let width = if screen_width >= 1280.0 { 194.0 } else { 172.0 };
 
@@ -210,28 +212,26 @@ impl SakuteiApp {
             .show(ui, |ui| {
                 eyebrow(ui, "WORKSPACE", colors.text_muted);
                 ui.add_space(9.0);
-                navigation_item(ui, "All", true, colors);
+                if navigation_item(ui, "All", self.selected_category.is_none(), colors).clicked() {
+                    self.selected_category = None;
+                }
 
                 ui.add_space(22.0);
                 eyebrow(ui, "CATEGORIES", colors.text_muted);
                 ui.add_space(8.0);
 
                 for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
-                    ui.horizontal(|ui| {
-                        let marker = if index == 5 { "◇" } else { "·" };
-                        ui.label(cached_text(
-                            marker,
-                            14.0,
-                            if index == 5 {
-                                colors.accent
-                            } else {
-                                colors.text_muted
-                            },
-                            false,
-                        ));
-                        ui.label(cached_text(*label, 10.5, colors.text_secondary, false));
-                    });
-                    ui.add_space(9.0);
+                    if navigation_item(
+                        ui,
+                        *label,
+                        self.selected_category == Some(index),
+                        colors,
+                    )
+                    .clicked()
+                    {
+                        self.selected_category = Some(index);
+                    }
+                    ui.add_space(4.0);
                 }
 
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
