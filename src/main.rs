@@ -31,7 +31,7 @@ fn main() -> eframe::Result {
             .with_title("SAKUTEI — 作庭")
             .with_inner_size([1440.0, 900.0])
             .with_min_inner_size([860.0, 600.0]),
-        renderer: eframe::Renderer::Glow,
+        renderer: eframe::Renderer::Wgpu,
         centered: true,
         ..Default::default()
     };

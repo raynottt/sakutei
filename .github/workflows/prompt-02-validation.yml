@@ -63,10 +63,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "cargo tree -e features failed." }
           $features | Set-Content cargo-tree-features.txt
 
-          if ($features -match '(?m)(^|\s)(wgpu|egui-wgpu) v') {
-            throw "WGPU or egui-wgpu is unexpectedly present in the Windows feature tree."
+          if ($features -notmatch '(?m)(^|\s)egui-wgpu v') {
+            throw "The WGPU renderer required for Liquid Glass optics is missing from the Windows feature tree."
           }
-          Write-Host "Verified: WGPU and egui-wgpu are absent from the Windows feature tree."
+          Write-Host "Verified: the native WGPU renderer is present for Liquid Glass optics."
 
       - name: Cargo check
         run: cargo check --locked --target x86_64-pc-windows-msvc
