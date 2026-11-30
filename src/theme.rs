@@ -78,6 +78,7 @@ impl Rgb {
 
 #[derive(Clone, Copy, Debug)]
 pub struct ThemeTokens {
+    pub is_dark: bool,
     pub background: Rgb,
     pub background_secondary: Rgb,
     pub surface: Rgb,
@@ -208,6 +209,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
         japanese: "空",
         mode: ThemeMode::Dark,
         colors: ThemeTokens {
+            is_dark: true,
             background: Rgb::new(11, 14, 21),
             background_secondary: Rgb::new(17, 23, 34),
             surface: Rgb::new(26, 34, 48),
@@ -246,6 +248,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
         japanese: "抹茶",
         mode: ThemeMode::Dark,
         colors: ThemeTokens {
+            is_dark: true,
             background: Rgb::new(23, 37, 29),
             background_secondary: Rgb::new(27, 44, 34),
             surface: Rgb::new(35, 55, 42),
@@ -284,6 +287,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
         japanese: "藤",
         mode: ThemeMode::Light,
         colors: ThemeTokens {
+            is_dark: false,
             background: Rgb::new(242, 239, 249),
             background_secondary: Rgb::new(247, 244, 251),
             surface: Rgb::new(229, 221, 242),
@@ -322,6 +326,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
         japanese: "檜",
         mode: ThemeMode::Dark,
         colors: ThemeTokens {
+            is_dark: true,
             background: Rgb::new(33, 31, 25),
             background_secondary: Rgb::new(40, 37, 30),
             surface: Rgb::new(48, 44, 34),
@@ -360,6 +365,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
         japanese: "睡蓮",
         mode: ThemeMode::Dark,
         colors: ThemeTokens {
+            is_dark: true,
             background: Rgb::new(16, 40, 45),
             background_secondary: Rgb::new(21, 53, 59),
             surface: Rgb::new(25, 64, 71),
@@ -398,6 +404,7 @@ pub const THEMES: [ThemeDefinition; 6] = [
         japanese: "琥珀",
         mode: ThemeMode::Light,
         colors: ThemeTokens {
+            is_dark: false,
             background: Rgb::new(245, 240, 222),
             background_secondary: Rgb::new(251, 248, 238),
             surface: Rgb::new(234, 224, 189),

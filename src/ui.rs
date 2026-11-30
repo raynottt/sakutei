@@ -125,18 +125,29 @@ pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
     };
 
     egui::Frame::new()
-        .fill(glass_color(content_surface, 226))
+        .fill(glass_color(
+            content_surface,
+            if tokens.is_dark { 242 } else { 226 },
+        ))
         .stroke(egui::Stroke::new(
-            1.0,
-            glass_color(tokens.border_subtle, 78),
+            if tokens.is_dark { 0.65 } else { 1.0 },
+            glass_color(
+                tokens.border_subtle,
+                if tokens.is_dark { 42 } else { 78 },
+            ),
         ))
         .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(egui::Margin::same(padding))
         .shadow(egui::Shadow {
-            offset: [0, 5],
-            blur: 18,
+            offset: if tokens.is_dark { [0, 3] } else { [0, 5] },
+            blur: if tokens.is_dark { 14 } else { 18 },
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 26),
+            color: egui::Color32::from_rgba_unmultiplied(
+                0,
+                0,
+                0,
+                if tokens.is_dark { 18 } else { 26 },
+            ),
         })
 }
 
@@ -224,7 +235,7 @@ pub fn navigation_item(
         tokens.text_secondary
     };
     let fill = if active {
-        glass_color(tokens.accent, 34)
+        glass_color(tokens.accent, if tokens.is_dark { 52 } else { 34 })
     } else {
         egui::Color32::TRANSPARENT
     };
@@ -273,9 +284,15 @@ pub fn information_row(
     ui.add_space(6.0);
 }
 
-pub fn glass_panel_frame(_tokens: ThemeTokens, padding: egui::Margin, _tint: Rgb) -> GlassPanel {
-    GlassPanel::new()
+pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, tint: Rgb) -> GlassPanel {
+    let panel = GlassPanel::new()
         .padding(padding)
         .fill_width(true)
-        .corner_radius(22.0)
+        .corner_radius(22.0);
+
+    if tokens.is_dark {
+        panel.tint(tint.to_rgba(42))
+    } else {
+        panel
+    }
 }

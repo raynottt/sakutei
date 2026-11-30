@@ -106,7 +106,7 @@ impl SakuteiApp {
             .resizable(false)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.surface).show(
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.accent).show(
                     ui,
                     |ui| {
                         ui.horizontal(|ui| {
@@ -229,7 +229,7 @@ impl SakuteiApp {
             .exact_size(width)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.surface).show(
+                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.accent).show(
                     ui,
                     |ui| {
                         eyebrow(ui, "WORKSPACE", colors.text_muted);
@@ -282,7 +282,7 @@ impl SakuteiApp {
             .exact_size(width)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.surface).show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.accent).show(ui, |ui| {
                 eyebrow(ui, "INSPECTOR", colors.text_muted);
                 ui.add_space(17.0);
                 section_title(ui, "Nothing selected", colors.text_primary);
@@ -323,7 +323,7 @@ impl SakuteiApp {
             .resizable(false)
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.surface).show(
+                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.accent).show(
                     ui,
                     |ui| {
                         ui.horizontal(|ui| {
@@ -752,74 +752,184 @@ impl SakuteiApp {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct DarkGlassProfile {
+    tint_alpha: u8,
+    gradient_top_alpha: u8,
+    gradient_bottom_alpha: u8,
+    border_alpha: u8,
+    specular_alpha: u8,
+    accent_alpha: u8,
+    inner_glow_alpha: u8,
+    blur_tint_alpha: f32,
+    vibrancy: f32,
+    prism_intensity: f32,
+    dispersion_scale: f32,
+    refraction_scale: f32,
+    shadow_alpha: u8,
+    contact_shadow_alpha: u8,
+}
+
+fn dark_glass_profile(theme_id: ThemeId) -> Option<DarkGlassProfile> {
+    let profile = match theme_id {
+        ThemeId::Sora => DarkGlassProfile {
+            tint_alpha: 22,
+            gradient_top_alpha: 58,
+            gradient_bottom_alpha: 26,
+            border_alpha: 52,
+            specular_alpha: 184,
+            accent_alpha: 90,
+            inner_glow_alpha: 28,
+            blur_tint_alpha: 0.26,
+            vibrancy: 1.22,
+            prism_intensity: 0.14,
+            dispersion_scale: 0.90,
+            refraction_scale: 1.08,
+            shadow_alpha: 64,
+            contact_shadow_alpha: 48,
+        },
+        ThemeId::Matcha => DarkGlassProfile {
+            tint_alpha: 26,
+            gradient_top_alpha: 54,
+            gradient_bottom_alpha: 35,
+            border_alpha: 48,
+            specular_alpha: 174,
+            accent_alpha: 78,
+            inner_glow_alpha: 36,
+            blur_tint_alpha: 0.29,
+            vibrancy: 1.18,
+            prism_intensity: 0.12,
+            dispersion_scale: 0.72,
+            refraction_scale: 0.92,
+            shadow_alpha: 56,
+            contact_shadow_alpha: 40,
+        },
+        ThemeId::Hinoki => DarkGlassProfile {
+            tint_alpha: 28,
+            gradient_top_alpha: 62,
+            gradient_bottom_alpha: 38,
+            border_alpha: 54,
+            specular_alpha: 178,
+            accent_alpha: 82,
+            inner_glow_alpha: 32,
+            blur_tint_alpha: 0.30,
+            vibrancy: 1.16,
+            prism_intensity: 0.13,
+            dispersion_scale: 0.68,
+            refraction_scale: 0.92,
+            shadow_alpha: 70,
+            contact_shadow_alpha: 52,
+        },
+        ThemeId::Suiren => DarkGlassProfile {
+            tint_alpha: 24,
+            gradient_top_alpha: 64,
+            gradient_bottom_alpha: 30,
+            border_alpha: 58,
+            specular_alpha: 188,
+            accent_alpha: 96,
+            inner_glow_alpha: 38,
+            blur_tint_alpha: 0.25,
+            vibrancy: 1.24,
+            prism_intensity: 0.16,
+            dispersion_scale: 1.05,
+            refraction_scale: 1.04,
+            shadow_alpha: 60,
+            contact_shadow_alpha: 44,
+        },
+        ThemeId::Fuji | ThemeId::Kohaku => return None,
+    };
+    Some(profile)
+}
+
 fn liquid_surface(
     mut surface: GlassSurfaceTokens,
     accent: egui::Color32,
-    is_dark: bool,
+    definition: &ThemeDefinition,
     optics: [f32; 4],
     floating: bool,
 ) -> GlassSurfaceTokens {
     let [blur_radius, refraction, dispersion, corner_radius] = optics;
-    let accent_glow = egui::Color32::from_rgba_unmultiplied(
-        accent.r(),
-        accent.g(),
-        accent.b(),
-        if is_dark { 74 } else { 60 },
-    );
+    let colors = definition.colors;
+    let dark_profile = dark_glass_profile(definition.id);
+    let accent_glow = if let Some(profile) = dark_profile {
+        colors.accent.to_rgba(profile.accent_alpha)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(
+            accent.r(),
+            accent.g(),
+            accent.b(),
+            60,
+        )
+    };
 
-    surface.tint = if is_dark {
-        egui::Color32::from_rgba_unmultiplied(174, 190, 218, 40)
+    surface.tint = if let Some(profile) = dark_profile {
+        colors.accent.to_rgba(profile.tint_alpha)
     } else {
         egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104)
     };
-    surface.gradient_top = if is_dark {
-        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 52)
+    surface.gradient_top = if let Some(profile) = dark_profile {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, profile.gradient_top_alpha)
     } else {
         egui::Color32::from_rgba_unmultiplied(255, 255, 255, 196)
     };
-    surface.gradient_bottom = if is_dark {
-        egui::Color32::from_rgba_unmultiplied(116, 135, 176, 22)
+    surface.gradient_bottom = if let Some(profile) = dark_profile {
+        colors.accent_hover.to_rgba(profile.gradient_bottom_alpha)
     } else {
         egui::Color32::from_rgba_unmultiplied(226, 234, 248, 78)
     };
-    surface.border = if is_dark {
-        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 44)
+    surface.border = if let Some(profile) = dark_profile {
+        colors.accent_hover.to_rgba(profile.border_alpha)
     } else {
         egui::Color32::from_rgba_unmultiplied(45, 55, 76, 38)
     };
-    surface.specular_top = if is_dark {
-        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 142)
+    surface.specular_top = if let Some(profile) = dark_profile {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, profile.specular_alpha)
     } else {
         egui::Color32::from_rgba_unmultiplied(255, 255, 255, 218)
     };
     surface.specular_accent = accent_glow;
-    surface.inner_glow = if is_dark {
-        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 24)
+    surface.inner_glow = if let Some(profile) = dark_profile {
+        colors.accent_hover.to_rgba(profile.inner_glow_alpha)
     } else {
         egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104)
     };
     surface.corner_radius = corner_radius;
     surface.blur_radius = blur_radius;
-    surface.border_width = 0.75;
-    surface.prism_intensity = if floating { 0.24 } else { 0.16 };
-    surface.vibrancy = 1.16;
-    surface.refraction_strength = refraction;
-    surface.chromatic_dispersion = dispersion;
-    surface.grain_intensity = 0.006;
-    surface.blur_tint_alpha = if is_dark { 0.50 } else { 0.58 };
+    surface.border_width = if dark_profile.is_some() { 0.62 } else { 0.75 };
+    surface.prism_intensity = dark_profile.map_or(
+        if floating { 0.24 } else { 0.16 },
+        |profile| profile.prism_intensity,
+    );
+    surface.vibrancy = dark_profile.map_or(1.16, |profile| profile.vibrancy);
+    surface.refraction_strength = refraction
+        * dark_profile.map_or(1.0, |profile| profile.refraction_scale);
+    surface.chromatic_dispersion = dispersion
+        * dark_profile.map_or(1.0, |profile| profile.dispersion_scale);
+    surface.grain_intensity = if dark_profile.is_some() { 0.0035 } else { 0.006 };
+    surface.blur_tint_alpha = dark_profile.map_or(0.58, |profile| profile.blur_tint_alpha);
     surface.shadow = if floating {
         egui::Shadow {
             offset: [0, 12],
             blur: 30,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 84 } else { 28 }),
+            color: egui::Color32::from_rgba_unmultiplied(
+                0,
+                0,
+                0,
+                dark_profile.map_or(28, |profile| profile.shadow_alpha),
+            ),
         }
     } else {
         egui::Shadow {
             offset: [0, 6],
             blur: 20,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 52 } else { 18 }),
+            color: egui::Color32::from_rgba_unmultiplied(
+                0,
+                0,
+                0,
+                dark_profile.map_or(18, |profile| profile.shadow_alpha / 2),
+            ),
         }
     };
     surface.contact_shadow = if floating {
@@ -827,7 +937,12 @@ fn liquid_surface(
             offset: [0, 2],
             blur: 7,
             spread: 0,
-            color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, if is_dark { 72 } else { 18 }),
+            color: egui::Color32::from_rgba_unmultiplied(
+                0,
+                0,
+                0,
+                dark_profile.map_or(18, |profile| profile.contact_shadow_alpha),
+            ),
         }
     } else {
         egui::Shadow::NONE
@@ -905,6 +1020,51 @@ fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32
     let secondary_strength = if is_dark { 0.16 } else { 0.10 };
     let tertiary_strength = if is_dark { 0.075 } else { 0.055 };
 
+    let (detail_center, detail_radius, detail_strength, soft_center, soft_radius, soft_strength) =
+        match definition.id {
+            ThemeId::Sora => (
+                [0.72, 0.62],
+                [0.30, 0.38],
+                0.14,
+                [0.18, 0.26],
+                [0.34, 0.30],
+                0.09,
+            ),
+            ThemeId::Matcha => (
+                [0.25, 0.68],
+                [0.29, 0.36],
+                0.12,
+                [0.79, 0.26],
+                [0.32, 0.28],
+                0.085,
+            ),
+            ThemeId::Hinoki => (
+                [0.73, 0.72],
+                [0.32, 0.30],
+                0.13,
+                [0.23, 0.22],
+                [0.30, 0.34],
+                0.08,
+            ),
+            ThemeId::Suiren => (
+                [0.24, 0.27],
+                [0.30, 0.34],
+                0.15,
+                [0.81, 0.76],
+                [0.34, 0.30],
+                0.10,
+            ),
+            ThemeId::Fuji | ThemeId::Kohaku => (
+                [0.5, 0.5],
+                [0.3, 0.3],
+                0.0,
+                [0.5, 0.5],
+                [0.3, 0.3],
+                0.0,
+            ),
+        };
+    let detail_glow = color_channels(colors.focus_ring);
+
     let mut pixels = Vec::with_capacity((width as usize) * (height as usize) * 4);
     let denominator_x = width.saturating_sub(1).max(1) as f32;
     let denominator_y = height.saturating_sub(1).max(1) as f32;
@@ -927,6 +1087,14 @@ fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32
             pixel = mix_rgb(pixel, primary_glow, glow_primary * primary_strength);
             pixel = mix_rgb(pixel, secondary_glow, glow_secondary * secondary_strength);
             pixel = mix_rgb(pixel, tertiary_glow, glow_tertiary * tertiary_strength);
+
+            // Smaller, theme-specific luminous pockets give the glass something distinct to refract.
+            // Their broad falloff avoids lines, sharp geometry, and the old diagonal crease.
+            let detail_amount =
+                ambient_glow(u, v, detail_center, detail_radius) * detail_strength;
+            let soft_amount = ambient_glow(u, v, soft_center, soft_radius) * soft_strength;
+            pixel = mix_rgb(pixel, detail_glow, detail_amount);
+            pixel = mix_rgb(pixel, secondary_glow, soft_amount);
 
             // Soft edge falloff keeps the brightest color in the scene, not at the window edge.
             let edge_x = (u - 0.5).abs() * 1.55;
@@ -976,35 +1144,35 @@ fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     prism.surface_subtle = liquid_surface(
         prism.surface_subtle,
         accent,
-        is_dark,
+        definition,
         [16.0, 0.58, 0.12, 16.0],
         false,
     );
     prism.surface_card = liquid_surface(
         prism.surface_card,
         accent,
-        is_dark,
+        definition,
         [20.0, 0.68, 0.16, 18.0],
         false,
     );
     prism.surface_panel = liquid_surface(
         prism.surface_panel,
         accent,
-        is_dark,
+        definition,
         [28.0, 0.82, 0.18, 22.0],
         true,
     );
     prism.surface_sidebar = liquid_surface(
         prism.surface_sidebar,
         accent,
-        is_dark,
+        definition,
         [32.0, 0.88, 0.20, 24.0],
         true,
     );
     prism.surface_floating = liquid_surface(
         prism.surface_floating,
         accent,
-        is_dark,
+        definition,
         [36.0, 0.94, 0.22, 24.0],
         true,
     );
@@ -1049,6 +1217,30 @@ impl eframe::App for SakuteiApp {
 #[cfg(test)]
 mod backdrop_tests {
     use super::*;
+
+    #[test]
+    fn dark_themes_have_distinct_optical_profiles_and_light_themes_are_untouched() {
+        for theme_id in [ThemeId::Sora, ThemeId::Matcha, ThemeId::Hinoki, ThemeId::Suiren] {
+            assert!(
+                dark_glass_profile(theme_id).is_some(),
+                "{theme_id:?} must have a dark glass profile"
+            );
+        }
+        assert!(dark_glass_profile(ThemeId::Fuji).is_none());
+        assert!(dark_glass_profile(ThemeId::Kohaku).is_none());
+
+        let profiles = [
+            dark_glass_profile(ThemeId::Sora).unwrap(),
+            dark_glass_profile(ThemeId::Matcha).unwrap(),
+            dark_glass_profile(ThemeId::Hinoki).unwrap(),
+            dark_glass_profile(ThemeId::Suiren).unwrap(),
+        ];
+        assert_eq!(
+            profiles.iter().map(|profile| profile.tint_alpha).collect::<std::collections::HashSet<_>>().len(),
+            profiles.len(),
+            "each dark theme must tint its glass differently"
+        );
+    }
 
     #[test]
     fn every_theme_has_a_distinct_opaque_ambient_backdrop() {
