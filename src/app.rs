@@ -1058,7 +1058,7 @@ mod backdrop_tests {
             let pixels = generate_theme_backdrop(&definition, 96, 54);
             assert_eq!(pixels.len(), 96 * 54 * 4);
             assert!(
-                pixels.chunks_exact(4).all(|pixel| pixel[3] == 255),
+                pixels.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255),
                 "{} backdrop contains non-opaque pixels",
                 definition.name
             );
