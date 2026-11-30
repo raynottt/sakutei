@@ -131,10 +131,7 @@ pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> egui::Frame {
         ))
         .stroke(egui::Stroke::new(
             if tokens.is_dark { 0.65 } else { 1.0 },
-            glass_color(
-                tokens.border_subtle,
-                if tokens.is_dark { 42 } else { 78 },
-            ),
+            glass_color(tokens.border_subtle, if tokens.is_dark { 42 } else { 78 }),
         ))
         .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(egui::Margin::same(padding))

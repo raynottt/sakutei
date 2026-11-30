@@ -854,12 +854,7 @@ fn liquid_surface(
     let accent_glow = if let Some(profile) = dark_profile {
         colors.accent.to_rgba(profile.accent_alpha)
     } else {
-        egui::Color32::from_rgba_unmultiplied(
-            accent.r(),
-            accent.g(),
-            accent.b(),
-            60,
-        )
+        egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 60)
     };
 
     surface.tint = if let Some(profile) = dark_profile {
@@ -896,16 +891,19 @@ fn liquid_surface(
     surface.corner_radius = corner_radius;
     surface.blur_radius = blur_radius;
     surface.border_width = if dark_profile.is_some() { 0.62 } else { 0.75 };
-    surface.prism_intensity = dark_profile.map_or(
-        if floating { 0.24 } else { 0.16 },
-        |profile| profile.prism_intensity,
-    );
+    surface.prism_intensity = dark_profile.map_or(if floating { 0.24 } else { 0.16 }, |profile| {
+        profile.prism_intensity
+    });
     surface.vibrancy = dark_profile.map_or(1.16, |profile| profile.vibrancy);
-    surface.refraction_strength = refraction
-        * dark_profile.map_or(1.0, |profile| profile.refraction_scale);
-    surface.chromatic_dispersion = dispersion
-        * dark_profile.map_or(1.0, |profile| profile.dispersion_scale);
-    surface.grain_intensity = if dark_profile.is_some() { 0.0035 } else { 0.006 };
+    surface.refraction_strength =
+        refraction * dark_profile.map_or(1.0, |profile| profile.refraction_scale);
+    surface.chromatic_dispersion =
+        dispersion * dark_profile.map_or(1.0, |profile| profile.dispersion_scale);
+    surface.grain_intensity = if dark_profile.is_some() {
+        0.0035
+    } else {
+        0.006
+    };
     surface.blur_tint_alpha = dark_profile.map_or(0.58, |profile| profile.blur_tint_alpha);
     surface.shadow = if floating {
         egui::Shadow {
@@ -1054,14 +1052,9 @@ fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32
                 [0.34, 0.30],
                 0.10,
             ),
-            ThemeId::Fuji | ThemeId::Kohaku => (
-                [0.5, 0.5],
-                [0.3, 0.3],
-                0.0,
-                [0.5, 0.5],
-                [0.3, 0.3],
-                0.0,
-            ),
+            ThemeId::Fuji | ThemeId::Kohaku => {
+                ([0.5, 0.5], [0.3, 0.3], 0.0, [0.5, 0.5], [0.3, 0.3], 0.0)
+            }
         };
     let detail_glow = color_channels(colors.focus_ring);
 
@@ -1090,8 +1083,7 @@ fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32
 
             // Smaller, theme-specific luminous pockets give the glass something distinct to refract.
             // Their broad falloff avoids lines, sharp geometry, and the old diagonal crease.
-            let detail_amount =
-                ambient_glow(u, v, detail_center, detail_radius) * detail_strength;
+            let detail_amount = ambient_glow(u, v, detail_center, detail_radius) * detail_strength;
             let soft_amount = ambient_glow(u, v, soft_center, soft_radius) * soft_strength;
             pixel = mix_rgb(pixel, detail_glow, detail_amount);
             pixel = mix_rgb(pixel, secondary_glow, soft_amount);
@@ -1220,7 +1212,12 @@ mod backdrop_tests {
 
     #[test]
     fn dark_themes_have_distinct_optical_profiles_and_light_themes_are_untouched() {
-        for theme_id in [ThemeId::Sora, ThemeId::Matcha, ThemeId::Hinoki, ThemeId::Suiren] {
+        for theme_id in [
+            ThemeId::Sora,
+            ThemeId::Matcha,
+            ThemeId::Hinoki,
+            ThemeId::Suiren,
+        ] {
             assert!(
                 dark_glass_profile(theme_id).is_some(),
                 "{theme_id:?} must have a dark glass profile"
@@ -1236,7 +1233,11 @@ mod backdrop_tests {
             dark_glass_profile(ThemeId::Suiren).unwrap(),
         ];
         assert_eq!(
-            profiles.iter().map(|profile| profile.tint_alpha).collect::<std::collections::HashSet<_>>().len(),
+            profiles
+                .iter()
+                .map(|profile| profile.tint_alpha)
+                .collect::<std::collections::HashSet<_>>()
+                .len(),
             profiles.len(),
             "each dark theme must tint its glass differently"
         );
