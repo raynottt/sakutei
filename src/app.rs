@@ -344,6 +344,9 @@ impl SakuteiApp {
                 glass_panel_frame(colors, egui::Margin::symmetric(12, 14), colors.accent).show(
                     ui,
                     |ui| {
+                        egui::ScrollArea::vertical()
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
                         eyebrow(ui, "YOUR SPACE", colors.text_muted);
                         ui.add_space(8.0);
                         if quick_access_item(
@@ -422,6 +425,7 @@ impl SakuteiApp {
                             ui.add_space(5.0);
                             eyebrow(ui, "SAKUTEI / COLLECTION", colors.accent);
                         });
+                            });
                     },
                 );
             });
