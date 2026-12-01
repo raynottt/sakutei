@@ -713,7 +713,7 @@ impl SakuteiApp {
         let mut cancel_requested = false;
 
         egui::Window::new("Add to your collection")
-            .id(egui::IdSalt::new("sakutei_add_library_item"))
+            .id(egui::Id::unique("sakutei_add_library_item"))
             .collapsible(false)
             .resizable(false)
             .open(&mut is_open)
