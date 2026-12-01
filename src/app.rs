@@ -978,11 +978,8 @@ impl SakuteiApp {
                     } else {
                         colors.accent_subtle.to_color32()
                     };
-                    ui.painter().rect_filled(
-                        mark_rect,
-                        egui::CornerRadius::same(9),
-                        mark_fill,
-                    );
+                    ui.painter()
+                        .rect_filled(mark_rect, egui::CornerRadius::same(9), mark_fill);
                     ui.painter().rect_stroke(
                         mark_rect,
                         egui::CornerRadius::same(9),
@@ -998,7 +995,11 @@ impl SakuteiApp {
                     ui.painter().text(
                         mark_rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        if initials.is_empty() { "•".to_owned() } else { initials },
+                        if initials.is_empty() {
+                            "•".to_owned()
+                        } else {
+                            initials
+                        },
                         egui::FontId::proportional(12.5),
                         colors.accent.to_color32(),
                     );
