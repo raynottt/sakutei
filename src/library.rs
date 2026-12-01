@@ -24,7 +24,11 @@ mod tests {
 
         let mut ids = std::collections::HashSet::new();
         for entry in entries {
-            assert!(ids.insert(entry.id.clone()), "duplicate entry id: {}", entry.id);
+            assert!(
+                ids.insert(entry.id.clone()),
+                "duplicate entry id: {}",
+                entry.id
+            );
             assert!(!entry.name.trim().is_empty());
             assert!(!entry.description.trim().is_empty());
             if let Some(url) = entry.website {

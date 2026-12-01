@@ -10,8 +10,8 @@ use crate::{
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
-        glass_color, glass_panel_frame, information_row, muted_text,
-        paint_inset_control, search_field, section_title, status_pill, styled_button,
+        glass_color, glass_panel_frame, information_row, muted_text, paint_inset_control,
+        search_field, section_title, status_pill, styled_button,
     },
 };
 
@@ -346,8 +346,13 @@ impl SakuteiApp {
                     |ui| {
                         eyebrow(ui, "YOUR SPACE", colors.text_muted);
                         ui.add_space(8.0);
-                        if quick_access_item(ui, "All tools", self.selected_item_id.is_none(), colors)
-                            .clicked()
+                        if quick_access_item(
+                            ui,
+                            "All tools",
+                            self.selected_item_id.is_none(),
+                            colors,
+                        )
+                        .clicked()
                         {
                             self.selected_item_id = None;
                         }
@@ -374,7 +379,11 @@ impl SakuteiApp {
                         ui.horizontal(|ui| {
                             eyebrow(ui, "YOUR ITEMS", colors.text_muted);
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.small_button("+").on_hover_text("Add an app or tool").clicked() {
+                                if ui
+                                    .small_button("+")
+                                    .on_hover_text("Add an app or tool")
+                                    .clicked()
+                                {
                                     self.add_item_dialog_open = true;
                                     self.add_item_error = None;
                                 }
@@ -383,7 +392,11 @@ impl SakuteiApp {
                         ui.add_space(6.0);
 
                         if self.user_items.is_empty() {
-                            muted_text(ui, "Your own additions will appear here.", colors.text_muted);
+                            muted_text(
+                                ui,
+                                "Your own additions will appear here.",
+                                colors.text_muted,
+                            );
                         } else {
                             for entry in &self.user_items {
                                 if quick_access_item(
@@ -419,11 +432,14 @@ impl SakuteiApp {
         let width = if screen_width >= 1280.0 { 286.0 } else { 218.0 };
         let selected_id = self.selected_item_id.clone();
         let selected_default = selected_id.as_deref().and_then(|id| {
-            self.default_items.iter().find(|entry| entry.id == id).cloned()
+            self.default_items
+                .iter()
+                .find(|entry| entry.id == id)
+                .cloned()
         });
-        let selected_user = selected_id.as_deref().and_then(|id| {
-            self.user_items.iter().find(|entry| entry.id == id).cloned()
-        });
+        let selected_user = selected_id
+            .as_deref()
+            .and_then(|id| self.user_items.iter().find(|entry| entry.id == id).cloned());
         let selected = selected_default.or_else(|| selected_user.clone());
         let is_user_entry = selected_user.is_some();
         let mut open_website: Option<String> = None;
@@ -588,7 +604,8 @@ impl SakuteiApp {
         } else if website.starts_with("https://") && website.len() <= 512 {
             Some(website.to_owned())
         } else {
-            self.add_item_error = Some("Website must be a valid HTTPS address, or left empty.".to_owned());
+            self.add_item_error =
+                Some("Website must be a valid HTTPS address, or left empty.".to_owned());
             return;
         };
 
@@ -604,7 +621,12 @@ impl SakuteiApp {
         };
         let mut id = base_id.clone();
         let mut suffix = 2;
-        while self.default_items.iter().chain(self.user_items.iter()).any(|entry| entry.id == id) {
+        while self
+            .default_items
+            .iter()
+            .chain(self.user_items.iter())
+            .any(|entry| entry.id == id)
+        {
             id = format!("{base_id}-{suffix}");
             suffix += 1;
         }
@@ -620,7 +642,10 @@ impl SakuteiApp {
             website,
         };
         self.user_items.push(entry);
-        match self.database.set_preference("library_user_entries", &self.user_items) {
+        match self
+            .database
+            .set_preference("library_user_entries", &self.user_items)
+        {
             Ok(()) => {
                 self.selected_item_id = Some(id);
                 self.new_item_name.clear();
@@ -867,7 +892,11 @@ impl SakuteiApp {
                 .show(ui, |ui| {
                     section_title(
                         ui,
-                        if query.is_empty() { "Your collection is empty" } else { "No matching tools" },
+                        if query.is_empty() {
+                            "Your collection is empty"
+                        } else {
+                            "No matching tools"
+                        },
                         colors.text_primary,
                     );
                     ui.add_space(5.0);
@@ -914,7 +943,10 @@ impl SakuteiApp {
         let stroke = if selected {
             Stroke::new(1.0, glass_color(colors.focus_ring, 150))
         } else {
-            Stroke::new(0.75, glass_color(colors.border_subtle, if colors.is_dark { 80 } else { 145 }))
+            Stroke::new(
+                0.75,
+                glass_color(colors.border_subtle, if colors.is_dark { 80 } else { 145 }),
+            )
         };
         let row = egui::Frame::new()
             .fill(fill)
@@ -954,8 +986,16 @@ impl SakuteiApp {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         status_pill(
                             ui,
-                            if is_user_entry { "YOUR ITEM" } else { "RESEARCH TARGET" },
-                            if is_user_entry { StatusTone::Information } else { StatusTone::Neutral },
+                            if is_user_entry {
+                                "YOUR ITEM"
+                            } else {
+                                "RESEARCH TARGET"
+                            },
+                            if is_user_entry {
+                                StatusTone::Information
+                            } else {
+                                StatusTone::Neutral
+                            },
                             colors,
                         );
                     });
@@ -963,7 +1003,8 @@ impl SakuteiApp {
             });
         let response = ui.interact(
             row.response.rect,
-            ui.scope_id().with(("sakutei-library-entry", entry.id.as_str())),
+            ui.scope_id()
+                .with(("sakutei-library-entry", entry.id.as_str())),
             egui::Sense::click(),
         );
         response.clicked()
@@ -1333,11 +1374,17 @@ fn liquid_surface(
         },
         |profile| profile.prism_intensity,
     );
-    surface.vibrancy = dark_profile.map_or(if matcha_light { 1.12 } else { 1.16 }, |profile| profile.vibrancy);
+    surface.vibrancy = dark_profile.map_or(if matcha_light { 1.12 } else { 1.16 }, |profile| {
+        profile.vibrancy
+    });
     surface.refraction_strength = refraction
-        * dark_profile.map_or(if matcha_light { 0.92 } else { 1.0 }, |profile| profile.refraction_scale);
+        * dark_profile.map_or(if matcha_light { 0.92 } else { 1.0 }, |profile| {
+            profile.refraction_scale
+        });
     surface.chromatic_dispersion = dispersion
-        * dark_profile.map_or(if matcha_light { 0.84 } else { 1.0 }, |profile| profile.dispersion_scale);
+        * dark_profile.map_or(if matcha_light { 0.84 } else { 1.0 }, |profile| {
+            profile.dispersion_scale
+        });
     surface.grain_intensity = if dark_profile.is_some() {
         0.0015
     } else if matcha_light {
@@ -1345,7 +1392,10 @@ fn liquid_surface(
     } else {
         0.006
     };
-    surface.blur_tint_alpha = dark_profile.map_or(if matcha_light { 0.68 } else { 0.58 }, |profile| profile.blur_tint_alpha);
+    surface.blur_tint_alpha = dark_profile
+        .map_or(if matcha_light { 0.68 } else { 0.58 }, |profile| {
+            profile.blur_tint_alpha
+        });
     surface.shadow = if floating {
         egui::Shadow {
             offset: [0, 12],
@@ -1355,7 +1405,9 @@ fn liquid_surface(
                 0,
                 0,
                 0,
-                dark_profile.map_or(if matcha_light { 22 } else { 28 }, |profile| profile.shadow_alpha),
+                dark_profile.map_or(if matcha_light { 22 } else { 28 }, |profile| {
+                    profile.shadow_alpha
+                }),
             ),
         }
     } else {
@@ -1380,7 +1432,9 @@ fn liquid_surface(
                 0,
                 0,
                 0,
-                dark_profile.map_or(if matcha_light { 24 } else { 18 }, |profile| profile.contact_shadow_alpha),
+                dark_profile.map_or(if matcha_light { 24 } else { 18 }, |profile| {
+                    profile.contact_shadow_alpha
+                }),
             ),
         }
     } else {
@@ -1664,7 +1718,11 @@ fn quick_access_item(
     active: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let foreground = if active { tokens.text_primary } else { tokens.text_secondary };
+    let foreground = if active {
+        tokens.text_primary
+    } else {
+        tokens.text_secondary
+    };
     let fill = if active {
         glass_color(tokens.accent_subtle, if tokens.is_dark { 72 } else { 190 })
     } else {
@@ -1672,10 +1730,14 @@ fn quick_access_item(
     };
     ui.add_sized(
         [ui.available_width(), 32.0],
-        egui::Button::new(egui::RichText::new(label).size(11.0).color(foreground.to_color32()))
-            .fill(fill)
-            .stroke(egui::Stroke::NONE)
-            .corner_radius(egui::CornerRadius::same(10)),
+        egui::Button::new(
+            egui::RichText::new(label)
+                .size(11.0)
+                .color(foreground.to_color32()),
+        )
+        .fill(fill)
+        .stroke(egui::Stroke::NONE)
+        .corner_radius(egui::CornerRadius::same(10)),
     )
 }
 
