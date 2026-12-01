@@ -139,7 +139,7 @@ impl SakuteiApp {
                             });
                             let title_drag = ui.interact(
                                 title_area.response.rect,
-                                ui.id().with("sakutei-window-title-drag"),
+                                ui.scope_id().with("sakutei-window-title-drag"),
                                 egui::Sense::click_and_drag(),
                             );
                             if title_drag.drag_started() {
@@ -1512,7 +1512,7 @@ fn handle_window_resize(ui: &mut egui::Ui) {
     for (index, (handle, direction)) in handles.into_iter().enumerate() {
         let response = ui.interact(
             handle,
-            ui.id().with(("sakutei-window-resize", index)),
+            ui.scope_id().with(("sakutei-window-resize", index)),
             egui::Sense::drag(),
         );
         if response.drag_started() {

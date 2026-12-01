@@ -306,7 +306,7 @@ pub fn search_field(
             ui.add_sized(
                 [width - 16.0, 32.0],
                 egui::TextEdit::singleline(value)
-                    .frame(false)
+                    .frame(egui::Frame::NONE)
                     .hint_text(cached_text(hint, 10.5, tokens.text_muted, false))
                     .margin(egui::Margin::symmetric(3, 5)),
             )
