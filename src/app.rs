@@ -367,8 +367,7 @@ impl SakuteiApp {
                                     if quick_access_item(
                                         ui,
                                         &entry.name,
-                                        self.selected_item_id.as_deref()
-                                            == Some(entry.id.as_str()),
+                                        self.selected_item_id.as_deref() == Some(entry.id.as_str()),
                                         colors,
                                     )
                                     .clicked()
@@ -382,19 +381,16 @@ impl SakuteiApp {
                                 ui.add_space(10.0);
                                 ui.horizontal(|ui| {
                                     eyebrow(ui, "YOUR ITEMS", colors.text_muted);
-                                    ui.with_layout(
-                                        Layout::right_to_left(Align::Center),
-                                        |ui| {
-                                            if ui
-                                                .small_button("+")
-                                                .on_hover_text("Add an app or tool")
-                                                .clicked()
-                                            {
-                                                self.add_item_dialog_open = true;
-                                                self.add_item_error = None;
-                                            }
-                                        },
-                                    );
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        if ui
+                                            .small_button("+")
+                                            .on_hover_text("Add an app or tool")
+                                            .clicked()
+                                        {
+                                            self.add_item_dialog_open = true;
+                                            self.add_item_error = None;
+                                        }
+                                    });
                                 });
                                 ui.add_space(6.0);
 
