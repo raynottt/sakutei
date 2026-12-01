@@ -18,8 +18,9 @@ You are the implementation agent for SAKUTEI. Treat the project documents in thi
 
 - Rust 2024 + eframe/egui + Glow + SQLite.
 - Native Windows application; no Tauri, Electron, WebView, or WGPU.
-- One main catalog page with explicit user checkboxes and a visible queue.
-- No profiles, profile collections, game archive, generic optimizer, or arbitrary script runner.
+- One continuous main list, with config-backed Quick Access and locally persisted user-added app references.
+- No category-tree navigation, game archive, generic optimizer, or arbitrary script runner.
+- Full desktop profile snapshots and profile switching stay out of scope until explicitly defined; personal app references are not profiles.
 - Six app themes: SORA, MATCHA, FUJI, HINOKI, SUIREN, KOHAKU.
 - Visual identity: Visual Atelier × Japanese Editorial; do not reuse SHIORI branding or its red palette.
 - No blocking network, disk, or installer work on the UI thread.

@@ -31,14 +31,18 @@ This roadmap defines the approved implementation order. Complete and validate ea
 - Complete all semantic surface, text, border, accent, interaction, and status tokens for the six registered themes.
 - Implement immediate theme switching and persist stable theme IDs through the existing SQLite preference.
 - Establish reusable typography, button, input, navigation, card, status, divider, empty-state, and inspector styles.
-- Implement the responsive single-workspace shell, geometric brand mark, and operation summary area.
+- Implement the responsive single-workspace shell, geometric brand mark, one continuous list, config-backed Quick Access, and contextual Inspector.
+- Keep list-row geometry stable: consistent height, baselines, and spacing independent of text wrapping.
+- Implement MATCHA as a distinct light botanical theme while preserving FUJI and KOHAKU.
 - Provide the development-only component showcase through `--design-preview`.
 - Validate text/status/focus contrast with actual token combinations; retain the Windows visual, DPI, and memory review as explicit acceptance gates.
 
 **Exit:** all six themes and the component system are implemented; the owner has reviewed the running application across themes and sizes. No catalog or installer functionality is included in this stage.
 
 ## Stage 04 — Catalog Domain & SQLite Architecture
-- Define catalog entities, categories, source references, compatibility metadata, selection state, and persistence boundaries.
+- Define catalog entities, optional category metadata, official source references, compatibility metadata, selection state, and persistence boundaries.
+- Treat the main catalog as one continuous list; categories are metadata/filter facets, not left-rail navigation.
+- Keep bundled suggested entries in a versioned config file and user-created app references in local persistence.
 - Extend SQLite through explicit, transactional versioned migrations.
 - Add indexes and repositories only for measured query patterns and documented domain needs.
 - Keep large images, downloads, archives, and backup payloads in managed files rather than SQLite blobs.
@@ -46,7 +50,9 @@ This roadmap defines the approved implementation order. Complete and validate ea
 **Exit:** catalog domain and schema decisions are documented, migrated, and covered by focused tests.
 
 ## Stage 05 — Main Catalog UI
-- Implement the single catalog experience, categories, search, filters, item details, explicit checkboxes, and selection summary.
+- Implement the single-list catalog experience, search, item details, explicit checkboxes, and selection summary.
+- Keep Quick Access populated by bundled curated entries and user-added references; do not restore category navigation.
+- Label all unevaluated candidates as research targets and unknown compatibility as unknown.
 - Clearly label placeholders and unknown data; do not fabricate screenshots, metadata, or endorsements.
 - Preserve the approved design system and single-workspace product boundary.
 

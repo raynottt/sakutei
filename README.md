@@ -45,10 +45,12 @@ SAKUTEI brings that philosophy to Windows personalization. It is a native Window
 
 ## One catalog. Your choices.
 
-The central experience is a single, visual catalog:
+The central experience is one continuous, visual list:
 
-1. Discover desktop environments, taskbar tools, widgets, shell extensions, and visual resources.
-2. Search, filter, and inspect descriptions, previews, sources, and compatibility.
+1. Browse curated starting points loaded from the bundled configuration.
+2. Add your own app references; they are stored locally.
+3. Search and inspect descriptions, source links, and compatibility status.
+4. Keep Quick Access focused on suggested and personally added tools; no category tree fragments the main list.
 3. Select desired components with explicit checkboxes.
 4. Review dependencies, conflicts, privileges, and planned operations.
 5. Install through a visible, cancellable queue.
@@ -76,13 +78,13 @@ Six official **SAKUTEI application UI themes**:
 | Theme | Japanese | Character | Mode |
 |---|---|---|---|
 | **SORA** | 空 | Deep sky blue, calm and technical | Dark |
-| **MATCHA** | 抹茶 | Botanical green, organic | Dark |
+| **MATCHA** | 抹茶 | Botanical green, fresh | Light |
 | **FUJI** | 藤 | Wisteria and lavender, artistic | Light |
 | **HINOKI** | 檜 | Warm wood and amber, tactile | Dark |
 | **SUIREN** | 睡蓮 | Aquatic teal, atmospheric | Dark |
 | **KOHAKU** | 琥珀 | Warm paper and muted gold | Light |
 
-SORA is the recommended initial default. Normal text, status, focus, and strong-boundary combinations are checked against WCAG contrast thresholds. These themes style the SAKUTEI interface; they are not Windows theme packs. See [Design System](src/docs/DESIGN_SYSTEM.md).
+SORA is the recommended initial default. MATCHA is a light botanical theme. Normal text, status, focus, and strong-boundary combinations are checked against WCAG contrast thresholds. These themes style the SAKUTEI interface; they are not Windows theme packs. See [Design System](src/docs/DESIGN_SYSTEM.md).
 
 ## Technology
 
@@ -137,7 +139,7 @@ Also see [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Cond
 - **Prompt 02 — Performance Engineering & Memory Optimization:** source-level allocation optimization implemented. The owner-reported idle memory baseline is 100.7 MB; formal Windows process-counter acceptance remains unverified.
 - **Prompt 03 — Complete Visual Redesign & Design System:** the six-theme semantic system, responsive application shell, component styles, and design preview are implemented. Visual and Windows runtime acceptance remain subject to project-owner review.
 
-Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only; category navigation demonstrates active selection styling without filtering or loading catalog data. No installation actions are performed.
+Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only. The main application uses a single-list collection with config-backed suggestions and locally saved user entries; these are references, not installation integrations.
 
 A successful compilation alone does not establish Windows runtime, visual, accessibility, or performance acceptance. See [Roadmap](src/docs/ROADMAP.md), [Design System](src/docs/DESIGN_SYSTEM.md), and the [Performance Report](src/docs/PERFORMANCE_REPORT.md).
 

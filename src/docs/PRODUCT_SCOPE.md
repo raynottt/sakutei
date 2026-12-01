@@ -2,9 +2,9 @@
 
 ## 1. Primary workflow
 
-1. Browse one unified catalog.
-2. Search, filter, and inspect an item.
-3. Tick the checkbox for each desired component.
+1. Browse one continuous, vertically ordered list.
+2. Search and inspect an item; category metadata may support future filters but does not create separate navigation sections.
+3. Add an item to the explicit selection when installation support exists.
 4. Review the exact selection, dependencies, privileges, and planned actions.
 5. Confirm the queue and run it.
 6. Review per-item verification results and any required next steps.
@@ -73,7 +73,12 @@ This list is a research scope, not a promise that every item will be supported. 
 
 ## 7. UI boundaries
 
-There is one main catalog experience. Do not add user profiles, profile switching, saved collections, preset libraries, or a general archive. A contextual details panel is allowed; it is not a profile system.
+- The main workspace is one continuous list; do not create category-based navigation or separate category pages.
+- The left rail is Quick Access. Its curated suggestions are loaded from the bundled configuration, and user-added entries are persisted locally.
+- Selecting an entry opens the contextual Inspector. Quick Access is a navigation aid, not a second catalog.
+- User-added entries are references/bookmarks until their source, compatibility, and installation behavior have been audited. Saving a link does not install or manage the app.
+- Full desktop profiles, profile switching, and automatic configuration snapshots remain deferred. A user-maintained list of app references is not a desktop profile.
+- Do not add a general-purpose archive.
 
 ## 8. Definition of done for an integration
 

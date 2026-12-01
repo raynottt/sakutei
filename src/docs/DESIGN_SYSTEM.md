@@ -17,12 +17,12 @@ Use larger corner radii and deliberate spacing for primary surfaces, compact but
 
 ## 2. Six application themes
 
-These are themes for the SAKUTEI application UI, not Windows desktop themes. The six seed palettes are fixed and their identities must remain distinct.
+These are themes for the SAKUTEI application UI, not Windows desktop themes. The six theme identities must remain distinct. FUJI and KOHAKU retain their established light styling. MATCHA is now a light botanical theme with its own pale sage glass treatment; it must not inherit their palette or become a generic recolor.
 
 | Theme | Japanese | Character | Mode | Seed palette |
 |---|---|---|---|---|
 | SORA | 空 | Deep sky blue, calm and technical | Dark | `#111D32` · `#1C2D48` · `#294363` · `#5792C9` · `#9CCBF0` · `#EAF3FC` |
-| MATCHA | 抹茶 | Botanical green, organic and grounded | Dark | `#17251D` · `#23372A` · `#344C38` · `#66875B` · `#A9C87E` · `#EAF0D9` |
+| MATCHA | 抹茶 | Botanical green, fresh and grounded | Light | `#F1F4EA` · `#E4EBD9` · `#FAFCF5` · `#526C3D` · `#A8BE91` · `#293A2A` |
 | FUJI | 藤 | Wisteria and lavender, artistic and expressive | Light | `#F2EFF9` · `#E5DDF2` · `#C9B7E2` · `#A58BCA` · `#8065B0` · `#403358` |
 | HINOKI | 檜 | Warm wood and amber, tactile and crafted | Dark | `#211F19` · `#302C22` · `#443B2C` · `#756044` · `#B28A59` · `#F4EEE2` |
 | SUIREN | 睡蓮 | Aquatic teal, fresh and atmospheric | Dark | `#10282D` · `#194047` · `#245A60` · `#3C9693` · `#79C8B9` · `#DDF2EA` |
@@ -76,20 +76,20 @@ Use consistent weights and line spacing. Preserve readability at normal Windows 
 
 The main window is one workspace with:
 - compact brand and search header;
-- category navigation;
-- flexible central content;
+- Quick Access navigation with bundled suggestions and user-added entries;
+- one continuous central list;
 - contextual inspector;
 - persistent selection / operation summary.
 
 The layout adapts below 1280 px and exposes navigation and inspector toggles at narrower widths. The minimum window size is 860 × 600 logical points. Avoid a fixed three-column layout that overflows at smaller sizes.
 
-Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep cards compact, align edges deliberately, and use restrained 6–9 px corner radii. Category items expose a single active selection for layout review; catalog filtering remains deferred.
+Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep list rows consistent in height, align all row baselines, and use deliberate spacing instead of nested category containers. Quick Access contains "All tools", bundled suggested entries, and user-added entries. Main content remains one uninterrupted list; no category tree is shown.
 
 ## 7. Component language
 
 Reusable initial component styles are defined in `src/ui.rs`:
 - primary, secondary, ghost, destructive, and disabled buttons;
-- category navigation item;
+- Quick Access item;
 - compact status pills for neutral, success, warning, error, and information;
 - section labels, headings, body and muted text;
 - standard, selected, and disabled card surfaces;
@@ -114,7 +114,7 @@ The native Windows viewport is borderless. The branded SAKUTEI header owns windo
 
 Dark-theme content cards use the directional GlassCard renderer with theme-colored three-stop fills, a bright top-left specular rim, an inner thickness edge, and separate ambient/contact shadows. These content cards deliberately set blur, refraction, dispersion, and grain to zero so they use the cached pure-egui shape path rather than requesting a GPU blur callback per card. Floating navigation and inspector panels retain the shared backdrop material with theme-specific optical profiles.
 
-FUJI and KOHAKU retain their existing light card styling and material parameters.
+FUJI and KOHAKU retain their existing light card styling and material parameters. MATCHA uses a separate sage-tinted light material path; it must not alter the FUJI or KOHAKU rendering path.
 
 ## 11. Performance rules
 
