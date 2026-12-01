@@ -545,19 +545,29 @@ impl SakuteiApp {
         }
         if remove_entry {
             if let Some(id) = selected_id {
+                let previous_items = self.user_items.clone();
+                let previous_selection = self.selected_item_id.clone();
+
                 self.user_items.retain(|entry| entry.id != id);
                 if self.selected_item_id.as_deref() == Some(id.as_str()) {
                     self.selected_item_id = None;
                 }
-                self.persist_user_items();
+
+                if let Err(error) = self.persist_user_items() {
+                    self.user_items = previous_items;
+                    self.selected_item_id = previous_selection;
+                    self.add_item_error = Some(error);
+                } else {
+                    self.add_item_error = None;
+                }
             }
         }
     }
 
-    fn persist_user_items(&mut self) {
-        if let Err(error) = self.database.set_preference("library_user_entries", &self.user_items) {
-            self.add_item_error = Some(format!("Could not save your collection: {error}"));
-        }
+    fn persist_user_items(&self) -> Result<(), String> {
+        self.database
+            .set_preference("library_user_entries", &self.user_items)
+            .map_err(|error| format!("Could not save your collection: {error}"))
     }
 
     fn commit_new_item(&mut self) {
@@ -923,11 +933,14 @@ impl SakuteiApp {
                     );
                     ui.add_space(10.0);
                     ui.vertical(|ui| {
-                        ui.label(
-                            egui::RichText::new(&entry.name)
-                                .size(13.0)
-                                .strong()
-                                .color(colors.text_primary.to_color32()),
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(&entry.name)
+                                    .size(13.0)
+                                    .strong()
+                                    .color(colors.text_primary.to_color32()),
+                            )
+                            .truncate(),
                         );
                         ui.add(
                             egui::Label::new(
