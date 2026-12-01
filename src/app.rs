@@ -347,84 +347,89 @@ impl SakuteiApp {
                         egui::ScrollArea::vertical()
                             .auto_shrink([false, false])
                             .show(ui, |ui| {
-                        eyebrow(ui, "YOUR SPACE", colors.text_muted);
-                        ui.add_space(8.0);
-                        if quick_access_item(
-                            ui,
-                            "All tools",
-                            self.selected_item_id.is_none(),
-                            colors,
-                        )
-                        .clicked()
-                        {
-                            self.selected_item_id = None;
-                        }
-
-                        ui.add_space(16.0);
-                        eyebrow(ui, "SUGGESTED", colors.text_muted);
-                        ui.add_space(7.0);
-                        for entry in &self.default_items {
-                            if quick_access_item(
-                                ui,
-                                &entry.name,
-                                self.selected_item_id.as_deref() == Some(entry.id.as_str()),
-                                colors,
-                            )
-                            .clicked()
-                            {
-                                self.selected_item_id = Some(entry.id.clone());
-                            }
-                        }
-
-                        ui.add_space(13.0);
-                        ui.separator();
-                        ui.add_space(10.0);
-                        ui.horizontal(|ui| {
-                            eyebrow(ui, "YOUR ITEMS", colors.text_muted);
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui
-                                    .small_button("+")
-                                    .on_hover_text("Add an app or tool")
-                                    .clicked()
-                                {
-                                    self.add_item_dialog_open = true;
-                                    self.add_item_error = None;
-                                }
-                            });
-                        });
-                        ui.add_space(6.0);
-
-                        if self.user_items.is_empty() {
-                            muted_text(
-                                ui,
-                                "Your own additions will appear here.",
-                                colors.text_muted,
-                            );
-                        } else {
-                            for entry in &self.user_items {
+                                eyebrow(ui, "YOUR SPACE", colors.text_muted);
+                                ui.add_space(8.0);
                                 if quick_access_item(
                                     ui,
-                                    &entry.name,
-                                    self.selected_item_id.as_deref() == Some(entry.id.as_str()),
+                                    "All tools",
+                                    self.selected_item_id.is_none(),
                                     colors,
                                 )
                                 .clicked()
                                 {
-                                    self.selected_item_id = Some(entry.id.clone());
+                                    self.selected_item_id = None;
                                 }
-                            }
-                        }
 
-                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                            ui.separator();
-                            muted_text(
-                                ui,
-                                "Curated starting points and your own tools.",
-                                colors.text_muted,
-                            );
-                            ui.add_space(5.0);
-                            eyebrow(ui, "SAKUTEI / COLLECTION", colors.accent);
-                        });
+                                ui.add_space(16.0);
+                                eyebrow(ui, "SUGGESTED", colors.text_muted);
+                                ui.add_space(7.0);
+                                for entry in &self.default_items {
+                                    if quick_access_item(
+                                        ui,
+                                        &entry.name,
+                                        self.selected_item_id.as_deref()
+                                            == Some(entry.id.as_str()),
+                                        colors,
+                                    )
+                                    .clicked()
+                                    {
+                                        self.selected_item_id = Some(entry.id.clone());
+                                    }
+                                }
+
+                                ui.add_space(13.0);
+                                ui.separator();
+                                ui.add_space(10.0);
+                                ui.horizontal(|ui| {
+                                    eyebrow(ui, "YOUR ITEMS", colors.text_muted);
+                                    ui.with_layout(
+                                        Layout::right_to_left(Align::Center),
+                                        |ui| {
+                                            if ui
+                                                .small_button("+")
+                                                .on_hover_text("Add an app or tool")
+                                                .clicked()
+                                            {
+                                                self.add_item_dialog_open = true;
+                                                self.add_item_error = None;
+                                            }
+                                        },
+                                    );
+                                });
+                                ui.add_space(6.0);
+
+                                if self.user_items.is_empty() {
+                                    muted_text(
+                                        ui,
+                                        "Your own additions will appear here.",
+                                        colors.text_muted,
+                                    );
+                                } else {
+                                    for entry in &self.user_items {
+                                        if quick_access_item(
+                                            ui,
+                                            &entry.name,
+                                            self.selected_item_id.as_deref()
+                                                == Some(entry.id.as_str()),
+                                            colors,
+                                        )
+                                        .clicked()
+                                        {
+                                            self.selected_item_id = Some(entry.id.clone());
+                                        }
+                                    }
+                                }
+
+                                ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                                    ui.separator();
+                                    muted_text(
+                                        ui,
+                                        "Curated starting points and your own tools.",
+                                        colors.text_muted,
+                                    );
+                                    ui.add_space(5.0);
+                                    eyebrow(ui, "SAKUTEI / COLLECTION", colors.accent);
+                                });
                             });
                     },
                 );
