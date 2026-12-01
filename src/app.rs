@@ -477,7 +477,7 @@ impl SakuteiApp {
                             ui.add_space(15.0);
                             status_pill(
                                 ui,
-                                if is_user_entry { "ADDED BY YOU" } else { "RESEARCH TARGET" },
+                                if is_user_entry { "ADDED BY YOU" } else { "SUGGESTED" },
                                 if is_user_entry { StatusTone::Information } else { StatusTone::Neutral },
                                 colors,
                             );
@@ -513,7 +513,7 @@ impl SakuteiApp {
                             inspector_meta_row(
                                 ui,
                                 "Compatibility",
-                                if is_user_entry { "Not assessed" } else { "Research pending" },
+                                "Not assessed",
                                 colors,
                             );
                             if is_user_entry {
@@ -1030,7 +1030,7 @@ impl SakuteiApp {
                             if is_user_entry {
                                 "YOUR ITEM"
                             } else {
-                                "RESEARCH TARGET"
+                                "SUGGESTED"
                             },
                             if is_user_entry {
                                 StatusTone::Information
