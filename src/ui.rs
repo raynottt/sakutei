@@ -139,7 +139,7 @@ impl CardFrame {
             GlassCard::new()
                 .tokens(surface)
                 .padding(egui::Margin::same(self.padding))
-                .corner_radius(16.0)
+                .corner_radius(if self.tokens.is_dark { 19.0 } else { 16.0 })
                 .fill_width(true)
                 .show(ui, add_contents)
         } else {
@@ -224,25 +224,25 @@ fn dark_card_surface(
         surface.border = tokens.accent_hover.to_rgba(64);
     }
 
-    surface.specular_top = egui::Color32::from_rgba_unmultiplied(250, 252, 255, 194);
-    surface.specular_accent = tokens.accent_hover.to_rgba(92);
-    surface.inner_glow = tokens.accent_hover.to_rgba(70);
+    surface.specular_top = egui::Color32::from_rgba_unmultiplied(250, 252, 255, 118);
+    surface.specular_accent = tokens.accent_hover.to_rgba(58);
+    surface.inner_glow = tokens.accent_hover.to_rgba(44);
     surface.shadow = egui::Shadow {
         offset: [0, 11],
         blur: 30,
         spread: 0,
-        color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 78),
+        color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 66),
     };
     surface.contact_shadow = egui::Shadow {
         offset: [0, 2],
         blur: 8,
         spread: 0,
-        color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 116),
+        color: egui::Color32::from_rgba_unmultiplied(0, 0, 0, 88),
     };
-    surface.corner_radius = 16.0;
+    surface.corner_radius = 19.0;
     // Content cards use the directional CPU bevel path, not a per-card GPU blur callback.
     surface.blur_radius = 0.0;
-    surface.border_width = 1.15;
+    surface.border_width = 0.82;
     surface.prism_intensity = 0.14;
     surface.vibrancy = 1.0;
     surface.refraction_strength = 0.0;
@@ -473,7 +473,7 @@ pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, tint: Rgb) 
     let panel = GlassPanel::new()
         .padding(padding)
         .fill_width(true)
-        .corner_radius(22.0);
+        .corner_radius(if tokens.is_dark { 18.0 } else { 22.0 });
 
     if tokens.is_dark {
         panel.tint(tint.to_rgba(42))
@@ -510,7 +510,9 @@ mod card_material_tests {
             assert_eq!(surface.refraction_strength, 0.0);
             assert_eq!(surface.chromatic_dispersion, 0.0);
             assert_eq!(surface.grain_intensity, 0.0);
-            assert!(surface.specular_top.a() >= 180);
+            assert!(surface.specular_top.a() <= 128);
+            assert!(surface.border_width < 1.0);
+            assert!(surface.corner_radius >= 18.0);
             assert!(surface.inner_glow.a() > 0);
             assert!(surface.shadow.blur > 0);
             assert!(surface.contact_shadow.blur > 0);

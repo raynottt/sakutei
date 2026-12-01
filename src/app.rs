@@ -27,6 +27,14 @@ const NAVIGATION_ITEMS: [&str; 8] = [
 
 const TYPEFACE_NOTE: &str = "System interface fonts with Windows Japanese fallback.";
 
+fn edge_safe_panel_frame(tokens: ThemeTokens) -> egui::Frame {
+    if tokens.is_dark {
+        egui::Frame::NONE.inner_margin(egui::Margin::same(7))
+    } else {
+        egui::Frame::NONE
+    }
+}
+
 pub struct SakuteiApp {
     database: Database,
     blur_provider: Arc<egui_prismglass::blur_wgpu::WgpuBlurProvider>,
@@ -104,7 +112,7 @@ impl SakuteiApp {
 
         egui::Panel::top("sakutei_header")
             .resizable(false)
-            .frame(egui::Frame::NONE)
+            .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
                 glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.accent).show(
                     ui,
@@ -320,7 +328,7 @@ impl SakuteiApp {
         egui::Panel::left("sakutei_navigation")
             .resizable(false)
             .exact_size(width)
-            .frame(egui::Frame::NONE)
+            .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
                 glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.accent).show(
                     ui,
@@ -373,7 +381,7 @@ impl SakuteiApp {
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
             .exact_size(width)
-            .frame(egui::Frame::NONE)
+            .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
                 glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.accent).show(ui, |ui| {
                 eyebrow(ui, "INSPECTOR", colors.text_muted);
@@ -414,7 +422,7 @@ impl SakuteiApp {
 
         egui::Panel::bottom("sakutei_operation_bar")
             .resizable(false)
-            .frame(egui::Frame::NONE)
+            .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
                 glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.accent).show(
                     ui,
@@ -1319,12 +1327,14 @@ impl eframe::App for SakuteiApp {
 
         self.draw_workspace(ui);
 
-        ui.painter().rect_stroke(
-            ui.max_rect().shrink(0.5),
-            egui::CornerRadius::same(4),
-            Stroke::new(0.8, glass_color(self.tokens().border_subtle, 82)),
-            egui::StrokeKind::Inside,
-        );
+        if !self.tokens().is_dark {
+            ui.painter().rect_stroke(
+                ui.max_rect().shrink(0.5),
+                egui::CornerRadius::same(4),
+                Stroke::new(0.8, glass_color(self.tokens().border_subtle, 82)),
+                egui::StrokeKind::Inside,
+            );
+        }
     }
 }
 
