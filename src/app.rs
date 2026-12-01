@@ -6,24 +6,14 @@ use std::sync::Arc;
 
 use crate::{
     db::Database,
+    library::{LibraryEntry, bundled_entries},
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
-        glass_color, glass_panel_frame, information_row, muted_text, navigation_item,
+        glass_color, glass_panel_frame, information_row, muted_text,
         paint_inset_control, search_field, section_title, status_pill, styled_button,
     },
 };
-
-const NAVIGATION_ITEMS: [&str; 8] = [
-    "Desktop Environment",
-    "Dynamic Island",
-    "Taskbar & Windows Tweaks",
-    "Widgets",
-    "Explorer & Context Menu",
-    "Appearance",
-    "Ambient Lighting",
-    "Visual Resources",
-];
 
 const TYPEFACE_NOTE: &str = "System interface fonts with Windows Japanese fallback.";
 
@@ -45,8 +35,15 @@ pub struct SakuteiApp {
     preview_feedback: &'static str,
     preview_search: String,
     navigation_expanded: bool,
-    selected_category: Option<usize>,
     inspector_expanded: bool,
+    default_items: Vec<LibraryEntry>,
+    user_items: Vec<LibraryEntry>,
+    selected_item_id: Option<String>,
+    add_item_dialog_open: bool,
+    new_item_name: String,
+    new_item_description: String,
+    new_item_website: String,
+    add_item_error: Option<String>,
     theme_save_failed: bool,
 }
 
@@ -66,6 +63,13 @@ impl SakuteiApp {
         set_theme_backdrop(&blur_provider, active_theme);
         apply_prism_theme(&creation_context.egui_ctx, active_theme);
 
+        let default_items =
+            bundled_entries().map_err(|error| format!("invalid default tools config: {error}"))?;
+        let user_items = database
+            .get_preference::<Vec<LibraryEntry>>("library_user_entries")
+            .map_err(|error| format!("could not load your collection: {error}"))?
+            .unwrap_or_default();
+
         Ok(Self {
             database,
             blur_provider,
@@ -76,8 +80,15 @@ impl SakuteiApp {
             preview_feedback: "No preview interaction yet.",
             preview_search: String::new(),
             navigation_expanded: false,
-            selected_category: None,
             inspector_expanded: false,
+            default_items,
+            user_items,
+            selected_item_id: None,
+            add_item_dialog_open: false,
+            new_item_name: String::new(),
+            new_item_description: String::new(),
+            new_item_website: String::new(),
+            add_item_error: None,
             theme_save_failed: false,
         })
     }
@@ -161,8 +172,8 @@ impl SakuteiApp {
                             if screen_width < 1024.0
                                 && ui
                                     .add_sized(
-                                        [88.0, 34.0],
-                                        egui::Button::new("CATEGORIES")
+                                        [112.0, 34.0],
+                                        egui::Button::new("QUICK ACCESS")
                                             .corner_radius(egui::CornerRadius::same(8)),
                                     )
                                     .clicked()
@@ -323,98 +334,296 @@ impl SakuteiApp {
 
     fn draw_navigation(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
-        let width = if screen_width >= 1280.0 { 194.0 } else { 172.0 };
+        let width = if screen_width >= 1280.0 { 202.0 } else { 176.0 };
 
-        egui::Panel::left("sakutei_navigation")
+        egui::Panel::left("sakutei_quick_access")
             .resizable(false)
             .exact_size(width)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(12, 16), colors.accent).show(
+                glass_panel_frame(colors, egui::Margin::symmetric(12, 14), colors.accent).show(
                     ui,
                     |ui| {
-                        eyebrow(ui, "WORKSPACE", colors.text_muted);
-                        ui.add_space(9.0);
-                        if navigation_item(ui, "All", self.selected_category.is_none(), colors)
+                        eyebrow(ui, "YOUR SPACE", colors.text_muted);
+                        ui.add_space(8.0);
+                        if quick_access_item(ui, "All tools", self.selected_item_id.is_none(), colors)
                             .clicked()
                         {
-                            self.selected_category = None;
+                            self.selected_item_id = None;
                         }
 
-                        ui.add_space(22.0);
-                        eyebrow(ui, "CATEGORIES", colors.text_muted);
-                        ui.add_space(8.0);
-
-                        for (index, label) in NAVIGATION_ITEMS.iter().enumerate() {
-                            if navigation_item(
+                        ui.add_space(16.0);
+                        eyebrow(ui, "SUGGESTED", colors.text_muted);
+                        ui.add_space(7.0);
+                        for entry in &self.default_items {
+                            if quick_access_item(
                                 ui,
-                                label,
-                                self.selected_category == Some(index),
+                                &entry.name,
+                                self.selected_item_id.as_deref() == Some(entry.id.as_str()),
                                 colors,
                             )
                             .clicked()
                             {
-                                self.selected_category = Some(index);
+                                self.selected_item_id = Some(entry.id.clone());
                             }
-                            ui.add_space(5.0);
+                        }
+
+                        ui.add_space(13.0);
+                        ui.separator();
+                        ui.add_space(10.0);
+                        ui.horizontal(|ui| {
+                            eyebrow(ui, "YOUR ITEMS", colors.text_muted);
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui.small_button("+").on_hover_text("Add an app or tool").clicked() {
+                                    self.add_item_dialog_open = true;
+                                    self.add_item_error = None;
+                                }
+                            });
+                        });
+                        ui.add_space(6.0);
+
+                        if self.user_items.is_empty() {
+                            muted_text(ui, "Your own additions will appear here.", colors.text_muted);
+                        } else {
+                            for entry in &self.user_items {
+                                if quick_access_item(
+                                    ui,
+                                    &entry.name,
+                                    self.selected_item_id.as_deref() == Some(entry.id.as_str()),
+                                    colors,
+                                )
+                                .clicked()
+                                {
+                                    self.selected_item_id = Some(entry.id.clone());
+                                }
+                            }
                         }
 
                         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                             ui.separator();
                             muted_text(
                                 ui,
-                                "A considered space for your desktop.",
+                                "Curated starting points and your own tools.",
                                 colors.text_muted,
                             );
                             ui.add_space(5.0);
-                            eyebrow(ui, "SAKUTEI / 03", colors.accent);
+                            eyebrow(ui, "SAKUTEI / COLLECTION", colors.accent);
                         });
                     },
                 );
             });
     }
 
-    fn draw_inspector(&self, ui: &mut egui::Ui, screen_width: f32) {
+    fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
         let width = if screen_width >= 1280.0 { 286.0 } else { 218.0 };
+        let selected_id = self.selected_item_id.clone();
+        let selected_default = selected_id.as_deref().and_then(|id| {
+            self.default_items.iter().find(|entry| entry.id == id).cloned()
+        });
+        let selected_user = selected_id.as_deref().and_then(|id| {
+            self.user_items.iter().find(|entry| entry.id == id).cloned()
+        });
+        let selected = selected_default.or_else(|| selected_user.clone());
+        let is_user_entry = selected_user.is_some();
+        let mut open_website: Option<String> = None;
+        let mut remove_entry = false;
 
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
             .exact_size(width)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.accent).show(ui, |ui| {
-                eyebrow(ui, "INSPECTOR", colors.text_muted);
-                ui.add_space(17.0);
-                section_title(ui, "Nothing selected", colors.text_primary);
-                ui.add_space(6.0);
-                body_text(
+                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.accent).show(
                     ui,
-                    "Choose a catalog item to inspect its details, source and compatibility.",
-                    colors.text_secondary,
+                    |ui| {
+                        eyebrow(ui, "INSPECTOR", colors.text_muted);
+                        ui.add_space(15.0);
+
+                        if let Some(entry) = selected.as_ref() {
+                            ui.label(
+                                egui::RichText::new(&entry.name)
+                                    .size(17.0)
+                                    .strong()
+                                    .color(colors.text_primary.to_color32()),
+                            );
+                            ui.add_space(7.0);
+                            ui.label(
+                                egui::RichText::new(&entry.description)
+                                    .size(12.5)
+                                    .color(colors.text_secondary.to_color32()),
+                            );
+                            ui.add_space(15.0);
+                            status_pill(
+                                ui,
+                                if is_user_entry { "ADDED BY YOU" } else { "RESEARCH TARGET" },
+                                if is_user_entry { StatusTone::Information } else { StatusTone::Neutral },
+                                colors,
+                            );
+                            ui.add_space(17.0);
+                            ui.separator();
+                            ui.add_space(12.0);
+                            eyebrow(ui, "SOURCE", colors.text_muted);
+                            ui.add_space(6.0);
+                            if let Some(website) = entry.website.as_ref() {
+                                ui.label(
+                                    egui::RichText::new(website)
+                                        .size(10.0)
+                                        .color(colors.text_secondary.to_color32()),
+                                );
+                                if ui.button("Open website").clicked() {
+                                    open_website = Some(website.clone());
+                                }
+                            } else {
+                                muted_text(
+                                    ui,
+                                    if is_user_entry {
+                                        "No website added."
+                                    } else {
+                                        "Official source has not yet been verified."
+                                    },
+                                    colors.text_muted,
+                                );
+                            }
+                            ui.add_space(12.0);
+                            ui.separator();
+                            ui.add_space(10.0);
+                            inspector_meta_row(ui, "Version", "Not tracked", colors);
+                            inspector_meta_row(
+                                ui,
+                                "Compatibility",
+                                if is_user_entry { "Not assessed" } else { "Research pending" },
+                                colors,
+                            );
+                            if is_user_entry {
+                                ui.add_space(13.0);
+                                if ui.button("Remove from your items").clicked() {
+                                    remove_entry = true;
+                                }
+                            }
+                        } else {
+                            section_title(ui, "Your workspace", colors.text_primary);
+                            ui.add_space(6.0);
+                            body_text(
+                                ui,
+                                "One collection for the tools that shape your Windows setup.",
+                                colors.text_secondary,
+                            );
+                            ui.add_space(17.0);
+                            status_pill(ui, "LOCAL COLLECTION", StatusTone::Information, colors);
+                            ui.add_space(18.0);
+                            ui.separator();
+                            ui.add_space(12.0);
+                            inspector_meta_row(
+                                ui,
+                                "Curated starting points",
+                                &self.default_items.len().to_string(),
+                                colors,
+                            );
+                            inspector_meta_row(
+                                ui,
+                                "Your additions",
+                                &self.user_items.len().to_string(),
+                                colors,
+                            );
+                            inspector_meta_row(ui, "Active theme", self.theme().name, colors);
+                            ui.add_space(12.0);
+                            muted_text(
+                                ui,
+                                "Select any item to inspect its source and current research status.",
+                                colors.text_muted,
+                            );
+                        }
+                    },
                 );
-
-                ui.add_space(18.0);
-                status_pill(ui, "EMPTY SELECTION", StatusTone::Neutral, colors);
-                ui.add_space(19.0);
-                ui.separator();
-                ui.add_space(12.0);
-                eyebrow(ui, "ITEM DETAILS", colors.text_muted);
-                ui.add_space(11.0);
-                information_row(ui, "Category", "—", colors);
-                information_row(ui, "Source", "—", colors);
-                information_row(ui, "Version", "—", colors);
-                information_row(ui, "Compatibility", "Unverified", colors);
-
-                ui.add_space(10.0);
-                muted_text(
-                    ui,
-                    "No catalog entries are loaded in this milestone.",
-                    colors.text_muted,
-                );
-
-                });
             });
+
+        if let Some(url) = open_website {
+            if url.starts_with("https://") {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
+        }
+        if remove_entry {
+            if let Some(id) = selected_id {
+                self.user_items.retain(|entry| entry.id != id);
+                if self.selected_item_id.as_deref() == Some(id.as_str()) {
+                    self.selected_item_id = None;
+                }
+                self.persist_user_items();
+            }
+        }
+    }
+
+    fn persist_user_items(&mut self) {
+        if let Err(error) = self.database.set_preference("library_user_entries", &self.user_items) {
+            self.add_item_error = Some(format!("Could not save your collection: {error}"));
+        }
+    }
+
+    fn commit_new_item(&mut self) {
+        let name = self.new_item_name.trim();
+        if name.is_empty() {
+            self.add_item_error = Some("Enter a name for this app or tool.".to_owned());
+            return;
+        }
+        if name.chars().count() > 64 {
+            self.add_item_error = Some("Keep the name under 64 characters.".to_owned());
+            return;
+        }
+
+        let description = self.new_item_description.trim();
+        let website = self.new_item_website.trim();
+        let website = if website.is_empty() {
+            None
+        } else if website.starts_with("https://") && website.len() <= 512 {
+            Some(website.to_owned())
+        } else {
+            self.add_item_error = Some("Website must be a valid HTTPS address, or left empty.".to_owned());
+            return;
+        };
+
+        let slug = name
+            .chars()
+            .filter(|character| character.is_ascii_alphanumeric())
+            .collect::<String>()
+            .to_ascii_lowercase();
+        let base_id = if slug.is_empty() {
+            "user-item".to_owned()
+        } else {
+            format!("user-{slug}")
+        };
+        let mut id = base_id.clone();
+        let mut suffix = 2;
+        while self.default_items.iter().chain(self.user_items.iter()).any(|entry| entry.id == id) {
+            id = format!("{base_id}-{suffix}");
+            suffix += 1;
+        }
+
+        let entry = LibraryEntry {
+            id: id.clone(),
+            name: name.to_owned(),
+            description: if description.is_empty() {
+                "Added to your personal collection.".to_owned()
+            } else {
+                description.chars().take(180).collect()
+            },
+            website,
+        };
+        self.user_items.push(entry);
+        match self.database.set_preference("library_user_entries", &self.user_items) {
+            Ok(()) => {
+                self.selected_item_id = Some(id);
+                self.new_item_name.clear();
+                self.new_item_description.clear();
+                self.new_item_website.clear();
+                self.add_item_error = None;
+                self.add_item_dialog_open = false;
+            }
+            Err(error) => {
+                self.user_items.pop();
+                self.add_item_error = Some(format!("Could not save this item: {error}"));
+            }
+        }
     }
 
     fn draw_status_bar(&self, ui: &mut egui::Ui) {
@@ -428,22 +637,16 @@ impl SakuteiApp {
                     ui,
                     |ui| {
                         ui.horizontal(|ui| {
-                            status_pill(ui, "0 SELECTED", StatusTone::Neutral, colors);
-                            ui.add_space(7.0);
+                            status_pill(ui, "LOCAL COLLECTION", StatusTone::Neutral, colors);
+                            ui.add_space(8.0);
                             ui.label(cached_text(
-                                "No operations queued",
+                                "No installation operations are running.",
                                 10.5,
                                 colors.text_secondary,
                                 false,
                             ));
 
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                let _ = styled_button(
-                                    ui,
-                                    "Review selection",
-                                    ButtonKind::Disabled,
-                                    colors,
-                                );
                                 if self.theme_save_failed {
                                     status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
                                 } else {
@@ -454,6 +657,70 @@ impl SakuteiApp {
                     },
                 );
             });
+    }
+
+    fn draw_add_item_dialog(&mut self, context: &egui::Context) {
+        if !self.add_item_dialog_open {
+            return;
+        }
+
+        let colors = self.tokens();
+        let mut is_open = self.add_item_dialog_open;
+        let mut save_requested = false;
+        let mut cancel_requested = false;
+
+        egui::Window::new("Add to your collection")
+            .id(egui::Id::new("sakutei_add_library_item"))
+            .collapsible(false)
+            .resizable(false)
+            .open(&mut is_open)
+            .show(context, |ui| {
+                ui.set_min_width(350.0);
+                ui.label("Keep a useful app or tool close at hand.");
+                ui.add_space(10.0);
+                ui.label(egui::RichText::new("NAME").size(9.5).strong());
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_item_name)
+                        .hint_text("App or tool name")
+                        .desired_width(f32::INFINITY),
+                );
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new("DESCRIPTION").size(9.5).strong());
+                ui.add(
+                    egui::TextEdit::multiline(&mut self.new_item_description)
+                        .hint_text("What do you use it for? (optional)")
+                        .desired_rows(2)
+                        .desired_width(f32::INFINITY),
+                );
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new("WEBSITE").size(9.5).strong());
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_item_website)
+                        .hint_text("https://… (optional)")
+                        .desired_width(f32::INFINITY),
+                );
+                if let Some(error) = self.add_item_error.as_ref() {
+                    ui.add_space(6.0);
+                    ui.colored_label(colors.error.to_color32(), error);
+                }
+                ui.add_space(11.0);
+                ui.horizontal(|ui| {
+                    if ui.button("Add item").clicked() {
+                        save_requested = true;
+                    }
+                    if ui.button("Cancel").clicked() {
+                        cancel_requested = true;
+                    }
+                });
+            });
+
+        if cancel_requested {
+            is_open = false;
+        }
+        self.add_item_dialog_open = is_open;
+        if save_requested {
+            self.commit_new_item();
+        }
     }
 
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
@@ -472,189 +739,221 @@ impl SakuteiApp {
             });
     }
 
-    fn draw_home(&self, ui: &mut egui::Ui) {
+    fn draw_home(&mut self, ui: &mut egui::Ui) {
         let colors = self.tokens();
 
         ui.horizontal(|ui| {
-            eyebrow(ui, "STAGE 03  /  VISUAL SYSTEM", colors.accent);
+            eyebrow(ui, "YOUR WINDOWS SETUP  /  COLLECTION", colors.accent);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 muted_text(ui, self.theme().name, colors.text_muted);
             });
         });
 
-        ui.add_space(16.0);
-        ui.label(cached_text(
-            "Your desktop, composed with intention.",
-            28.0,
-            colors.text_primary,
-            true,
-        ));
-        ui.add_space(6.0);
+        ui.add_space(12.0);
+        ui.label(
+            egui::RichText::new("Your tools, in one place.")
+                .size(27.0)
+                .strong()
+                .color(colors.text_primary.to_color32()),
+        );
+        ui.add_space(5.0);
         body_text(
             ui,
-            "A native workspace for shaping a personal Windows environment.",
+            "A considered collection of apps and resources for shaping your Windows environment.",
             colors.text_secondary,
         );
 
-        ui.add_space(26.0);
-        self.draw_landscape_surface(ui);
+        ui.add_space(17.0);
+        egui::Frame::new()
+            .fill(if colors.is_dark {
+                glass_color(colors.surface_elevated, 174)
+            } else {
+                glass_color(colors.surface_elevated, 220)
+            })
+            .stroke(Stroke::new(0.8, glass_color(colors.border_subtle, 100)))
+            .corner_radius(egui::CornerRadius::same(18))
+            .inner_margin(egui::Margin::symmetric(17, 12))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        eyebrow(ui, "CURATED STARTING POINTS", colors.accent);
+                        ui.label(
+                            egui::RichText::new(self.default_items.len().to_string())
+                                .size(22.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        );
+                    });
+                    ui.add_space(28.0);
+                    ui.vertical(|ui| {
+                        eyebrow(ui, "YOUR OWN ITEMS", colors.text_muted);
+                        ui.label(
+                            egui::RichText::new(self.user_items.len().to_string())
+                                .size(22.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        );
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if styled_button(ui, "Add an app", ButtonKind::Primary, colors).clicked() {
+                            self.add_item_dialog_open = true;
+                            self.add_item_error = None;
+                        }
+                    });
+                });
+            });
 
-        ui.add_space(20.0);
-        ui.columns(3, |columns| {
-            self.draw_principle_card(
-                &mut columns[0],
-                "01",
-                "Discover",
-                "Explore a considered set of desktop tools and visual resources.",
-            );
-            self.draw_principle_card(
-                &mut columns[1],
-                "02",
-                "Choose",
-                "Keep every selection explicit and under your control.",
-            );
-            self.draw_principle_card(
-                &mut columns[2],
-                "03",
-                "Compose",
-                "Build a desktop that feels coherent, useful and personal.",
-            );
+        ui.add_space(19.0);
+        ui.horizontal(|ui| {
+            section_title(ui, "All tools", colors.text_primary);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                muted_text(ui, "ONE CONTINUOUS LIST", colors.text_muted);
+            });
         });
+        ui.add_space(9.0);
 
-        ui.add_space(14.0);
+        let query = self.search_query.trim().to_lowercase();
+        let mut visible_count = 0usize;
+        let mut selected_after_render: Option<String> = None;
+
+        for entry in &self.default_items {
+            let matches = query.is_empty()
+                || entry.name.to_lowercase().contains(&query)
+                || entry.description.to_lowercase().contains(&query);
+            if !matches {
+                continue;
+            }
+            visible_count += 1;
+            if self.draw_library_row(ui, entry, false) {
+                selected_after_render = Some(entry.id.clone());
+            }
+            ui.add_space(7.0);
+        }
+
+        for entry in &self.user_items {
+            let matches = query.is_empty()
+                || entry.name.to_lowercase().contains(&query)
+                || entry.description.to_lowercase().contains(&query);
+            if !matches {
+                continue;
+            }
+            visible_count += 1;
+            if self.draw_library_row(ui, entry, true) {
+                selected_after_render = Some(entry.id.clone());
+            }
+            ui.add_space(7.0);
+        }
+
+        if let Some(selected_id) = selected_after_render {
+            self.selected_item_id = Some(selected_id);
+        }
+
+        if visible_count == 0 {
+            egui::Frame::new()
+                .fill(glass_color(colors.surface, 150))
+                .stroke(Stroke::new(0.8, glass_color(colors.border_subtle, 90)))
+                .corner_radius(egui::CornerRadius::same(16))
+                .inner_margin(egui::Margin::same(18))
+                .show(ui, |ui| {
+                    section_title(
+                        ui,
+                        if query.is_empty() { "Your collection is empty" } else { "No matching tools" },
+                        colors.text_primary,
+                    );
+                    ui.add_space(5.0);
+                    body_text(
+                        ui,
+                        if query.is_empty() {
+                            "Add an app or tool to start building your personal collection."
+                        } else {
+                            "Try another search term, or add this app to your collection."
+                        },
+                        colors.text_secondary,
+                    );
+                    ui.add_space(8.0);
+                    if styled_button(ui, "Add an app", ButtonKind::Secondary, colors).clicked() {
+                        self.add_item_dialog_open = true;
+                        self.add_item_error = None;
+                    }
+                });
+        }
+
+        ui.add_space(10.0);
         muted_text(
             ui,
-            "Catalog content and installation operations are intentionally not part of this stage.",
+            "Curated entries are research starting points, not verified integrations or installation support.",
             colors.text_muted,
         );
     }
 
-    fn draw_landscape_surface(&self, ui: &mut egui::Ui) {
-        let colors = self.tokens();
-        let width = ui.available_width().max(260.0);
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 238.0), egui::Sense::hover());
-        let painter = ui.painter_at(rect);
-        let radius = egui::CornerRadius::same(24);
-
-        // The hero is a standard content surface. Liquid Glass is reserved for floating
-        // navigation and controls above the content layer.
-        painter.rect_filled(
-            rect.translate(egui::vec2(0.0, 7.0)),
-            radius,
-            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 30),
-        );
-        painter.rect_filled(rect, radius, colors.background_secondary.to_rgba(238));
-        painter.rect_stroke(
-            rect,
-            radius,
-            Stroke::new(1.0, glass_color(colors.border_subtle, 92)),
-            egui::StrokeKind::Inside,
-        );
-
-        let left = rect.left() + 32.0;
-        let top = rect.top() + 34.0;
-        painter.text(
-            egui::pos2(left, top),
-            egui::Align2::LEFT_TOP,
-            "SAKUTEI  /  THE DESKTOP ATELIER",
-            egui::FontId::proportional(10.0),
-            colors.accent_hover.to_color32(),
-        );
-        painter.text(
-            egui::pos2(left, top + 39.0),
-            egui::Align2::LEFT_TOP,
-            "Make room for what matters.",
-            egui::FontId::proportional(25.0),
-            colors.text_primary.to_color32(),
-        );
-        painter.text(
-            egui::pos2(left, top + 78.0),
-            egui::Align2::LEFT_TOP,
-            "A quieter canvas. A more personal Windows.",
-            egui::FontId::proportional(13.0),
-            colors.text_secondary.to_color32(),
-        );
-        painter.text(
-            egui::pos2(left, rect.bottom() - 30.0),
-            egui::Align2::LEFT_BOTTOM,
-            "DISCOVER     /     COMPOSE     /     REFINE",
-            egui::FontId::proportional(9.5),
-            colors.text_muted.to_color32(),
-        );
-
-        // Soft, layered light without the old stack of bevel boxes and borders.
-        let origin = egui::pos2(rect.right() - 170.0, rect.center().y + 3.0);
-        for (glow_radius, alpha) in [(112.0, 3), (88.0, 5), (66.0, 8), (48.0, 12), (32.0, 17)] {
-            painter.circle_filled(origin, glow_radius, glass_color(colors.accent, alpha));
-        }
-        for (ring, alpha) in [(82.0, 22), (67.0, 28), (48.0, 42)] {
-            painter.circle_stroke(
-                origin,
-                ring,
-                Stroke::new(1.0, glass_color(colors.accent_hover, alpha)),
-            );
-        }
-        painter.circle_filled(origin, 31.0, glass_color(colors.surface_elevated, 176));
-        painter.circle_stroke(
-            origin,
-            31.0,
-            Stroke::new(1.0, glass_color(colors.text_primary, 96)),
-        );
-        painter.circle_stroke(
-            origin,
-            25.0,
-            Stroke::new(1.0, glass_color(colors.accent_hover, 118)),
-        );
-        painter.circle_filled(
-            origin + egui::vec2(-10.0, -11.0),
-            6.0,
-            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 148),
-        );
-        painter.circle_filled(
-            origin + egui::vec2(12.0, 10.0),
-            3.0,
-            glass_color(colors.accent_hover, 190),
-        );
-
-        // Separate points of light keep the hero calm; no diagonal orbital wire or crease.
-        painter.circle_filled(
-            origin + egui::vec2(-72.0, -24.0),
-            3.5,
-            glass_color(colors.accent_hover, 172),
-        );
-        painter.circle_filled(
-            origin + egui::vec2(74.0, 28.0),
-            3.0,
-            glass_color(colors.text_primary, 138),
-        );
-
-        painter.text(
-            egui::pos2(rect.right() - 30.0, rect.top() + 28.0),
-            egui::Align2::RIGHT_TOP,
-            format!("{}  /  ACTIVE THEME", self.theme().name),
-            egui::FontId::proportional(9.0),
-            colors.text_muted.to_color32(),
-        );
-    }
-
-    fn draw_principle_card(
+    fn draw_library_row(
         &self,
         ui: &mut egui::Ui,
-        number: &'static str,
-        title: &'static str,
-        description: &'static str,
-    ) {
+        entry: &LibraryEntry,
+        is_user_entry: bool,
+    ) -> bool {
         let colors = self.tokens();
-        ui.set_min_width(ui.available_width());
-        ui.set_min_height(110.0);
-
-        card_frame(colors, 11, colors.surface).show(ui, |ui| {
-            eyebrow(ui, number, colors.accent);
-            ui.add_space(5.0);
-            section_title(ui, title, colors.text_primary);
-            ui.add_space(3.0);
-            muted_text(ui, description, colors.text_secondary);
-        });
+        let selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
+        let fill = if selected {
+            colors.selection.to_color32()
+        } else if colors.is_dark {
+            glass_color(colors.surface_elevated, 176)
+        } else {
+            glass_color(colors.card_background, 238)
+        };
+        let stroke = if selected {
+            Stroke::new(1.0, glass_color(colors.focus_ring, 150))
+        } else {
+            Stroke::new(0.75, glass_color(colors.border_subtle, if colors.is_dark { 80 } else { 145 }))
+        };
+        let row = egui::Frame::new()
+            .fill(fill)
+            .stroke(stroke)
+            .corner_radius(egui::CornerRadius::same(15))
+            .inner_margin(egui::Margin::symmetric(14, 10))
+            .show(ui, |ui| {
+                ui.set_min_width((ui.available_width() - 1.0).max(1.0));
+                ui.set_min_height(46.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(if is_user_entry { "YOU" } else { "SAKUTEI" })
+                            .size(8.5)
+                            .strong()
+                            .color(colors.accent.to_color32()),
+                    );
+                    ui.add_space(10.0);
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new(&entry.name)
+                                .size(13.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(&entry.description)
+                                    .size(10.5)
+                                    .color(colors.text_secondary.to_color32()),
+                            )
+                            .truncate(),
+                        );
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        status_pill(
+                            ui,
+                            if is_user_entry { "YOUR ITEM" } else { "RESEARCH TARGET" },
+                            if is_user_entry { StatusTone::Information } else { StatusTone::Neutral },
+                            colors,
+                        );
+                    });
+                });
+            });
+        let response = ui.interact(
+            row.response.rect,
+            ui.scope_id().with(("sakutei-library-entry", entry.id.as_str())),
+            egui::Sense::click(),
+        );
+        response.clicked()
     }
 
     fn draw_theme_gallery(&self, ui: &mut egui::Ui) {
@@ -1326,6 +1625,7 @@ impl eframe::App for SakuteiApp {
         }
 
         self.draw_workspace(ui);
+        self.draw_add_item_dialog(&context);
 
         if !self.tokens().is_dark {
             ui.painter().rect_stroke(
@@ -1336,6 +1636,47 @@ impl eframe::App for SakuteiApp {
             );
         }
     }
+}
+
+fn quick_access_item(
+    ui: &mut egui::Ui,
+    label: &str,
+    active: bool,
+    tokens: ThemeTokens,
+) -> egui::Response {
+    let foreground = if active { tokens.text_primary } else { tokens.text_secondary };
+    let fill = if active {
+        glass_color(tokens.accent_subtle, if tokens.is_dark { 72 } else { 190 })
+    } else {
+        egui::Color32::TRANSPARENT
+    };
+    ui.add_sized(
+        [ui.available_width(), 32.0],
+        egui::Button::new(egui::RichText::new(label).size(11.0).color(foreground.to_color32()))
+            .fill(fill)
+            .stroke(egui::Stroke::NONE)
+            .corner_radius(egui::CornerRadius::same(10)),
+    )
+}
+
+fn inspector_meta_row(ui: &mut egui::Ui, label: &str, value: &str, tokens: ThemeTokens) {
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new(label)
+                .size(10.0)
+                .color(tokens.text_muted.to_color32()),
+        );
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.label(
+                egui::RichText::new(value)
+                    .size(10.5)
+                    .color(tokens.text_secondary.to_color32()),
+            );
+        });
+    });
+    ui.add_space(5.0);
+    ui.separator();
+    ui.add_space(7.0);
 }
 
 #[derive(Clone, Copy)]

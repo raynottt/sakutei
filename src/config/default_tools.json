@@ -1,0 +1,11 @@
+[
+  {"id":"seelen-ui","name":"Seelen UI","description":"A customizable Windows desktop environment with taskbar, window tiling and widgets.","website":"https://seelen.io/apps/seelen-ui"},
+  {"id":"windhawk","name":"Windhawk","description":"A Windows customization platform built around focused, source-reviewable mods.","website":"https://windhawk.net"},
+  {"id":"oyenza-studio","name":"Oyenza Studio","description":"A living notch for Windows and macOS with music, focus tools and glanceable information.","website":"https://studio.oyenza.com"},
+  {"id":"snowhush","name":"Snowhush","description":"Ambient desktop snowfall and window-top effects for Windows, macOS and Linux.","website":"https://snowhush.app"},
+  {"id":"nilesoft-shell","name":"Nilesoft Shell","description":"A customizable context-menu manager for Windows File Explorer.","website":"https://www.nilesoft.org"},
+  {"id":"skydimo","name":"Skydimo","description":"RGB lighting control with screen-synced effects for desktop and ambient setups.","website":"https://skydimo.com"},
+  {"id":"hyperhdr","name":"HyperHDR","description":"An open-source ambient lighting system for LED setups, including SDR and HDR sources.","website":"https://github.com/awawa-dev/HyperHDR"},
+  {"id":"crest-dynamic-island","name":"Crest Dynamic Island","description":"Initial research candidate. Official source and Windows compatibility still need review.","website":null},
+  {"id":"uwidgets","name":"uWidgets","description":"Initial research candidate. Official source and Windows compatibility still need review.","website":null}
+]

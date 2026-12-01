@@ -2,6 +2,7 @@
 
 mod app;
 mod db;
+mod library;
 mod theme;
 mod ui;
 
