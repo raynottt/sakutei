@@ -108,7 +108,15 @@ Run `cargo run -- --design-preview` to inspect the component showcase. A six-car
 
 All preview records are explicitly illustrative. The preview does not persist catalog data, perform search/filtering, make network requests, or start installation operations.
 
-## 10. Performance rules
+## 10. Native window and glass material behavior
+
+The native Windows viewport is borderless. The branded SAKUTEI header owns window dragging, minimize, maximize/restore, close, and resize hit regions; the operating-system accent-colored titlebar chrome must not be visible.
+
+Dark-theme content cards use the directional GlassCard renderer with theme-colored three-stop fills, a bright top-left specular rim, an inner thickness edge, and separate ambient/contact shadows. These content cards deliberately set blur, refraction, dispersion, and grain to zero so they use the cached pure-egui shape path rather than requesting a GPU blur callback per card. Floating navigation and inspector panels retain the shared backdrop material with theme-specific optical profiles.
+
+FUJI and KOHAKU retain their existing light card styling and material parameters.
+
+## 11. Performance rules
 
 - Keep Glow / OpenGL as the renderer.
 - Do not introduce WebView, WGPU, image libraries, or large raster assets.
