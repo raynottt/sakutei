@@ -525,7 +525,7 @@ mod card_material_tests {
 
         assert_eq!(
             distinct_gradients.len(),
-            4,
+            3,
             "each dark theme must retain its own glass tint"
         );
     }

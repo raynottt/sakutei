@@ -246,39 +246,39 @@ pub const THEMES: [ThemeDefinition; 6] = [
         id: ThemeId::Matcha,
         name: "MATCHA",
         japanese: "抹茶",
-        mode: ThemeMode::Dark,
+        mode: ThemeMode::Light,
         colors: ThemeTokens {
-            is_dark: true,
-            background: Rgb::new(23, 37, 29),
-            background_secondary: Rgb::new(27, 44, 34),
-            surface: Rgb::new(35, 55, 42),
-            surface_secondary: Rgb::new(42, 65, 49),
-            surface_elevated: Rgb::new(52, 76, 56),
-            surface_overlay: Rgb::new(29, 48, 38),
-            card_background: Rgb::new(41, 63, 48),
-            text_primary: Rgb::new(234, 240, 217),
-            text_secondary: Rgb::new(196, 208, 174),
-            text_muted: Rgb::new(179, 201, 159),
-            text_disabled: Rgb::new(179, 201, 159),
-            text_on_accent: Rgb::new(23, 37, 29),
-            border: Rgb::new(64, 86, 69),
-            border_subtle: Rgb::new(49, 73, 54),
-            border_strong: Rgb::new(196, 226, 155),
-            accent: Rgb::new(169, 200, 126),
-            accent_hover: Rgb::new(185, 214, 143),
-            accent_pressed: Rgb::new(136, 169, 99),
-            accent_subtle: Rgb::new(51, 76, 50),
-            selection: Rgb::new(62, 95, 67),
-            focus_ring: Rgb::new(196, 226, 155),
-            hover: Rgb::new(45, 70, 49),
-            disabled: Rgb::new(27, 44, 34),
-            success: Rgb::new(148, 201, 161),
-            success_background: Rgb::new(35, 63, 49),
-            warning: Rgb::new(224, 193, 111),
-            warning_background: Rgb::new(73, 62, 34),
-            error: Rgb::new(225, 141, 131),
-            error_background: Rgb::new(72, 44, 43),
-            information: Rgb::new(196, 226, 155),
+            is_dark: false,
+            background: Rgb::new(241, 244, 234),
+            background_secondary: Rgb::new(248, 250, 243),
+            surface: Rgb::new(228, 235, 217),
+            surface_secondary: Rgb::new(237, 242, 229),
+            surface_elevated: Rgb::new(252, 253, 248),
+            surface_overlay: Rgb::new(255, 255, 255),
+            card_background: Rgb::new(250, 252, 245),
+            text_primary: Rgb::new(41, 58, 42),
+            text_secondary: Rgb::new(71, 90, 69),
+            text_muted: Rgb::new(90, 109, 84),
+            text_disabled: Rgb::new(90, 109, 84),
+            text_on_accent: Rgb::new(255, 255, 255),
+            border: Rgb::new(199, 211, 185),
+            border_subtle: Rgb::new(220, 229, 210),
+            border_strong: Rgb::new(88, 111, 71),
+            accent: Rgb::new(82, 108, 61),
+            accent_hover: Rgb::new(68, 91, 51),
+            accent_pressed: Rgb::new(56, 74, 42),
+            accent_subtle: Rgb::new(229, 237, 217),
+            selection: Rgb::new(215, 227, 200),
+            focus_ring: Rgb::new(85, 113, 66),
+            hover: Rgb::new(236, 242, 229),
+            disabled: Rgb::new(241, 244, 236),
+            success: Rgb::new(53, 104, 73),
+            success_background: Rgb::new(224, 238, 227),
+            warning: Rgb::new(128, 92, 29),
+            warning_background: Rgb::new(245, 235, 209),
+            error: Rgb::new(157, 69, 80),
+            error_background: Rgb::new(246, 230, 232),
+            information: Rgb::new(71, 108, 90),
         },
     },
     ThemeDefinition {
@@ -477,6 +477,14 @@ mod tests {
         assert_eq!(theme_by_id(ThemeId::Hinoki).name, "HINOKI");
         assert_eq!(theme_by_id(ThemeId::Suiren).name, "SUIREN");
         assert_eq!(theme_by_id(ThemeId::Kohaku).name, "KOHAKU");
+    }
+
+    #[test]
+    fn matcha_is_light_without_changing_the_other_light_themes() {
+        assert_eq!(theme_by_id(ThemeId::Matcha).mode, ThemeMode::Light);
+        assert!(!theme_by_id(ThemeId::Matcha).colors.is_dark);
+        assert_eq!(theme_by_id(ThemeId::Fuji).mode, ThemeMode::Light);
+        assert_eq!(theme_by_id(ThemeId::Kohaku).mode, ThemeMode::Light);
     }
 
     #[test]

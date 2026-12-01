@@ -1188,22 +1188,6 @@ fn dark_glass_profile(theme_id: ThemeId) -> Option<DarkGlassProfile> {
             shadow_alpha: 86,
             contact_shadow_alpha: 112,
         },
-        ThemeId::Matcha => DarkGlassProfile {
-            tint_alpha: 84,
-            gradient_top_alpha: 78,
-            gradient_bottom_alpha: 52,
-            border_alpha: 66,
-            specular_alpha: 205,
-            accent_alpha: 75,
-            inner_glow_alpha: 66,
-            blur_tint_alpha: 0.44,
-            vibrancy: 1.18,
-            prism_intensity: 0.10,
-            dispersion_scale: 0.62,
-            refraction_scale: 0.84,
-            shadow_alpha: 76,
-            contact_shadow_alpha: 104,
-        },
         ThemeId::Hinoki => DarkGlassProfile {
             tint_alpha: 82,
             gradient_top_alpha: 88,
@@ -1236,7 +1220,7 @@ fn dark_glass_profile(theme_id: ThemeId) -> Option<DarkGlassProfile> {
             shadow_alpha: 82,
             contact_shadow_alpha: 108,
         },
-        ThemeId::Fuji | ThemeId::Kohaku => return None,
+        ThemeId::Matcha | ThemeId::Fuji | ThemeId::Kohaku => return None,
     };
     Some(profile)
 }
@@ -1270,6 +1254,7 @@ fn liquid_surface(
     let [blur_radius, refraction, dispersion, corner_radius] = optics;
     let colors = definition.colors;
     let dark_profile = dark_glass_profile(definition.id);
+    let matcha_light = definition.id == ThemeId::Matcha;
     let accent_glow = if let Some(profile) = dark_profile {
         colors.accent_hover.to_rgba(profile.accent_alpha)
     } else {
@@ -1299,6 +1284,13 @@ fn liquid_surface(
         surface.specular_top =
             egui::Color32::from_rgba_unmultiplied(250, 252, 255, profile.specular_alpha);
         surface.inner_glow = colors.accent_hover.to_rgba(profile.inner_glow_alpha);
+    } else if matcha_light {
+        surface.tint = egui::Color32::from_rgba_unmultiplied(244, 249, 237, 142);
+        surface.gradient_top = egui::Color32::from_rgba_unmultiplied(255, 255, 251, 226);
+        surface.gradient_bottom = egui::Color32::from_rgba_unmultiplied(220, 233, 207, 104);
+        surface.border = colors.accent.to_rgba(54);
+        surface.specular_top = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 204);
+        surface.inner_glow = colors.accent_hover.to_rgba(42);
     } else {
         surface.tint = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104);
         surface.gradient_top = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 196);
@@ -1311,21 +1303,36 @@ fn liquid_surface(
     surface.specular_accent = accent_glow;
     surface.corner_radius = corner_radius;
     surface.blur_radius = blur_radius;
-    surface.border_width = if dark_profile.is_some() { 1.25 } else { 0.75 };
-    surface.prism_intensity = dark_profile.map_or(if floating { 0.24 } else { 0.16 }, |profile| {
-        profile.prism_intensity
-    });
-    surface.vibrancy = dark_profile.map_or(1.16, |profile| profile.vibrancy);
-    surface.refraction_strength =
-        refraction * dark_profile.map_or(1.0, |profile| profile.refraction_scale);
-    surface.chromatic_dispersion =
-        dispersion * dark_profile.map_or(1.0, |profile| profile.dispersion_scale);
+    surface.border_width = if dark_profile.is_some() {
+        1.25
+    } else if matcha_light {
+        0.88
+    } else {
+        0.75
+    };
+    surface.prism_intensity = dark_profile.map_or(
+        if matcha_light {
+            if floating { 0.18 } else { 0.12 }
+        } else if floating {
+            0.24
+        } else {
+            0.16
+        },
+        |profile| profile.prism_intensity,
+    );
+    surface.vibrancy = dark_profile.map_or(if matcha_light { 1.12 } else { 1.16 }, |profile| profile.vibrancy);
+    surface.refraction_strength = refraction
+        * dark_profile.map_or(if matcha_light { 0.92 } else { 1.0 }, |profile| profile.refraction_scale);
+    surface.chromatic_dispersion = dispersion
+        * dark_profile.map_or(if matcha_light { 0.84 } else { 1.0 }, |profile| profile.dispersion_scale);
     surface.grain_intensity = if dark_profile.is_some() {
         0.0015
+    } else if matcha_light {
+        0.003
     } else {
         0.006
     };
-    surface.blur_tint_alpha = dark_profile.map_or(0.58, |profile| profile.blur_tint_alpha);
+    surface.blur_tint_alpha = dark_profile.map_or(if matcha_light { 0.68 } else { 0.58 }, |profile| profile.blur_tint_alpha);
     surface.shadow = if floating {
         egui::Shadow {
             offset: [0, 12],
@@ -1335,7 +1342,7 @@ fn liquid_surface(
                 0,
                 0,
                 0,
-                dark_profile.map_or(28, |profile| profile.shadow_alpha),
+                dark_profile.map_or(if matcha_light { 22 } else { 28 }, |profile| profile.shadow_alpha),
             ),
         }
     } else {
@@ -1360,7 +1367,7 @@ fn liquid_surface(
                 0,
                 0,
                 0,
-                dark_profile.map_or(18, |profile| profile.contact_shadow_alpha),
+                dark_profile.map_or(if matcha_light { 24 } else { 18 }, |profile| profile.contact_shadow_alpha),
             ),
         }
     } else {
@@ -1879,12 +1886,7 @@ mod backdrop_tests {
 
     #[test]
     fn dark_themes_have_distinct_optical_profiles_and_light_themes_are_untouched() {
-        for theme_id in [
-            ThemeId::Sora,
-            ThemeId::Matcha,
-            ThemeId::Hinoki,
-            ThemeId::Suiren,
-        ] {
+        for theme_id in [ThemeId::Sora, ThemeId::Hinoki, ThemeId::Suiren] {
             assert!(
                 dark_glass_profile(theme_id).is_some(),
                 "{theme_id:?} must have a dark glass profile"
@@ -1893,9 +1895,9 @@ mod backdrop_tests {
         assert!(dark_glass_profile(ThemeId::Fuji).is_none());
         assert!(dark_glass_profile(ThemeId::Kohaku).is_none());
 
+        assert!(dark_glass_profile(ThemeId::Matcha).is_none());
         let profiles = [
             dark_glass_profile(ThemeId::Sora).unwrap(),
-            dark_glass_profile(ThemeId::Matcha).unwrap(),
             dark_glass_profile(ThemeId::Hinoki).unwrap(),
             dark_glass_profile(ThemeId::Suiren).unwrap(),
         ];
