@@ -209,23 +209,16 @@ fn dark_card_surface(
         blend_color32(top, tokens.accent_hover.to_color32(), 0.045),
         238,
     );
-    surface.tint = with_alpha(
-        blend_color32(body, tokens.accent.to_color32(), 0.025),
-        230,
-    );
-    surface.gradient_bottom = with_alpha(
-        blend_color32(bottom, tokens.accent.to_color32(), 0.04),
-        220,
-    );
+    surface.tint = with_alpha(blend_color32(body, tokens.accent.to_color32(), 0.025), 230);
+    surface.gradient_bottom =
+        with_alpha(blend_color32(bottom, tokens.accent.to_color32(), 0.04), 220);
 
     if fill != tokens.surface {
         let emphasis = if fill == tokens.selection { 0.24 } else { 0.14 };
         let selected = fill.to_color32();
-        surface.gradient_top =
-            blend_color32(surface.gradient_top, selected, emphasis * 0.65);
+        surface.gradient_top = blend_color32(surface.gradient_top, selected, emphasis * 0.65);
         surface.tint = blend_color32(surface.tint, selected, emphasis);
-        surface.gradient_bottom =
-            blend_color32(surface.gradient_bottom, selected, emphasis * 0.8);
+        surface.gradient_bottom = blend_color32(surface.gradient_bottom, selected, emphasis * 0.8);
         surface.border = blend_color32(surface.border, tokens.focus_ring.to_rgba(92), 0.24);
     } else {
         surface.border = tokens.accent_hover.to_rgba(64);
@@ -303,7 +296,10 @@ pub fn search_field(
 
     let prepared = egui::Frame::new()
         .fill(glass_color(tokens.background_secondary, 238))
-        .stroke(egui::Stroke::new(0.85, glass_color(tokens.accent_hover, 66)))
+        .stroke(egui::Stroke::new(
+            0.85,
+            glass_color(tokens.accent_hover, 66),
+        ))
         .corner_radius(egui::CornerRadius::same(11))
         .inner_margin(egui::Margin::symmetric(8, 2))
         .show(ui, |ui| {
@@ -485,7 +481,6 @@ pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, tint: Rgb) 
         panel
     }
 }
-
 
 #[cfg(test)]
 pub(crate) fn test_dark_card_surface_contract(

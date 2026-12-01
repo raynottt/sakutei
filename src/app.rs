@@ -192,8 +192,13 @@ impl SakuteiApp {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 let maximized = context
                                     .input(|input| input.viewport().maximized.unwrap_or(false));
-                                if window_control_button(ui, WindowControl::Close, maximized, colors)
-                                    .clicked()
+                                if window_control_button(
+                                    ui,
+                                    WindowControl::Close,
+                                    maximized,
+                                    colors,
+                                )
+                                .clicked()
                                 {
                                     context.send_viewport_cmd(egui::ViewportCommand::Close);
                                 }
@@ -217,9 +222,8 @@ impl SakuteiApp {
                                 )
                                 .clicked()
                                 {
-                                    context.send_viewport_cmd(egui::ViewportCommand::Minimized(
-                                        true,
-                                    ));
+                                    context
+                                        .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                                 }
                                 ui.add_space(8.0);
 
@@ -265,8 +269,7 @@ impl SakuteiApp {
                                                             candidate.id,
                                                             format!(
                                                                 "{}    {}",
-                                                                candidate.name,
-                                                                candidate.japanese
+                                                                candidate.name, candidate.japanese
                                                             ),
                                                         );
                                                     }
@@ -279,7 +282,11 @@ impl SakuteiApp {
                                                 "{}  {}",
                                                 active_theme.name, active_theme.japanese
                                             ))
-                                            .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
+                                            .width(if screen_width >= 1280.0 {
+                                                154.0
+                                            } else {
+                                                126.0
+                                            })
                                             .show_ui(ui, |ui| {
                                                 ui.set_min_width(184.0);
                                                 for candidate in THEMES {
@@ -288,8 +295,7 @@ impl SakuteiApp {
                                                         candidate.id,
                                                         format!(
                                                             "{}    {}",
-                                                            candidate.name,
-                                                            candidate.japanese
+                                                            candidate.name, candidate.japanese
                                                         ),
                                                     );
                                                 }
@@ -928,11 +934,7 @@ fn dark_glass_profile(theme_id: ThemeId) -> Option<DarkGlassProfile> {
     Some(profile)
 }
 
-fn mix_color32(
-    first: egui::Color32,
-    second: egui::Color32,
-    amount: f32,
-) -> egui::Color32 {
+fn mix_color32(first: egui::Color32, second: egui::Color32, amount: f32) -> egui::Color32 {
     let amount = amount.clamp(0.0, 1.0);
     let channel = |a: u8, b: u8| {
         (f32::from(a) + (f32::from(b) - f32::from(a)) * amount)
@@ -992,15 +994,11 @@ fn liquid_surface(
         surface.inner_glow = colors.accent_hover.to_rgba(profile.inner_glow_alpha);
     } else {
         surface.tint = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104);
-        surface.gradient_top =
-            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 196);
-        surface.gradient_bottom =
-            egui::Color32::from_rgba_unmultiplied(226, 234, 248, 78);
+        surface.gradient_top = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 196);
+        surface.gradient_bottom = egui::Color32::from_rgba_unmultiplied(226, 234, 248, 78);
         surface.border = egui::Color32::from_rgba_unmultiplied(45, 55, 76, 38);
-        surface.specular_top =
-            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 218);
-        surface.inner_glow =
-            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104);
+        surface.specular_top = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 218);
+        surface.inner_glow = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 104);
     }
 
     surface.specular_accent = accent_glow;
@@ -1343,19 +1341,30 @@ fn window_control_button(
     maximized: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(
-        egui::vec2(38.0, 34.0),
-        egui::Sense::click(),
-    );
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(38.0, 34.0), egui::Sense::click());
     let painter = ui.painter();
     let is_close = matches!(control, WindowControl::Close);
     let hovered = response.hovered() || response.is_pointer_button_down_on();
 
     if hovered {
         let fill = if is_close {
-            glass_color(tokens.error, if response.is_pointer_button_down_on() { 90 } else { 60 })
+            glass_color(
+                tokens.error,
+                if response.is_pointer_button_down_on() {
+                    90
+                } else {
+                    60
+                },
+            )
         } else {
-            glass_color(tokens.accent, if response.is_pointer_button_down_on() { 72 } else { 42 })
+            glass_color(
+                tokens.accent,
+                if response.is_pointer_button_down_on() {
+                    72
+                } else {
+                    42
+                },
+            )
         };
         painter.rect_filled(rect.shrink(1.0), egui::CornerRadius::same(7), fill);
     }
@@ -1371,19 +1380,18 @@ fn window_control_button(
     match control {
         WindowControl::Minimize => {
             painter.line_segment(
-                [center + egui::vec2(-5.0, 4.0), center + egui::vec2(5.0, 4.0)],
+                [
+                    center + egui::vec2(-5.0, 4.0),
+                    center + egui::vec2(5.0, 4.0),
+                ],
                 icon_stroke,
             );
         }
         WindowControl::Maximize if maximized => {
-            let back = egui::Rect::from_center_size(
-                center + egui::vec2(1.5, -1.5),
-                egui::vec2(9.0, 8.0),
-            );
-            let front = egui::Rect::from_center_size(
-                center + egui::vec2(-1.5, 1.5),
-                egui::vec2(9.0, 8.0),
-            );
+            let back =
+                egui::Rect::from_center_size(center + egui::vec2(1.5, -1.5), egui::vec2(9.0, 8.0));
+            let front =
+                egui::Rect::from_center_size(center + egui::vec2(-1.5, 1.5), egui::vec2(9.0, 8.0));
             painter.rect_stroke(
                 back,
                 egui::CornerRadius::same(1),
@@ -1408,11 +1416,17 @@ fn window_control_button(
         }
         WindowControl::Close => {
             painter.line_segment(
-                [center + egui::vec2(-4.5, -4.5), center + egui::vec2(4.5, 4.5)],
+                [
+                    center + egui::vec2(-4.5, -4.5),
+                    center + egui::vec2(4.5, 4.5),
+                ],
                 icon_stroke,
             );
             painter.line_segment(
-                [center + egui::vec2(4.5, -4.5), center + egui::vec2(-4.5, 4.5)],
+                [
+                    center + egui::vec2(4.5, -4.5),
+                    center + egui::vec2(-4.5, 4.5),
+                ],
                 icon_stroke,
             );
         }
