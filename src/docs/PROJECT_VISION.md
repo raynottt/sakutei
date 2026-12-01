@@ -13,7 +13,7 @@ The garden metaphor is intentional: SAKUTEI provides a curated set of tools; the
 1. **User authorship.** Users explicitly choose every component. SAKUTEI never silently chooses between competing alternatives.
 2. **One continuous collection.** The primary experience is one searchable list. Curated starting points come from a bundled configuration; users can add their own entries. The left rail is Quick Access, not a category tree.
 3. **Local-first.** Keep the catalog state, preferences, operation history, and resource metadata locally. Network access is only used when the user requests discovery, verification, or installation.
-4. **Native and focused.** A Windows desktop application built with Rust, egui, and the Glow renderer.
+4. **Native and focused.** A Windows desktop application built with Rust, egui, and the existing WGPU rendering path.
 5. **Safe by default.** Prefer official upstream releases and vendor sources, verify provenance where possible, explain changes, and preserve user data.
 6. **Honest status.** Distinguish verified facts, inferred compatibility, and unknown information. Never invent versions, checksums, signatures, or installation outcomes.
 7. **Craft over decoration.** A distinctive Japanese Editorial / Visual Atelier identity must remain readable, compact, and useful.

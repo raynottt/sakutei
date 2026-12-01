@@ -10,7 +10,7 @@ This roadmap defines the approved implementation order. Complete and validate ea
 **Exit:** product boundaries and engineering constraints are understood.
 
 ## Stage 01 — Native Rust Foundation
-- Create the Rust 2024 native application shell using eframe / egui with Glow explicitly selected.
+- Create the Rust 2024 native application shell using eframe / egui with WGPU explicitly selected for the PrismGlass backdrop pipeline.
 - Establish SORA as the initial default and register all six approved semantic themes centrally.
 - Add persistent SQLite storage under the current user's LocalAppData directory on Windows, with transactional versioned migrations.
 - Establish the compact initial workspace shell without catalog or installer functionality.
@@ -19,7 +19,7 @@ This roadmap defines the approved implementation order. Complete and validate ea
 
 ## Stage 02 — Performance Engineering & Memory Optimization
 - Establish reproducible Windows measurements for private working set, total working set, private bytes, normalized CPU, and startup.
-- Audit allocations, repaint scheduling, fonts, Glow resources, SQLite lifecycle, threads, dependencies, and resource retention.
+- Audit allocations, repaint scheduling, fonts, WGPU resources, SQLite lifecycle, threads, dependencies, and resource retention.
 - Implement only evidence-backed optimizations without changing visual behavior or removing functionality.
 - Measure three independent idle launches and compare P50, P95, and maximum values.
 - Keep all Windows acceptance claims tied to real Windows measurements.
@@ -37,7 +37,7 @@ This roadmap defines the approved implementation order. Complete and validate ea
 - Provide the development-only component showcase through `--design-preview`.
 - Validate text/status/focus contrast with actual token combinations; retain the Windows visual, DPI, and memory review as explicit acceptance gates.
 
-**Exit:** all six themes and the component system are implemented; the owner has reviewed the running application across themes and sizes. No catalog or installer functionality is included in this stage.
+**Exit:** all six themes and the component system are implemented; the owner has reviewed the running application across themes and sizes. The main screen may show config-backed app references, but upstream catalog discovery, release metadata, compatibility evaluation, and installer functionality belong to later stages.
 
 ## Stage 04 — Catalog Domain & SQLite Architecture
 - Define catalog entities, optional category metadata, official source references, compatibility metadata, selection state, and persistence boundaries.

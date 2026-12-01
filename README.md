@@ -11,7 +11,6 @@
 <p>
   <img src="docs/badges/rust.svg" alt="Rust 2024" />
   <img src="docs/badges/egui.svg" alt="egui" />
-  <img src="docs/badges/glow.svg" alt="Glow renderer" />
   <img src="docs/badges/sqlite.svg" alt="SQLite" />
 </p>
 <p>
@@ -33,7 +32,7 @@
 
 ---
 
-> **Project status:** The native foundation and initial performance optimization are in place. The complete visual redesign establishes the application shell and design system; catalog and integration functionality remain later, separately approved stages.
+> **Project status:** The native foundation, unified collection UI, six-theme design system, and initial performance optimization are in place. Curated app references are browsable now; audited catalog discovery, compatibility checks, and installation integrations remain later stages.
 
 ## The idea
 
@@ -43,18 +42,16 @@ SAKUTEI brings that philosophy to Windows personalization. It is a native Window
 
 **The user remains the designer.** SAKUTEI presents choices, explains what they do, detects supported existing installations, and performs only the operations the user explicitly selects.
 
-## One catalog. Your choices.
+## One list. Your choices.
 
-The central experience is one continuous, visual list:
+The current collection experience is one continuous, searchable list:
 
 1. Browse curated starting points loaded from the bundled configuration.
-2. Add your own app references; they are stored locally.
-3. Search and inspect descriptions, source links, and compatibility status.
-4. Keep Quick Access focused on suggested and personally added tools; no category tree fragments the main list.
-3. Select desired components with explicit checkboxes.
-4. Review dependencies, conflicts, privileges, and planned operations.
-5. Install through a visible, cancellable queue.
-6. Verify results and protect existing configurations.
+2. Add your own app references; they are stored locally in SQLite.
+3. Select an entry to inspect its description, source, and research status.
+4. Use Quick Access for suggested entries and your own additions.
+
+These entries are references, not installers. Official-source review, compatibility evidence, explicit install selection, operation queues, and verification will be implemented only as their later roadmap stages are completed.
 
 Initial research targets include **Seelen UI**, **Crest Dynamic Island**, **Oyenza Studio**, **Windhawk**, **Snowhush**, **uWidgets**, **Nilesoft Shell**, **Skydimo**, and **HyperHDR**, alongside wallpapers, cursors, and Windows themes. These are research targets, not a claim that every integration is implemented or supported.
 
@@ -92,11 +89,11 @@ SORA is the recommended initial default. MATCHA is a light botanical theme. Norm
 |---|---|
 | Language | Rust 2024 |
 | Desktop framework / UI | eframe / egui |
-| Renderer | Glow (OpenGL) |
+| Renderer | WGPU (egui-prismglass backdrop) |
 | Local database | SQLite |
 | Platform | Native Windows |
 
-The project is intentionally Rust-first. Tauri, Electron, WebView, and WGPU are outside the approved stack.
+The project is intentionally Rust-first. Tauri, Electron, and WebView are outside the approved stack. The existing WGPU path is used for native glass backdrop rendering.
 
 ## Performance targets
 

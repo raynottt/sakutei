@@ -4,17 +4,18 @@
 
 - Language: Rust, edition 2024.
 - Desktop UI: eframe / egui.
-- Renderer: Glow (OpenGL) explicitly.
+- Renderer: WGPU, used by eframe and egui-prismglass for the shared backdrop / blur pipeline.
 - Local database: SQLite, mandatory.
 - Target: native Windows desktop application.
 
-Do not introduce Tauri, Electron, a WebView shell, or WGPU. Any proposed deviation requires an explicit architecture decision and user approval.
+Do not introduce Tauri, Electron, or a WebView shell. Keep WGPU isolated behind the existing renderer and PrismGlass integration; do not add a second renderer without an explicit architecture decision and user approval.
 
 ## 2. Proposed boundaries
 
 Keep responsibilities separated; exact module names may evolve after Stage 02.
 
-- **app:** application lifecycle, routing between the catalog and item inspector.
+- **app:** application lifecycle, routing between the unified library and contextual inspector.
+- **library:** bundled suggested app references and locally persisted user additions.
 - **ui:** egui views, widgets, theme tokens, accessibility and input handling.
 - **catalog:** catalog records, categories, search, filtering, source references.
 - **sources:** official upstream metadata and release discovery.
@@ -48,6 +49,7 @@ Large downloads, archives, images, and backup payloads belong in managed files o
 - Cache with explicit size and age limits.
 - Decode previews lazily and at bounded dimensions.
 - Avoid repeated database queries and allocations inside every UI frame.
+- Keep backdrop rendering shared; content cards must not request independent GPU blur passes.
 - Keep UI state snapshots cheap to clone and update.
 
 ## 5. Installation state machine

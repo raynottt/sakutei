@@ -118,8 +118,9 @@ FUJI and KOHAKU retain their existing light card styling and material parameters
 
 ## 11. Performance rules
 
-- Keep Glow / OpenGL as the renderer.
-- Do not introduce WebView, WGPU, image libraries, or large raster assets.
+- Keep the existing WGPU renderer and shared egui-prismglass backdrop pipeline.
+- Do not introduce WebView, Glow/OpenGL as a second renderer, image libraries, or large raster assets.
+- Do not add per-card GPU blur passes; keep expensive backdrop work shared.
 - Do not add continuous animation or a repaint timer for static decoration.
 - Keep the brand mark and landscape illustration as small vector geometry.
 - Do not allocate or rebuild theme palettes inside the frame loop.

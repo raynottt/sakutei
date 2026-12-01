@@ -16,8 +16,9 @@ You are the implementation agent for SAKUTEI. Treat the project documents in thi
 
 ## Non-negotiable constraints
 
-- Rust 2024 + eframe/egui + Glow + SQLite.
-- Native Windows application; no Tauri, Electron, WebView, or WGPU.
+- Rust 2024 + eframe/egui + WGPU + SQLite.
+- Native Windows application; no Tauri, Electron, or WebView.
+- Reuse the existing egui-prismglass WGPU backdrop provider; do not add per-card GPU blur or a second renderer.
 - One continuous main list, with config-backed Quick Access and locally persisted user-added app references.
 - No category-tree navigation, game archive, generic optimizer, or arbitrary script runner.
 - Full desktop profile snapshots and profile switching stay out of scope until explicitly defined; personal app references are not profiles.
