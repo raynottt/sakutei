@@ -387,53 +387,6 @@ pub fn styled_button(
     .inner
 }
 
-pub fn navigation_item(
-    ui: &mut egui::Ui,
-    label: &'static str,
-    active: bool,
-    tokens: ThemeTokens,
-) -> egui::Response {
-    let text = if active {
-        tokens.text_primary
-    } else {
-        tokens.text_secondary
-    };
-    let fill = if active {
-        glass_color(tokens.accent, if tokens.is_dark { 52 } else { 34 })
-    } else {
-        egui::Color32::TRANSPARENT
-    };
-
-    let response = ui.add(
-        egui::Button::new(cached_text(label, 12.0, text, active))
-            .fill(fill)
-            .stroke(egui::Stroke::NONE)
-            .corner_radius(egui::CornerRadius::same(15))
-            .min_size(egui::vec2(ui.available_width(), 35.0)),
-    );
-
-    if active && tokens.is_dark {
-        let rect = response.rect.shrink(1.0);
-        let painter = ui.painter();
-        painter.line_segment(
-            [
-                egui::pos2(rect.left() + 15.0, rect.top() + 1.0),
-                egui::pos2(rect.right() - 15.0, rect.top() + 1.0),
-            ],
-            egui::Stroke::new(1.0, glass_color(tokens.accent_hover, 92)),
-        );
-        painter.line_segment(
-            [
-                egui::pos2(rect.left() + 15.0, rect.bottom() - 1.0),
-                egui::pos2(rect.right() - 15.0, rect.bottom() - 1.0),
-            ],
-            egui::Stroke::new(0.8, glass_color(tokens.background, 112)),
-        );
-    }
-
-    response
-}
-
 pub fn status_pill(ui: &mut egui::Ui, label: &'static str, tone: StatusTone, tokens: ThemeTokens) {
     let (foreground, background) = match tone {
         StatusTone::Neutral => (tokens.text_secondary, tokens.surface_secondary),

@@ -550,32 +550,35 @@ impl SakuteiApp {
                                 colors.text_muted,
                             );
                         }
+
+                        if let Some(error) = self.add_item_error.as_deref() {
+                            ui.add_space(10.0);
+                            ui.colored_label(colors.error.to_color32(), error);
+                        }
                     },
                 );
             });
 
-        if let Some(url) = open_website {
-            if url.starts_with("https://") {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-            }
+        if let Some(url) = open_website
+            && url.starts_with("https://")
+        {
+            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
-        if remove_entry {
-            if let Some(id) = selected_id {
-                let previous_items = self.user_items.clone();
-                let previous_selection = self.selected_item_id.clone();
+        if remove_entry && let Some(id) = selected_id {
+            let previous_items = self.user_items.clone();
+            let previous_selection = self.selected_item_id.clone();
 
-                self.user_items.retain(|entry| entry.id != id);
-                if self.selected_item_id.as_deref() == Some(id.as_str()) {
-                    self.selected_item_id = None;
-                }
+            self.user_items.retain(|entry| entry.id != id);
+            if self.selected_item_id.as_deref() == Some(id.as_str()) {
+                self.selected_item_id = None;
+            }
 
-                if let Err(error) = self.persist_user_items() {
-                    self.user_items = previous_items;
-                    self.selected_item_id = previous_selection;
-                    self.add_item_error = Some(error);
-                } else {
-                    self.add_item_error = None;
-                }
+            if let Err(error) = self.persist_user_items() {
+                self.user_items = previous_items;
+                self.selected_item_id = previous_selection;
+                self.add_item_error = Some(error);
+            } else {
+                self.add_item_error = None;
             }
         }
     }
@@ -705,7 +708,7 @@ impl SakuteiApp {
         let mut cancel_requested = false;
 
         egui::Window::new("Add to your collection")
-            .id(egui::Id::new("sakutei_add_library_item"))
+            .id(egui::IdSalt::new("sakutei_add_library_item"))
             .collapsible(false)
             .resizable(false)
             .open(&mut is_open)
@@ -957,11 +960,43 @@ impl SakuteiApp {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
                 ui.set_min_height(46.0);
                 ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new(if is_user_entry { "YOU" } else { "SAKUTEI" })
-                            .size(8.5)
-                            .strong()
-                            .color(colors.accent.to_color32()),
+                    let initials = entry
+                        .name
+                        .split_whitespace()
+                        .filter_map(|word| word.chars().next())
+                        .take(2)
+                        .collect::<String>()
+                        .to_uppercase();
+                    let (mark_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                    let mark_fill = if colors.is_dark {
+                        glass_color(colors.accent, 48)
+                    } else {
+                        colors.accent_subtle.to_color32()
+                    };
+                    ui.painter().rect_filled(
+                        mark_rect,
+                        egui::CornerRadius::same(9),
+                        mark_fill,
+                    );
+                    ui.painter().rect_stroke(
+                        mark_rect,
+                        egui::CornerRadius::same(9),
+                        Stroke::new(
+                            0.75,
+                            glass_color(
+                                colors.border_subtle,
+                                if colors.is_dark { 96 } else { 190 },
+                            ),
+                        ),
+                        egui::StrokeKind::Inside,
+                    );
+                    ui.painter().text(
+                        mark_rect.center(),
+                        egui::Align2::CENTER_CENTER,
+                        if initials.is_empty() { "•".to_owned() } else { initials },
+                        egui::FontId::proportional(12.5),
+                        colors.accent.to_color32(),
                     );
                     ui.add_space(10.0);
                     ui.vertical(|ui| {
@@ -1007,6 +1042,17 @@ impl SakuteiApp {
                 .with(("sakutei-library-entry", entry.id.as_str())),
             egui::Sense::click(),
         );
+        if response.hovered() && !selected {
+            ui.painter().rect_stroke(
+                row.response.rect.shrink(0.5),
+                egui::CornerRadius::same(15),
+                Stroke::new(
+                    0.9,
+                    glass_color(colors.focus_ring, if colors.is_dark { 70 } else { 90 }),
+                ),
+                egui::StrokeKind::Inside,
+            );
+        }
         response.clicked()
     }
 
