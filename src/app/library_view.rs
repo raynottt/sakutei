@@ -1,6 +1,6 @@
 use super::*;
 
-use crate::catalog::{CatalogEntry, CatalogSelectionKey, CategoryFilter, CategoryId, EntryOrigin};
+use crate::catalog::{CatalogEntry, CategoryFilter, CategoryId, EntryOrigin};
 
 impl SakuteiApp {
     pub(super) fn draw_workspace(&mut self, ui: &mut egui::Ui) {
@@ -272,7 +272,7 @@ impl SakuteiApp {
         } else {
             Stroke::new(0.75, glass_color(colors.border_subtle, 145))
         };
-        let row = egui::Frame::new()
+        egui::Frame::new()
             .fill(fill)
             .stroke(stroke)
             .corner_radius(egui::CornerRadius::same(15))
@@ -411,7 +411,7 @@ impl SakuteiApp {
         } else {
             colors.surface
         };
-        let row = crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(14, 10), fill)
+        crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(14, 10), fill)
             .show(ui, |ui| {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
                 ui.set_min_height(46.0);

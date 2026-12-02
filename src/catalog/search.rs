@@ -28,12 +28,12 @@ impl SearchRecord {
             website: entry
                 .website
                 .as_deref()
-                .map(normalize_search_text)
-                .unwrap_or_default(),
+                .map_or_else(String::new, normalize_search_text),
             category_label: entry
                 .category_id
-                .map(|category| normalize_search_text(category.display_name()))
-                .unwrap_or_default(),
+                .map_or_else(String::new, |category| {
+                    normalize_search_text(category.display_name())
+                }),
             category_id: entry.category_id,
         }
     }

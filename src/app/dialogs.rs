@@ -61,8 +61,7 @@ impl SakuteiApp {
                 self.normalized_search_query.clear();
                 self.category_filter = self
                     .new_item_category
-                    .map(CategoryFilter::Category)
-                    .unwrap_or(CategoryFilter::All);
+                    .map_or(CategoryFilter::All, CategoryFilter::Category);
                 self.rebuild_catalog_search_index();
                 self.new_item_name.clear();
                 self.new_item_description.clear();
@@ -122,8 +121,7 @@ impl SakuteiApp {
                 egui::ComboBox::from_id_salt("sakutei-new-program-category")
                     .selected_text(
                         self.new_item_category
-                            .map(CategoryId::display_name)
-                            .unwrap_or("Uncategorized"),
+                            .map_or("Uncategorized", CategoryId::display_name),
                     )
                     .width(f32::INFINITY)
                     .show_ui(ui, |ui| {

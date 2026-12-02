@@ -349,7 +349,7 @@ impl SakuteiApp {
         let response = ui.add_sized(
             [width.max(96.0), 34.0],
             egui::TextEdit::singleline(&mut self.search_query)
-                .id(egui::Id::new("sakutei-catalog-search"))
+                .id_salt("sakutei-catalog-search")
                 .hint_text("Search programs…")
                 .desired_width(width.max(96.0)),
         );

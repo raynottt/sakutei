@@ -1,9 +1,11 @@
+use eframe::egui;
+
 use crate::catalog::{
     CATALOG_SELECTION_PREFERENCE, CatalogEntry, CatalogSelectionKey, EntryOrigin,
     MAX_CATALOG_SELECTION, apply_selection_change,
 };
 
-use super::SakuteiApp;
+use super::{SakuteiApp, glass_panel_frame};
 
 impl SakuteiApp {
     pub(super) fn entry_for_selection_key(
@@ -65,16 +67,20 @@ impl SakuteiApp {
 
         let colors = self.tokens();
         let mut is_open = self.selection_review_open;
+        let mut close_requested = false;
         let mut remove_key: Option<CatalogSelectionKey> = None;
 
         egui::Window::new("Review selection")
             .id(egui::Id::new("sakutei-selection-review"))
             .collapsible(false)
             .resizable(false)
+            .frame(egui::Frame::NONE)
             .open(&mut is_open)
             .show(context, |ui| {
-                ui.set_min_width(420.0);
-                ui.label(&self.selection_count_label);
+                glass_panel_frame(colors, egui::Margin::symmetric(16, 14), colors.accent)
+                    .show(ui, |ui| {
+                        ui.set_min_width(420.0);
+                        ui.label(&self.selection_count_label);
                 ui.add_space(8.0);
                 ui.separator();
 
@@ -101,8 +107,7 @@ impl SakuteiApp {
                                             };
                                             let category = entry
                                                 .category_id
-                                                .map(|value| value.display_name())
-                                                .unwrap_or("Uncategorized");
+                                                .map_or("Uncategorized", |value| value.display_name());
                                             ui.horizontal(|ui| {
                                                 ui.label(
                                                     egui::RichText::new(origin)
@@ -163,14 +168,15 @@ impl SakuteiApp {
                     .size(10.5)
                     .color(colors.text_muted.to_color32()),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("Done").clicked() {
-                        is_open = false;
-                    }
-                });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.button("Done").clicked() {
+                                close_requested = true;
+                            }
+                        });
+                    });
             });
 
-        self.selection_review_open = is_open;
+        self.selection_review_open = is_open && !close_requested;
         if let Some(key) = remove_key {
             self.set_program_selected(key, false);
         }
