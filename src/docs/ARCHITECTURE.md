@@ -90,3 +90,30 @@ Record OS version, build profile, hardware, measurement method, and workload. Do
 ## 9. Testing baseline
 
 Unit-test parsers, state transitions, path validation, version comparison, and database migrations. Integration-test detection and installer adapters using fixtures or safe test packages. Test cancellation, interrupted downloads, corrupt archives, missing signatures, insufficient privileges, and existing user configurations.
+
+
+## 10. Stabilization baseline — PROMPT 03.5
+
+The current implementation remains a native eframe/egui application. The native renderer is **WGPU** (eframe with the `wgpu` feature), and the Liquid Glass backdrop/blur integration is provided by **egui-prismglass** through its WGPU blur provider. This is intentionally preserved because it is the functioning renderer behind the approved visual implementation.
+
+### Renderer architecture decision (ADR — pending owner approval)
+
+The original product specification called for Glow/OpenGL, while the shipped implementation and current dependency configuration use WGPU. This discrepancy is unresolved. PROMPT 03.5 does not migrate either direction: WGPU and PrismGlass remain in place. Any future renderer migration requires a separate explicit decision and project-owner approval.
+
+### Current source ownership
+
+- `app.rs`: application state, lifecycle, top-level shell coordination, window behavior, theme/backdrop integration.
+- `app/navigation.rs`: the two approved destinations and navigation interactions.
+- `app/library_view.rs`: Suggested/User Programs lists and compact horizontal program rows.
+- `app/inspector.rs`: selected program details and contextual actions; selected records are borrowed during rendering.
+- `app/dialogs.rs`: manual program creation and persistence interaction.
+- `library.rs`: `LibraryEntry` data representation and bundled suggestions.
+- `theme.rs`: six theme definitions and semantic theme tokens.
+- `ui.rs`: reusable egui components and glass-aware component styling.
+- `db/`: SQLite connection, preference storage, and migrations.
+
+The profile-management module and its UI/state have been removed from the active application. Existing profile files, if present in a user's configuration directory, are not opened, modified, or deleted by this change.
+
+### User Programs persistence (interim)
+
+User-added programs continue to be serialized as `Vec<LibraryEntry>` under SQLite preference key `library_user_entries`. The `LibraryEntry` fields and serde representation remain `id`, `name`, `description`, and optional `website`. Bundled suggestions remain compiled from `config/default_tools.json` and are not written into the user collection. This preference-blob implementation is retained for compatibility and is explicitly interim; PROMPT 04 may replace it only through a reviewed, non-destructive migration.

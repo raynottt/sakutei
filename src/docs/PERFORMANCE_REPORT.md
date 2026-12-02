@@ -137,3 +137,14 @@ Prompt 03 source implementation is present on its review branch. Owner visual re
 The visual redesign uses vector painting for the brand mark and editorial landscape motif. It adds no image assets, font packages, renderer, or runtime dependency. Theme palettes are static registry data; changing a theme applies the selected style and performs one SQLite preference write. Static labels are reused through a finite UI-thread `Arc<RichText>` cache keyed by text, size, emphasis, and semantic color. Static decoration does not schedule continuous repaints.
 
 No post-redesign Windows memory or CPU measurement is recorded here. The owner-reported 100.7 MB idle baseline remains the comparison point; the Prompt 02 targets and Prompt 03 regression acceptance are not claimed as achieved.
+
+
+## PROMPT 03.5 stabilization addendum
+
+- Rendering iterates borrowed slices of bundled or user entries instead of cloning the full selected collection each frame.
+- The inspector borrows the selected `LibraryEntry`; it only creates an owned URL string when the user activates the website action.
+- Program removal uses a single removed-record value for rollback rather than cloning the full user collection.
+- User Programs continue to use SQLite preference key `library_user_entries` and the unchanged serde representation.
+- Profile management is no longer active application functionality. Existing external profile files are left untouched.
+- No Windows runtime profiler execution or controlled memory capture was available during this source-only stabilization pass. Private Working Set, total Working Set, and Private Bytes remain **UNVERIFIED**; no memory improvement is claimed.
+- GPU visual regression screenshots and interactive Windows runtime checks remain **UNVERIFIED**. Renderer initialization, WGPU feature selection, PrismGlass installation, and six-theme definitions were preserved in source, but source inspection is not a substitute for runtime visual verification.

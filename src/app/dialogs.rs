@@ -1,7 +1,7 @@
 use super::*;
 
 impl SakuteiApp {
-    fn persist_user_items(&self) -> Result<(), String> {
+    pub(super) fn persist_user_items(&self) -> Result<(), String> {
         self.database
             .set_preference("library_user_entries", &self.user_items)
             .map_err(|error| format!("Could not save your collection: {error}"))
@@ -83,7 +83,7 @@ impl SakuteiApp {
         }
     }
 
-    fn draw_add_item_dialog(&mut self, context: &egui::Context) {
+    pub(super) fn draw_add_item_dialog(&mut self, context: &egui::Context) {
         if !self.add_item_dialog_open {
             return;
         }
