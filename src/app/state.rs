@@ -2,7 +2,13 @@ use std::sync::Arc;
 
 use egui_prismglass::blur_wgpu::WgpuBlurProvider;
 
-use crate::{catalog::CatalogEntry, db::Database, theme::ThemeId};
+use crate::{
+    catalog::{
+        CatalogEntry, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter, CategoryId,
+    },
+    db::Database,
+    theme::ThemeId,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct WorkspaceLayout {
@@ -34,6 +40,16 @@ pub struct SakuteiApp {
     pub(super) preview_input: String,
     pub(super) preview_feedback: &'static str,
     pub(super) preview_search: String,
+    pub(super) search_query: String,
+    pub(super) normalized_search_query: String,
+    pub(super) search_index: CatalogSearchIndex,
+    pub(super) visible_keys: Vec<CatalogSelectionKey>,
+    pub(super) visible_count_label: String,
+    pub(super) category_filter: CategoryFilter,
+    pub(super) selected_programs: Vec<CatalogSelectionKey>,
+    pub(super) selection_count_label: String,
+    pub(super) selection_review_open: bool,
+    pub(super) selection_error: Option<String>,
     pub(super) navigation_expanded: bool,
     pub(super) inspector_expanded: bool,
     pub(super) active_section: WorkspaceSection,
@@ -44,6 +60,7 @@ pub struct SakuteiApp {
     pub(super) new_item_name: String,
     pub(super) new_item_description: String,
     pub(super) new_item_website: String,
+    pub(super) new_item_category: Option<CategoryId>,
     pub(super) add_item_error: Option<String>,
     pub(super) theme_save_failed: bool,
 }

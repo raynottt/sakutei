@@ -48,6 +48,12 @@ impl SakuteiApp {
         if self.active_section != section {
             self.active_section = section;
             self.selected_item_id = None;
+            if section == WorkspaceSection::Suggested
+                && self.category_filter == crate::catalog::CategoryFilter::Uncategorized
+            {
+                self.category_filter = crate::catalog::CategoryFilter::All;
+            }
+            self.refresh_visible_entries();
             self.add_item_error = None;
         }
     }

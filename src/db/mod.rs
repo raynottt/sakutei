@@ -812,6 +812,116 @@ mod tests {
     }
 
     #[test]
+    fn catalog_selection_preference_survives_database_reopening() {
+        use crate::catalog::selection::CatalogSelectionKey;
+
+        let path = TestDatabasePath::new();
+        let entry = test_entry("user-selected", "Selected Tool");
+        let expected = vec![CatalogSelectionKey::new(
+            entry.id.clone(),
+            EntryOrigin::UserOwned,
+        )];
+        {
+            let database = Database::open(path.as_path()).unwrap();
+            database.catalog().add_user_program(&entry).unwrap();
+            database
+                .set_preference("catalog_selection_v1", &expected)
+                .unwrap();
+        }
+
+        let database = Database::open(path.as_path()).unwrap();
+        assert_eq!(
+            database
+                .get_preference::<Vec<CatalogSelectionKey>>("catalog_selection_v1")
+                .unwrap(),
+            Some(expected)
+        );
+    }
+
+    #[test]
+    fn deleting_a_user_program_and_selection_is_atomic_on_preference_write_failure() {
+        use crate::catalog::selection::CatalogSelectionKey;
+
+        let path = TestDatabasePath::new();
+        let database = Database::open(path.as_path()).unwrap();
+        let entry = test_entry("user-atomic", "Atomic Tool");
+        database.catalog().add_user_program(&entry).unwrap();
+        let stored = vec![CatalogSelectionKey::new(
+            entry.id.clone(),
+            EntryOrigin::UserOwned,
+        )];
+        database
+            .set_preference("catalog_selection_v1", &stored)
+            .unwrap();
+        database
+            .connection
+            .execute_batch(
+                "
+                CREATE TRIGGER reject_catalog_selection
+                BEFORE UPDATE ON user_preferences
+                WHEN OLD.key = 'catalog_selection_v1'
+                BEGIN
+                    SELECT RAISE(ABORT, 'simulated selection preference failure');
+                END;
+                ",
+            )
+            .unwrap();
+
+        let result = database.catalog().remove_user_program_and_update_preference(
+            &entry.id,
+            "catalog_selection_v1",
+            &Vec::<CatalogSelectionKey>::new(),
+        );
+        assert!(result.is_err());
+
+        assert_eq!(
+            database.catalog().get_user_program(&entry.id).unwrap(),
+            Some(entry)
+        );
+        assert_eq!(
+            database
+                .get_preference::<Vec<CatalogSelectionKey>>("catalog_selection_v1")
+                .unwrap(),
+            Some(stored)
+        );
+    }
+
+    #[test]
+    fn deleting_a_user_program_and_selection_commits_together() {
+        use crate::catalog::selection::CatalogSelectionKey;
+
+        let path = TestDatabasePath::new();
+        let database = Database::open(path.as_path()).unwrap();
+        let entry = test_entry("user-atomic-ok", "Atomic Tool");
+        database.catalog().add_user_program(&entry).unwrap();
+        let selection = vec![CatalogSelectionKey::new(
+            entry.id.clone(),
+            EntryOrigin::UserOwned,
+        )];
+        database
+            .set_preference("catalog_selection_v1", &selection)
+            .unwrap();
+
+        assert!(
+            database
+                .catalog()
+                .remove_user_program_and_update_preference(
+                    &entry.id,
+                    "catalog_selection_v1",
+                    &Vec::<CatalogSelectionKey>::new(),
+                )
+                .unwrap()
+        );
+        assert_eq!(database.catalog().get_user_program(&entry.id).unwrap(), None);
+        assert_eq!(
+            database
+                .get_preference::<Vec<CatalogSelectionKey>>("catalog_selection_v1")
+                .unwrap(),
+            Some(Vec::new())
+        );
+    }
+
+    #[test]
     fn repository_rejects_bundled_origin_and_invalid_fields() {
         let path = TestDatabasePath::new();
         let database = Database::open(path.as_path()).unwrap();

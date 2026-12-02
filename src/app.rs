@@ -5,9 +5,11 @@ use egui_prismglass::{
 
 mod design_preview;
 mod dialogs;
+mod catalog_state;
 mod inspector;
 mod library_view;
 mod navigation;
+mod selection;
 mod shell;
 mod state;
 
@@ -16,6 +18,10 @@ pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
+    catalog::{
+        CATALOG_SELECTION_PREFERENCE, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter,
+        EntryOrigin, MAX_CATALOG_SELECTION, normalize_selection,
+    },
     db::Database,
     library::bundled_entries,
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
@@ -53,6 +59,56 @@ impl SakuteiApp {
             .list_user_programs()
             .map_err(|error| format!("could not load your collection: {error}"))?;
 
+        let (stored_selection, mut selection_error) =
+            match database.get_preference::<Vec<CatalogSelectionKey>>(
+                CATALOG_SELECTION_PREFERENCE,
+            ) {
+                Ok(Some(selection)) => (selection, None),
+                Ok(None) => (Vec::new(), None),
+                Err(error) => (
+                    Vec::new(),
+                    Some(format!(
+                        "Saved selection could not be read; no programs were restored: {error}"
+                    )),
+                ),
+            };
+        let bounded_stored = stored_selection
+            .iter()
+            .take(MAX_CATALOG_SELECTION)
+            .cloned()
+            .collect::<Vec<_>>();
+        if stored_selection.len() > MAX_CATALOG_SELECTION {
+            selection_error = Some(format!(
+                "Saved selection exceeded the {}-program safety limit and was normalized.",
+                MAX_CATALOG_SELECTION
+            ));
+        }
+        let normalized_selection =
+            normalize_selection(&bounded_stored, &default_items, &user_items);
+        let selected_programs = if normalized_selection != stored_selection {
+            match database.set_preference(CATALOG_SELECTION_PREFERENCE, &normalized_selection) {
+                Ok(()) => normalized_selection,
+                Err(error) => {
+                    selection_error = Some(format!(
+                        "Saved selection needs cleanup, but the database rejected the update: {error}"
+                    ));
+                    bounded_stored
+                }
+            }
+        } else {
+            bounded_stored
+        };
+
+        let search_index = CatalogSearchIndex::new(&default_items, &user_items);
+        let visible_keys = search_index.matching_keys(
+            EntryOrigin::BundledSuggested,
+            "",
+            CategoryFilter::All,
+        );
+        let visible_count_label =
+            format!("{}/{} PROGRAMS", visible_keys.len(), default_items.len());
+        let selection_count_label = format!("{} SELECTED", selected_programs.len());
+
         Ok(Self {
             database,
             blur_provider,
@@ -61,6 +117,16 @@ impl SakuteiApp {
             preview_input: String::new(),
             preview_feedback: "No preview interaction yet.",
             preview_search: String::new(),
+            search_query: String::new(),
+            normalized_search_query: String::new(),
+            search_index,
+            visible_keys,
+            visible_count_label,
+            category_filter: CategoryFilter::All,
+            selected_programs,
+            selection_count_label,
+            selection_review_open: false,
+            selection_error,
             navigation_expanded: false,
             inspector_expanded: false,
             active_section: WorkspaceSection::Suggested,
@@ -71,6 +137,7 @@ impl SakuteiApp {
             new_item_name: String::new(),
             new_item_description: String::new(),
             new_item_website: String::new(),
+            new_item_category: None,
             add_item_error: None,
             theme_save_failed: false,
         })
@@ -103,6 +170,7 @@ impl SakuteiApp {
         let colors = self.tokens();
         let active_theme = self.theme();
         let mut selected_theme = self.theme_id;
+        let mut search_changed = false;
 
         egui::Panel::top("sakutei_header")
             .resizable(false)
@@ -147,6 +215,13 @@ impl SakuteiApp {
                             );
                             if title_drag.drag_started() {
                                 context.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                            }
+
+                            if screen_width >= 1024.0 {
+                                ui.add_space(12.0);
+                                let search_width = (ui.available_width() - 390.0)
+                                    .clamp(150.0, 300.0);
+                                search_changed = self.draw_header_search(ui, search_width);
                             }
 
                             if screen_width < 1024.0
@@ -257,16 +332,41 @@ impl SakuteiApp {
                                 });
                             });
                         });
+                        if screen_width < 1024.0 {
+                            ui.add_space(4.0);
+                            let search_width = ui.available_width();
+                            search_changed = self.draw_header_search(ui, search_width);
+                        }
                     },
                 );
             });
 
+        if search_changed {
+            self.update_search_query();
+        }
         if selected_theme != self.theme_id {
             self.select_theme(selected_theme, context);
         }
     }
 
-    fn draw_status_bar(&self, ui: &mut egui::Ui) {
+    fn draw_header_search(&mut self, ui: &mut egui::Ui, width: f32) -> bool {
+        let response = ui.add_sized(
+            [width.max(96.0), 34.0],
+            egui::TextEdit::singleline(&mut self.search_query)
+                .id(egui::Id::new("sakutei-catalog-search"))
+                .hint_text("Search programs…")
+                .desired_width(width.max(96.0)),
+        );
+        let mut changed = response.changed();
+        response.on_hover_text("Search names, descriptions, websites and categories");
+        if !self.search_query.is_empty() && ui.small_button("×").on_hover_text("Clear search").clicked() {
+            self.search_query.clear();
+            changed = true;
+        }
+        changed
+    }
+
+    fn draw_status_bar(&mut self, ui: &mut egui::Ui) {
         let colors = self.tokens();
 
         egui::Panel::bottom("sakutei_operation_bar")
@@ -277,20 +377,56 @@ impl SakuteiApp {
                     ui,
                     |ui| {
                         ui.horizontal(|ui| {
-                            status_pill(ui, "PERSONAL WORKSPACE", StatusTone::Neutral, colors);
-                            ui.add_space(8.0);
-                            ui.label(cached_text(
-                                "Your programs are saved locally.",
-                                10.5,
-                                colors.text_secondary,
-                                false,
-                            ));
+                            if self.selected_programs.is_empty() {
+                                status_pill(
+                                    ui,
+                                    "NO PROGRAMS SELECTED",
+                                    StatusTone::Neutral,
+                                    colors,
+                                );
+                                ui.add_space(8.0);
+                                ui.label(cached_text(
+                                    "Choose the tools you want to review.",
+                                    10.5,
+                                    colors.text_secondary,
+                                    false,
+                                ));
+                            } else {
+                                ui.label(
+                                    egui::RichText::new(&self.selection_count_label)
+                                    .size(10.0)
+                                    .strong()
+                                    .color(colors.accent.to_color32()),
+                                );
+                                ui.add_space(8.0);
+                                ui.label(cached_text(
+                                    "Your selected personalization tools.",
+                                    10.5,
+                                    colors.text_secondary,
+                                    false,
+                                ));
+                            }
+
+                            if self.selection_error.is_some() {
+                                ui.add_space(8.0);
+                                status_pill(ui, "SELECTION NEEDS ATTENTION", StatusTone::Error, colors);
+                            }
 
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if (!self.selected_programs.is_empty()
+                                    || self.selection_error.is_some())
+                                    && styled_button(
+                                        ui,
+                                        "Review selection",
+                                        ButtonKind::Secondary,
+                                        colors,
+                                    )
+                                    .clicked()
+                                {
+                                    self.selection_review_open = true;
+                                }
                                 if self.theme_save_failed {
                                     status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
-                                } else {
-                                    muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
                                 }
                             });
                         });

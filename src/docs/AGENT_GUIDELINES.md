@@ -23,6 +23,10 @@ You are the implementation agent for SAKUTEI. Treat the project documents in thi
 - Suggested entries come only from the schema-versioned bundled JSON config. User Programs are stored as normalized, user-owned SQLite records. Never duplicate suggestions into the user table or place program names/categories in the sidebar.
 - Preserve legacy profile files untouched; do not read, modify, migrate, or delete them.
 - The catalog model uses explicit BundledSuggested / UserOwned origin and the seven fixed optional category IDs. Categories are metadata, not navigation.
+- Main catalog search/filter is an in-memory derived index; do not add SQLite queries or full CatalogEntry clones to per-frame rendering.
+- Keep Inspector selection separate from ordered, origin-qualified multi-selection persisted under catalog_selection_v1. Selection is capped at 128 keys and must not be cleared by navigation, search, or category filters.
+- Removing a selected User Program must update its row and selection preference atomically in SQLite; on failure, preserve both row and in-memory selection.
+- PROMPT 05 ends at Review Selection. Do not add an Install button, operation queue, installer, progress state, GitHub release discovery, or compatibility claims.
 - No category-tree navigation, profile management, game archive, generic optimizer, or arbitrary script runner.
 - Six app themes: SORA, MATCHA, FUJI, HINOKI, SUIREN, KOHAKU.
 - Visual identity: Visual Atelier × Japanese Editorial; do not reuse SHIORI branding or its red palette.

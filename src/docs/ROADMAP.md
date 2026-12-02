@@ -52,13 +52,19 @@ This roadmap defines the approved implementation order. Complete and validate ea
 **Exit:** the catalog domain, bundled loader, schema v2, repository operations, rollback guarantees, and Windows validation are tested; user-data preservation is demonstrated with fixtures.
 
 ## Stage 05 — Main Catalog UI
-- Implement the single-list catalog experience, search, item details, explicit checkboxes, and selection summary.
-- Keep exactly two destinations: Suggested and User Programs. Do not add category navigation or restore profile destinations.
-- Label all unevaluated candidates as research targets and unknown compatibility as unknown.
-- Clearly label placeholders and unknown data; do not fabricate screenshots, metadata, or endorsements.
-- Preserve the approved design system and single-workspace product boundary.
+- Integrate compact search into the existing header. Search the active destination across name, description, website reference, and category display name using Unicode-aware case-insensitive substring matching.
+- Build a derived in-memory search index from stable IDs and normalized searchable fields. Refresh it only when the query, destination, category filter, or source catalog changes; never query SQLite in the frame loop.
+- Add the seven fixed category filters in CategoryId::ALL order and a User Programs-only Uncategorized filter. Combine search and category filters without changing the two-destination navigation or the source display order.
+- Preserve the existing horizontal Liquid Glass program rows. Keep the row content/Inspector action separate from the explicit keyboard-accessible multi-selection checkbox.
+- Persist an ordered, bounded set of origin-qualified keys under user_preferences key catalog_selection_v1. Reconcile stale/duplicate keys at startup and preserve the user's insertion order.
+- Keep Inspector selection separate from multi-program selection. Search, filters, and navigation must not clear multi-selection.
+- Turn the existing bottom operation area into a selected-count summary and Review Selection dialog. Review may remove individual keys but must not expose an Install action or fake progress.
+- Extend Add Program with optional CategoryId selection. Keep the existing validation and normalized SQLite repository; new records are immediately indexed and are never auto-selected.
+- Show origin, category, website, version/compatibility status, and the explicit not-implemented installation state in Inspector.
+- Preserve exactly two destinations, the WGPU/PrismGlass renderer, all six themes, and the approved geometry.
+- Keep GUI runtime, accessibility, DPI, Liquid Glass visual, and memory acceptance claims unverified until they have actual Windows evidence.
 
-**Exit:** users can browse, inspect, search, filter, and explicitly select catalog entries without installation functionality.
+**Exit:** users can browse, inspect, search, filter, add, select, and review entries; selection persists and is reconciled safely; installation remains unavailable. The owner reviews the running application before Stage 06.
 
 ## Stage 06 — Upstream Integration Research
 - Research each initial catalog target using official repositories, vendor documentation, and release pages.

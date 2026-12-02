@@ -15,14 +15,16 @@ Do not introduce Tauri, Electron, or a WebView shell. Keep WGPU isolated behind 
 Keep responsibilities separated; exact module names may evolve after Stage 02.
 
 - **app.rs:** application construction, theme switching, shared Liquid Glass backdrop setup, and theme-material configuration.
-- **app/state.rs:** application state, active destination, selected program, theme and transient dialog/preview state.
+- **app/state.rs:** application state, active destination, Inspector program ID, search/filter state, derived visible keys, origin-qualified multi-selection, theme and transient dialog/preview state.
 - **app/shell.rs:** native eframe shell, top-level panel composition, window controls and resize handling.
 - **app/navigation.rs:** the two approved destinations and navigation interactions.
 - **app/library_view.rs:** Suggested/User Programs lists and compact horizontal program rows.
 - **app/inspector.rs:** selected program details and contextual actions; selected records are borrowed during rendering.
-- **app/dialogs.rs:** manual program creation, validation and persistence interaction.
+- **app/dialogs.rs:** manual program creation, optional category selection, validation and persistence interaction.
+- **app/catalog_state.rs:** active-destination search/filter refresh over the derived in-memory index.
+- **app/selection.rs:** selection preference updates, stable selection bounds, and the Review Selection dialog.
 - **app/design_preview.rs:** development-only component and six-theme showcase.
-- **catalog:** typed CatalogEntry, explicit EntryOrigin, the fixed category taxonomy, and reusable validation.
+- **catalog:** typed CatalogEntry, explicit serializable EntryOrigin, fixed category taxonomy, reusable validation, search index, category filters, and origin-qualified selection keys.
 - **library.rs:** versioned bundled catalog decoder and legacy LibraryEntry shape used only for migration compatibility.
 - **db/catalog.rs:** typed repository operations for normalized User Programs; no raw SQL escapes into UI modules.
 - **ui:** egui views, widgets, theme tokens, accessibility and input handling.
@@ -160,3 +162,28 @@ Database::catalog() exposes a concrete CatalogRepository. Its methods list, retr
 ### Renderer and interface preservation
 
 PROMPT 04 retains the approved WGPU + egui-prismglass rendering path and all six themes. The central workspace scroll area uses a solid egui scrollbar, which allocates a separate right-side lane instead of drawing over text and program rows. Track and thumb use theme-controlled extreme_bg_color and widget-state fills; the scrollbar uses the existing theme style and does not introduce separate hard-coded palette values.
+
+
+## 12. Main catalog experience — PROMPT 05
+
+### Search index and filtering
+
+`CatalogSearchIndex` is derived from the currently loaded Suggested and User Programs sources. It stores stable origin-qualified keys and normalized name, description, website, and category-label strings; it does not clone CatalogEntry collections. Unicode lowercase normalization runs when the index is built or when the query changes. The active destination chooses the corresponding index slice. Category filtering is applied in memory and retains index/source order.
+
+The UI stores the raw header query and its normalized form separately. The derived visible key list is refreshed only when the query, active destination, category filter, or catalog contents change. Per-frame UI rendering only resolves borrowed entries from the source vectors; it does not query SQLite or rebuild normalized text.
+
+### Inspector and multi-selection separation
+
+`selected_item_id` remains the Inspector selection. Multi-selection is an independent ordered vector of `CatalogSelectionKey { id, origin }`. `EntryOrigin` has explicit serde kebab-case values `bundled-suggested` and `user-owned`. A key can therefore distinguish identical IDs across the two source collections. The selection is bounded to 128 keys and persisted in `user_preferences.catalog_selection_v1`; it is not a catalog table or an operation queue.
+
+At startup, stored keys are checked against both currently loaded sources. Stale keys and duplicates are pruned in first-seen order. A normalized preference is written only when it differs from the stored value. Search, category, and destination changes do not mutate selection.
+
+### Atomic User Program deletion
+
+When a User Program is selected, Inspector deletion computes the next selection and calls `CatalogRepository::remove_user_program_and_update_preference`. This method uses one SQLite transaction for the row deletion and preference upsert. Any failure rolls the transaction back; the UI commits its in-memory removal only after SQLite confirms success.
+
+### Add Program and review
+
+Add Program writes the optional CategoryId through the existing normalized repository. On success, the in-memory search index is rebuilt, the new item is available for inspection/search/filtering, and no multi-selection is added automatically.
+
+Review Selection borrows currently resolved entries by origin-qualified key and displays their origin/category in persisted order. It permits removal from selection only. Installation remains explicitly unimplemented.

@@ -1,4 +1,5 @@
 use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
 
 use crate::catalog::{CatalogEntry, CategoryId, EntryOrigin, validation::validate_entry};
 
@@ -83,10 +84,46 @@ impl CatalogRepository<'_> {
         Ok(())
     }
 
+    #[cfg(test)]
     pub fn remove_user_program(&self, id: &str) -> DatabaseResult<bool> {
         let removed = self
             .connection
             .execute("DELETE FROM user_programs WHERE id = ?1", [id])?;
+        Ok(removed > 0)
+    }
+
+    /// Deletes a user-owned record and writes the reconciled selection preference
+    /// in one SQLite transaction. If either statement fails, both changes roll back.
+    pub fn remove_user_program_and_update_preference<T>(
+        &self,
+        id: &str,
+        preference_key: &str,
+        value: &T,
+    ) -> DatabaseResult<bool>
+    where
+        T: Serialize,
+    {
+        let serialized = serde_json::to_string(value)?;
+        let transaction = self.connection.unchecked_transaction()?;
+        let removed = transaction.execute(
+            "DELETE FROM user_programs WHERE id = ?1",
+            [id],
+        )?;
+
+        if removed > 0 {
+            transaction.execute(
+                "
+                INSERT INTO user_preferences (key, value_json)
+                VALUES (?1, ?2)
+                ON CONFLICT(key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                ",
+                params![preference_key, serialized],
+            )?;
+        }
+
+        transaction.commit()?;
         Ok(removed > 0)
     }
 }

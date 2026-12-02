@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::catalog::{CatalogSelectionKey, EntryOrigin};
+
 impl SakuteiApp {
     pub(super) fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
@@ -55,6 +57,17 @@ impl SakuteiApp {
                                 },
                                 colors,
                             );
+                            if let Some(category) = entry.category_id {
+                                inspector_meta_row(
+                                    ui,
+                                    "Category",
+                                    category.display_name(),
+                                    colors,
+                                );
+                            } else {
+                                inspector_meta_row(ui, "Category", "Uncategorized", colors);
+                            }
+                            inspector_meta_row(ui, "Installation", "Not implemented", colors);
                             ui.add_space(16.0);
                             ui.separator();
                             ui.add_space(12.0);
@@ -180,18 +193,40 @@ impl SakuteiApp {
             && let Some(id) = selected_id
             && let Some(index) = self.user_items.iter().position(|entry| entry.id == id)
         {
-            match self.database.catalog().remove_user_program(id) {
+            let user_key = CatalogSelectionKey::new(id, EntryOrigin::UserOwned);
+            let next_selection = self
+                .selected_programs
+                .iter()
+                .filter(|key| *key != &user_key)
+                .cloned()
+                .collect::<Vec<_>>();
+            match self
+                .database
+                .catalog()
+                .remove_user_program_and_update_preference(
+                    id,
+                    CATALOG_SELECTION_PREFERENCE,
+                    &next_selection,
+                )
+            {
                 Ok(true) => {
                     self.user_items.remove(index);
+                    self.selected_programs = next_selection;
+                    self.selection_count_label =
+                        format!("{} SELECTED", self.selected_programs.len());
                     self.selected_item_id = None;
+                    self.selection_error = None;
                     self.add_item_error = None;
+                    self.rebuild_catalog_search_index();
                 }
                 Ok(false) => {
                     self.add_item_error =
                         Some("This program was already removed from your database.".to_owned());
                 }
                 Err(error) => {
-                    self.add_item_error = Some(format!("Could not remove this program: {error}"));
+                    self.add_item_error = Some(format!(
+                        "Could not remove this program or clear its saved selection: {error}"
+                    ));
                 }
             }
         }

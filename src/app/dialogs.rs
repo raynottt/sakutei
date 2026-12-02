@@ -1,6 +1,6 @@
 use super::*;
 
-use crate::catalog::CatalogEntry;
+use crate::catalog::{CatalogEntry, CategoryFilter, CategoryId};
 
 impl SakuteiApp {
     fn commit_new_item(&mut self) {
@@ -45,7 +45,7 @@ impl SakuteiApp {
                 description.chars().take(180).collect()
             },
             website,
-            None,
+            self.new_item_category,
         );
         if let Err(error) = crate::catalog::validation::validate_entry(&entry) {
             self.add_item_error = Some(error.to_string());
@@ -57,9 +57,17 @@ impl SakuteiApp {
                 self.user_items.push(entry);
                 self.active_section = WorkspaceSection::UserPrograms;
                 self.selected_item_id = Some(id);
+                self.search_query.clear();
+                self.normalized_search_query.clear();
+                self.category_filter = self
+                    .new_item_category
+                    .map(CategoryFilter::Category)
+                    .unwrap_or(CategoryFilter::All);
+                self.rebuild_catalog_search_index();
                 self.new_item_name.clear();
                 self.new_item_description.clear();
                 self.new_item_website.clear();
+                self.new_item_category = None;
                 self.add_item_error = None;
                 self.add_item_dialog_open = false;
             }
@@ -109,6 +117,29 @@ impl SakuteiApp {
                         .hint_text("https://… (optional)")
                         .desired_width(f32::INFINITY),
                 );
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new("CATEGORY").size(9.5).strong());
+                egui::ComboBox::from_id_salt("sakutei-new-program-category")
+                    .selected_text(
+                        self.new_item_category
+                            .map(CategoryId::display_name)
+                            .unwrap_or("Uncategorized"),
+                    )
+                    .width(f32::INFINITY)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut self.new_item_category,
+                            None,
+                            "Uncategorized",
+                        );
+                        for category in CategoryId::ALL {
+                            ui.selectable_value(
+                                &mut self.new_item_category,
+                                Some(category),
+                                category.display_name(),
+                            );
+                        }
+                    });
                 if let Some(error) = self.add_item_error.as_ref() {
                     ui.add_space(6.0);
                     ui.colored_label(colors.error.to_color32(), error);

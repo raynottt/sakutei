@@ -23,6 +23,7 @@ impl eframe::App for SakuteiApp {
 
         self.draw_workspace(ui);
         self.draw_add_item_dialog(&context);
+        self.draw_selection_review_dialog(&context);
 
         if !self.tokens().is_dark {
             ui.painter().rect_stroke(

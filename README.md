@@ -32,7 +32,7 @@
 
 ---
 
-> **Project status:** The native foundation, unified collection UI, six-theme design system, and initial performance optimization are in place. Curated app references are browsable now; audited catalog discovery, compatibility checks, and installation integrations remain later stages.
+> **Project status:** The native foundation, six-theme Liquid Glass design system, SQLite catalog, searchable/category-filtered collections, and persistent multi-program selection are implemented. The current catalog supports inspection and selection review only; upstream research, compatibility evaluation, and installation integrations remain later stages.
 
 ## The idea
 
@@ -49,11 +49,11 @@ SAKUTEI has exactly two top-level destinations:
 1. **Suggested** — the 12 owner-curated program references loaded from the versioned bundled catalog.
 2. **User Programs** — program references personally added by the user and stored in normalized SQLite tables.
 
-Categories are optional metadata for future search and filtering, never sidebar destinations. Suggested data remains bundled and is not copied into the user's database. Desktop profile management is outside the approved product scope; legacy profile files are left untouched and are not loaded.
+Categories are optional metadata for in-page filtering and search, never sidebar destinations. Search and category filters apply to the active destination; they do not alter or clear selected programs. Suggested data remains bundled and is not copied into the user's database. Desktop profile management is outside the approved product scope; legacy profile files are left untouched and are not loaded.
 
 ## Catalog data architecture
 
-The catalog domain distinguishes BundledSuggested from UserOwned entries. The bundled configuration uses schema version 1 and preserves the 12 curated IDs. User Programs are stored in the normalized user_programs SQLite table; migration v2 imports the earlier library_user_entries JSON preference transactionally and preserves its exact serialized value under library_user_entries_legacy_v1. Seven fixed category IDs are optional metadata, not navigation. A website is only a reference and does not certify publisher identity or source authenticity.
+The catalog domain distinguishes BundledSuggested from UserOwned entries. The bundled configuration uses schema version 1 and preserves the 12 curated IDs. User Programs are stored in the normalized user_programs SQLite table; migration v2 imports the earlier library_user_entries JSON preference transactionally and preserves its exact serialized value under library_user_entries_legacy_v1. Seven fixed category IDs are optional metadata, not navigation. Multi-selection is persisted separately under catalog_selection_v1 as an ordered list of stable (origin, ID) keys and reconciled against current records at startup. A website is only a reference and does not certify publisher identity or source authenticity.
 
 ## Product principles
 
@@ -136,9 +136,10 @@ Also see [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Cond
 - **Prompt 02 — Performance Engineering & Memory Optimization:** source-level allocation optimization implemented. The owner-reported idle memory baseline is 100.7 MB; formal Windows process-counter acceptance remains unverified.
 - **Prompt 03 — Complete Visual Redesign & Design System:** the six-theme semantic system, responsive application shell, component styles, and design preview are implemented. Visual and Windows runtime acceptance remain subject to project-owner review.
 - **Prompt 03.5 — Codebase Stabilization:** active navigation and application state are limited to Suggested and User Programs; profile functionality is out of scope.
-- **Prompt 04 — Catalog Domain & SQLite Architecture:** versioned bundled catalog, typed domain model, normalized User Programs persistence, and transactional legacy-data migration are implemented in source. Windows CI and owner runtime review remain acceptance gates.
+- **Prompt 04 — Catalog Domain & SQLite Architecture:** versioned bundled catalog, typed domain model, normalized User Programs persistence, and transactional legacy-data migration are implemented in source.
+- **Prompt 05 — Main Catalog Experience:** active-destination Unicode-aware search, seven category filters plus User Programs Uncategorized, independent row checkboxes, origin-qualified persistent selection, and a review dialog are implemented. Installation is intentionally not available. Windows runtime, accessibility, and visual review remain owner acceptance gates.
 
-Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only. The main application uses a single-list collection with a versioned bundled Suggested catalog and normalized SQLite User Programs; these are references, not installation integrations.
+Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only. The main application uses a single-list collection with a versioned bundled Suggested catalog and normalized SQLite User Programs. Search and filters operate on an in-memory derived index; selection is reviewed locally and is not an installation request.
 
 A successful compilation alone does not establish Windows runtime, visual, accessibility, or performance acceptance. See [Roadmap](src/docs/ROADMAP.md), [Design System](src/docs/DESIGN_SYSTEM.md), and the [Performance Report](src/docs/PERFORMANCE_REPORT.md).
 
