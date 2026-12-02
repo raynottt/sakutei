@@ -19,7 +19,7 @@ The upstream maintainer confirms the exact NSIS command in https://github.com/ra
 windhawk_setup.exe /S /STANDARD
 ~~~
 
-Maintainer says `/PORTABLE` can replace `/STANDARD`; optional `/D=PATH` is last and unquoted. This is publisher-maintainer evidence, not a generic NSIS guess. Standard mode installs for all users. Publisher issue responses describe restricted ACLs on `C:\\ProgramData\\Windhawk` and an elevated UI; scheduled task `WindhawkRunUITask` launches the UI elevated (https://github.com/ramensoftware/windhawk/issues/1126 and https://github.com/ramensoftware/windhawk/issues/108). The operation plan must disclose these system/privilege effects.
+Maintainer says `/PORTABLE` can replace `/STANDARD`; optional `/D=PATH` is last and unquoted. This is publisher-maintainer evidence, not a generic NSIS guess. Standard mode installs for all users. Publisher issue responses describe restricted ACLs on `C:\ProgramData\Windhawk` and an elevated UI; scheduled task `WindhawkRunUITask` launches the UI elevated (https://github.com/ramensoftware/windhawk/issues/1126 and https://github.com/ramensoftware/windhawk/issues/108). The operation plan must disclose these system/privilege effects.
 
 Stable unattended update/uninstall arguments, stable signer identity and complete cleanup behavior were not established. Windhawk 2.0 beta introduces `windhawk-cli.exe` functions for mod install/update/remove/enable/disable, repository query, platform updates, backup/restore; these must not be assumed for stable 1.7.3. Standard mode and portable mode have different data locations. Do not elevate the whole SAKUTEI process.
 
