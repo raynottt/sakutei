@@ -12,6 +12,7 @@
     {"id":"uwidgets","name":"uWidgets","description":"Initial research candidate. Official source and Windows compatibility still need review.","website":null,"category_id":"widgets"},
     {"id":"rainmeter","name":"Rainmeter","description":"Desktop skins, system monitors and audio visualizers for a deeply customizable Windows desktop.","website":"https://www.rainmeter.net/","category_id":"widgets"},
     {"id":"lively-wallpaper","name":"Lively Wallpaper","description":"Free, open-source animated wallpapers with video, GIF and interactive desktop backgrounds.","website":"https://livelywallpaper.app/","category_id":"appearance"},
+    {"id":"windynamicdesktop","name":"WinDynamicDesktop","description":"A dynamic desktop wallpaper scheduler that changes backgrounds with local sunrise and sunset.","website":"https://windd.info/","category_id":"appearance"},
     {"id":"translucenttb","name":"TranslucentTB","description":"A lightweight utility for translucent and transparent Windows taskbar styles with dynamic states.","website":"https://github.com/TranslucentTB/TranslucentTB","category_id":"taskbar-tweaks"}
   ]
 }

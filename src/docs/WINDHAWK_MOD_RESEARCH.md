@@ -70,3 +70,45 @@ Before Windhawk adapter: verify stable 1.7.3 signer, Windows architecture/OS mat
 - https://github.com/ramensoftware/windhawk-mods/blob/main/mods/windows-11-start-menu-styler.wh.cpp
 - https://github.com/ramensoftware/windows-11-start-menu-styling-guide/issues/451
 - https://github.com/ramensoftware/windhawk-mods/blob/main/mods/win10-taskbar-on-win11-24h2.wh.cpp
+
+## 6. Additional current mod candidates verified from upstream source
+
+These are additive candidates, not automatic approvals. Source metadata was checked directly in the official ramensoftware/windhawk-mods repository on 2026-12-02.
+
+### Windows 11 Taskbar Styler
+- Exact mod ID: windows-11-taskbar-styler.
+- Author: m417z; author profile: https://github.com/m417z.
+- Official source: https://github.com/ramensoftware/windhawk-mods/blob/main/mods/windows-11-taskbar-styler.wh.cpp.
+- Metadata version 1.11.2; official repository commit 6f3d126440ecd46f08e48bec2cd9c1e91d3e2919, dated 2026-11-17.
+- Architecture: x86-64. Target: explorer.exe.
+- Install mechanism: Windhawk's curated mod repository/UI in stable 1.7.3; no supported stable CLI install API was confirmed.
+- Risk: native code hooks Explorer/taskbar. Windows cumulative updates or conflicting shell mods can break the taskbar. Its integrated themes are separate configuration/content inputs and need their own source review.
+
+### Windows 11 Start Menu Styler
+- Exact mod ID: windows-11-start-menu-styler.
+- Author: m417z.
+- Official source: https://github.com/ramensoftware/windhawk-mods/blob/main/mods/windows-11-start-menu-styler.wh.cpp.
+- Metadata version 1.8; repository commit cc94527af5fd94115d434ee6af3453295ff57a53, dated 2026-11-01.
+- Architecture: x86-64. Targets: StartMenuExperienceHost.exe, SearchHost.exe, SearchApp.exe.
+- Install mechanism: Windhawk curated mod source; stable 1.7.3 CLI automation not established.
+- Risk: hooks Start/Search processes. Windows build changes can invalidate UI assumptions and interfere with Start/search behavior; test each target Windows build.
+
+### Taskbar Clock Customization
+- Exact mod ID: taskbar-clock-customization.
+- Author: m417z.
+- Official source: https://github.com/ramensoftware/windhawk-mods/blob/main/mods/taskbar-clock-customization.wh.cpp.
+- Metadata version 1.8.1; repository commit fbcec11c935aeb63203a1f4990a4d76c58525c4c, dated 2026-09-30.
+- Architecture: x86-64. Target: explorer.exe. README declares Windows 10 64-bit and Windows 11.
+- Install mechanism: Windhawk curated mod source; no stable CLI automation confirmed.
+- Risk: modifies Explorer taskbar clock and may display network/weather/news/performance data; review network behavior and settings before approval.
+
+### Taskbar height and icon size
+- Exact mod ID: taskbar-icon-size; display name: Taskbar height and icon size.
+- Author: m417z.
+- Official source: https://github.com/ramensoftware/windhawk-mods/blob/main/mods/taskbar-icon-size.wh.cpp.
+- Metadata version 1.3.11; repository commit 3188655e208afff19e3cd85523aaeb949df54315, dated 2026-10-29.
+- Architecture: x86-64. Target: explorer.exe. README states Windows 11 only.
+- Install mechanism: Windhawk curated mod source; no stable CLI automation confirmed.
+- Risk: hooks taskbar sizing/XAML layout. Windows feature updates and taskbar layout changes require a fresh compatibility test.
+
+Every listed mod is not approved. A mod update that changes version, source commit, author, architecture, dependencies or process targets is a new trust and compatibility review. Mod installation, enabling and settings import must require separate explicit confirmation.

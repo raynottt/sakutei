@@ -76,3 +76,45 @@ Updates use the same audited source, signer, package identity and fixed procedur
 ## 9. Fail-closed decision
 
 Any unknown or unverifiable source, repository ID, package ID, architecture, redirect, digest, signature, signer, dependency or installer argument blocks execution. No silent fallback to manual installation exists. Manual use is exceptional only with documented reason, researched alternatives and explicit owner approval of the exact integration.
+
+## 10. GitHub-first source policy
+
+The preferred resolver is the official upstream GitHub repository and its Releases API. SAKUTEI downloads the exact selected asset directly from the audited repository after checking the repository's immutable numeric ID, owner, stable release metadata, architecture and exact asset allowlist. WinGet is a secondary fallback/corroboration source, not the normal resolver/executor when a valid GitHub path exists.
+
+Fallback order:
+1. Audited official GitHub Releases and exact release asset.
+2. Official publisher website/feed when no viable GitHub package exists.
+3. Identity-matched package-manager manifest (WinGet, etc.) only as secondary route or corroboration.
+4. Publisher-documented Store/AppInstaller or other source with exact package identity.
+
+A GitHub API asset digest is an integrity value and is not an independent publisher signature. A WinGet manifest is another untrusted metadata input, not a signature. It can provide exact hash, scope, installer type or documented silent-mode metadata only after it matches the audited upstream package/version/URL.
+
+## 11. Integration-specific security notes
+
+### Seelen UI
+The v2.8.12 GitHub release contains x64/arm64 setup EXEs and SHA-256 digests, while the inspected Seelen.SeelenUI WinGet manifest v2.8.11 contains older MSIX information. Do not apply the older MSIX Publisher/PFN, capability set or install behavior to the newer EXE. The current EXE has no verified publisher-documented quiet arguments, so it remains blocked.
+
+### Nilesoft Shell
+The v1.9.18 package manifest points to versioned official nilesoft.org MSI assets and declares machine scope, self-elevation, /qn, /q, ProductCode and per-architecture SHA-256. This is a website/manifest fallback because the GitHub release has no current binary asset. Expected Authenticode subject and the manifest-to-upstream trust boundary must be reviewed before a privileged run.
+
+### TranslucentTB
+The publisher AppInstaller feed pins bundle identity 28017CharlesMilette.TranslucentTB, Publisher CN=04797BBC-C7BB-462F-9B66-331C81E27C0E, version 2026.4.0.0, GitHub release bundle URI and x64/arm64 VCLibs/UI.Xaml dependencies. The feed includes ForceUpdateFromAnyVersion=true; do not allow that setting to override SAKUTEI's explicit stable-version/downgrade policy. Verify the main bundle and each dependency by package identity, signer, architecture, version and digest before deployment.
+
+### WinDynamicDesktop
+The publisher's Inno script declares a per-user-capable installer and optional startup/.ddw association tasks. The silent procedure comes from the upstream Chocolatey install script and per-user switch from the exact WinGet manifest. Review default task selection and post-install launch in the confirmation screen. Uninstall can offer to delete scripts, themes, settings.json and logs; SAKUTEI must never auto-answer the data deletion prompt.
+
+## 12. Reusable implementation precedent: TSUGU
+
+The owner supplied https://github.com/raynottt/tsugu-windows-toolkit as a reference. Relevant reviewed files:
+- operation queue: https://github.com/raynottt/tsugu-windows-toolkit/blob/main/src/TSUGU.Core/Packages/Operations/PackageOperationQueue.cs
+- installed inventory: https://github.com/raynottt/tsugu-windows-toolkit/blob/main/src/TSUGU.Core/Packages/Operations/InstalledInventory.cs
+- installation/update/uninstall service: https://github.com/raynottt/tsugu-windows-toolkit/blob/main/src/TSUGU.Core/Packages/Operations/InstallationService.cs
+- source/package validation: https://github.com/raynottt/tsugu-windows-toolkit/blob/main/src/TSUGU.Core/Repair/InstallerSources.cs
+- Authenticode/revocation/publisher checks: https://github.com/raynottt/tsugu-windows-toolkit/blob/main/src/TSUGU.Core/Repair/InstallerTrust.cs
+- least-privilege architecture: https://github.com/raynottt/tsugu-windows-toolkit/blob/main/docs/architecture.md
+
+SAKUTEI should reuse the principles (one FIFO queue, exact package inventory, source/hash/signer verification, streamed progress, cancellation semantics and narrowly scoped elevation), not add TSUGU dependencies or copy implementation in this documentation-only phase. SAKUTEI's primary release source remains direct official GitHub Releases.
+
+## 13. Final deny rule
+
+If the exact publisher, immutable source identity, release channel, package asset, architecture, digest, expected signature/publisher, redirect chain, documented install procedure, privilege plan or post-install verification cannot be established, stop before execution and keep the entry HOLD_FOR_REVIEW or UNSUPPORTED. A successful download is never authenticity proof. An installer UI or manual website flow is never an automatic fallback.
