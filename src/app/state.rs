@@ -1,4 +1,12 @@
-use super::*;
+use std::sync::Arc;
+
+use egui_prismglass::blur_wgpu::WgpuBlurProvider;
+
+use crate::{
+    db::Database,
+    library::LibraryEntry,
+    theme::{ThemeDefinition, ThemeId},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct WorkspaceLayout {
@@ -24,7 +32,7 @@ impl WorkspaceLayout {
 
 pub struct SakuteiApp {
     pub(super) database: Database,
-    pub(super) blur_provider: Arc<egui_prismglass::blur_wgpu::WgpuBlurProvider>,
+    pub(super) blur_provider: Arc<WgpuBlurProvider>,
     pub(super) theme_id: ThemeId,
     pub(super) design_preview: bool,
     pub(super) preview_input: String,
