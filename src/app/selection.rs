@@ -110,10 +110,11 @@ impl SakuteiApp {
                                                         }
                                                         EntryOrigin::UserOwned => "USER PROGRAM",
                                                     };
-                                                    let category = entry.category_id.map_or(
-                                                        "Uncategorized",
-                                                        |value| value.display_name(),
-                                                    );
+                                                    let category = entry
+                                                        .category_id
+                                                        .map_or("Uncategorized", |value| {
+                                                            value.display_name()
+                                                        });
                                                     ui.horizontal(|ui| {
                                                         ui.label(
                                                             egui::RichText::new(origin)

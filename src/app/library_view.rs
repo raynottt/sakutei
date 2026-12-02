@@ -359,8 +359,7 @@ impl SakuteiApp {
                     });
                     content_rect = content.response.rect;
                 });
-            },
-        );
+            });
 
         let response = ui.interact(
             content_rect,
@@ -498,7 +497,8 @@ impl SakuteiApp {
                     });
                     content_rect = content.response.rect;
                 });
-            });
+            },
+        );
 
         let response = ui.interact(
             content_rect,
