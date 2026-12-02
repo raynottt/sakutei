@@ -9,6 +9,7 @@ mod state;
 mod shell;
 pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
+use shell::{inspector_meta_row, section_nav_item};
 mod dialogs;
 mod inspector;
 mod library_view;

@@ -6,7 +6,7 @@ pub(super) struct WorkspaceLayout {
 }
 
 impl WorkspaceLayout {
-    fn for_screen_width(screen_width: f32) -> Self {
+    pub(super) fn for_screen_width(screen_width: f32) -> Self {
         if screen_width >= 1280.0 {
             Self {
                 sidebar_width: 224.0,
