@@ -11,8 +11,8 @@ impl SakuteiApp {
                 .chain(self.user_items.iter())
                 .find(|entry| entry.id == id)
         });
-        let is_user_program = selected_id
-            .is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
+        let is_user_program =
+            selected_id.is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
         let mut open_website: Option<String> = None;
         let mut remove_program = false;
 
@@ -43,8 +43,16 @@ impl SakuteiApp {
                             ui.add_space(13.0);
                             status_pill(
                                 ui,
-                                if is_user_program { "USER PROGRAM" } else { "SUGGESTED" },
-                                if is_user_program { StatusTone::Information } else { StatusTone::Neutral },
+                                if is_user_program {
+                                    "USER PROGRAM"
+                                } else {
+                                    "SUGGESTED"
+                                },
+                                if is_user_program {
+                                    StatusTone::Information
+                                } else {
+                                    StatusTone::Neutral
+                                },
                                 colors,
                             );
                             ui.add_space(16.0);
@@ -58,7 +66,9 @@ impl SakuteiApp {
                                         .size(10.0)
                                         .color(colors.text_secondary.to_color32()),
                                 );
-                                if styled_button(ui, "Open website", ButtonKind::Secondary, colors).clicked() {
+                                if styled_button(ui, "Open website", ButtonKind::Secondary, colors)
+                                    .clicked()
+                                {
                                     open_website = Some(website.to_owned());
                                 }
                             } else {
@@ -71,7 +81,14 @@ impl SakuteiApp {
                             inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
                             if is_user_program {
                                 ui.add_space(10.0);
-                                if styled_button(ui, "Remove program", ButtonKind::Destructive, colors).clicked() {
+                                if styled_button(
+                                    ui,
+                                    "Remove program",
+                                    ButtonKind::Destructive,
+                                    colors,
+                                )
+                                .clicked()
+                                {
                                     remove_program = true;
                                 }
                             }
@@ -105,8 +122,18 @@ impl SakuteiApp {
                             ui.add_space(17.0);
                             ui.separator();
                             ui.add_space(11.0);
-                            inspector_meta_row(ui, "Suggested", &self.default_items.len().to_string(), colors);
-                            inspector_meta_row(ui, "User Programs", &self.user_items.len().to_string(), colors);
+                            inspector_meta_row(
+                                ui,
+                                "Suggested",
+                                &self.default_items.len().to_string(),
+                                colors,
+                            );
+                            inspector_meta_row(
+                                ui,
+                                "User Programs",
+                                &self.user_items.len().to_string(),
+                                colors,
+                            );
                         }
 
                         if let Some(error) = self.add_item_error.as_deref() {

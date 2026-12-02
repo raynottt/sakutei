@@ -72,7 +72,11 @@ impl SakuteiApp {
         });
         ui.add_space(23.0);
 
-        let entries = if user_programs { &self.user_items } else { &self.default_items };
+        let entries = if user_programs {
+            &self.user_items
+        } else {
+            &self.default_items
+        };
         let mut visible_count = 0usize;
         let mut selected_after_render = None;
 

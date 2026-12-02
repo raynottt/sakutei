@@ -4,10 +4,10 @@ use egui_prismglass::{
 };
 use std::sync::Arc;
 
-mod library_view;
-mod navigation;
 mod dialogs;
 mod inspector;
+mod library_view;
+mod navigation;
 
 use crate::{
     db::Database,

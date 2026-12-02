@@ -69,7 +69,7 @@ impl SakuteiApp {
         {
             Ok(()) => {
                 self.active_section = WorkspaceSection::UserPrograms;
-                    self.selected_item_id = Some(id);
+                self.selected_item_id = Some(id);
                 self.new_item_name.clear();
                 self.new_item_description.clear();
                 self.new_item_website.clear();
