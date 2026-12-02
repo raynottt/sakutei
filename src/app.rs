@@ -12,7 +12,7 @@ mod navigation;
 mod shell;
 mod state;
 
-use shell::{inspector_meta_row, section_nav_item};
+use shell::{WindowControl, inspector_meta_row, section_nav_item, window_control_button};
 pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
