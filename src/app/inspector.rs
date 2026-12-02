@@ -153,13 +153,19 @@ impl SakuteiApp {
             && let Some(id) = selected_id
             && let Some(index) = self.user_items.iter().position(|entry| entry.id == id)
         {
-            let removed = self.user_items.remove(index);
-            if let Err(error) = self.persist_user_items() {
-                self.user_items.insert(index, removed);
-                self.add_item_error = Some(error);
-            } else {
-                self.selected_item_id = None;
-                self.add_item_error = None;
+            match self.database.catalog().remove_user_program(id) {
+                Ok(true) => {
+                    self.user_items.remove(index);
+                    self.selected_item_id = None;
+                    self.add_item_error = None;
+                }
+                Ok(false) => {
+                    self.add_item_error =
+                        Some("This program was already removed from your database.".to_owned());
+                }
+                Err(error) => {
+                    self.add_item_error = Some(format!("Could not remove this program: {error}"));
+                }
             }
         }
     }

@@ -22,7 +22,9 @@ Keep responsibilities separated; exact module names may evolve after Stage 02.
 - **app/inspector.rs:** selected program details and contextual actions; selected records are borrowed during rendering.
 - **app/dialogs.rs:** manual program creation, validation and persistence interaction.
 - **app/design_preview.rs:** development-only component and six-theme showcase.
-- **library:** bundled suggested app references and locally persisted user additions.
+- **catalog:** typed CatalogEntry, explicit EntryOrigin, the fixed category taxonomy, and reusable validation.
+- **library.rs:** versioned bundled catalog decoder and legacy LibraryEntry shape used only for migration compatibility.
+- **db/catalog.rs:** typed repository operations for normalized User Programs; no raw SQL escapes into UI modules.
 - **ui:** egui views, widgets, theme tokens, accessibility and input handling.
 - **catalog:** catalog records, categories, search, filtering, source references.
 - **sources:** official upstream metadata and release discovery.
@@ -38,13 +40,13 @@ Avoid circular dependencies. UI code must not own installation logic or perform 
 
 ## 3. SQLite responsibilities
 
-SQLite is the source of truth for structured application state:
-- catalog metadata and source references;
-- user preferences and selected theme;
-- installed-state snapshots and detection timestamps;
-- operation queue/history and verification outcomes;
-- resource metadata and preview references;
-- configuration backup metadata.
+SQLite is the source of truth for the currently implemented persistent state:
+- app_metadata — application metadata and schema version;
+- user_preferences — theme and other genuine application preferences;
+- catalog_categories — the seven fixed category identifiers, display labels, and stable ordering;
+- user_programs — normalized User Programs records with optional category foreign keys and stable sort order.
+
+Bundled Suggested records remain in the versioned JSON resource and are never copied into user_programs. The current website value is only a user/bundled reference; it does not imply publisher identity, source verification, licensing, Windows compatibility, or installer availability. Future installation and operation tables are not implemented in this stage.
 
 Large downloads, archives, images, and backup payloads belong in managed files on disk; store paths, hashes when verified, sizes, and metadata in SQLite. Use migrations and transactional updates. Never store secrets or installer credentials in the database.
 
@@ -103,9 +105,9 @@ Unit-test parsers, state transitions, path validation, version comparison, and d
 
 The current implementation remains a native eframe/egui application. The native renderer is **WGPU** (eframe with the `wgpu` feature), and the Liquid Glass backdrop/blur integration is provided by **egui-prismglass** through its WGPU blur provider. This is intentionally preserved because it is the functioning renderer behind the approved visual implementation.
 
-### Renderer architecture decision (ADR — pending owner approval)
+### Renderer architecture decision
 
-The original product specification called for Glow/OpenGL, while the shipped implementation and current dependency configuration use WGPU. This discrepancy is unresolved. PROMPT 03.5 does not migrate either direction: WGPU and PrismGlass remain in place. Any future renderer migration requires a separate explicit decision and project-owner approval.
+The current approved renderer is WGPU through eframe with egui-prismglass providing the shared backdrop/blur path. This is the owner-approved implementation retained by PROMPT 03.5 and PROMPT 04. Do not replace it with Glow/OpenGL, add a second renderer, or reopen the renderer choice as part of catalog work. Any future migration requires an explicit project-owner request and a separately reviewed architectural change.
 
 ### Current source ownership
 
@@ -124,3 +126,37 @@ The profile-management module and its UI/state have been removed from the active
 ### User Programs persistence (interim)
 
 User-added programs continue to be serialized as `Vec<LibraryEntry>` under SQLite preference key `library_user_entries`. The `LibraryEntry` fields and serde representation remain `id`, `name`, `description`, and optional `website`. Bundled suggestions remain compiled from `config/default_tools.json` and are not written into the user collection. This preference-blob implementation is retained for compatibility and is explicitly interim; PROMPT 04 may replace it only through a reviewed, non-destructive migration.
+
+
+## 11. Catalog domain — PROMPT 04
+
+The catalog-facing model is CatalogEntry with a stable string ID, display name, description, optional HTTPS website, optional CategoryId, and explicit EntryOrigin. The origin is either BundledSuggested or UserOwned; ownership is never inferred from a display name or prefix.
+
+The seven CategoryId values are registered centrally in src/catalog/category.rs, including stable machine keys, labels, and display order. They are descriptive metadata only and do not add sidebar destinations. Validation lives in src/catalog/validation.rs and returns typed errors.
+
+### Bundled catalog
+
+src/config/default_tools.json is a schema-versioned object with schema_version: 1 and an entries array. It preserves all 12 curated IDs and deterministic source order. Unsupported versions, duplicate IDs, invalid required fields, invalid HTTPS websites, and invalid category identifiers are rejected during application initialization. Bundled records are not editable or deletable through User Programs repository operations.
+
+### Normalized User Programs persistence
+
+Migration 0002_catalog.sql creates:
+
+- catalog_categories(id, display_name, sort_order) — exactly seven seeded stable category keys.
+- user_programs(id, name, description, website, category_id, sort_order) — user-owned records only.
+
+The primary key and unique ordering constraint are database-authoritative. The optional category references catalog_categories(id) with foreign-key enforcement enabled on each connection. Program order is persisted via sort_order; removed positions are not renumbered as a side effect.
+
+### Legacy migration v2
+
+When a version-1 database is opened, migration v2 executes as one SQLite transaction. It creates the schema, inserts the fixed category rows, reads the exact legacy library_user_entries JSON value, deserializes it using the prior serde-compatible LibraryEntry field shape, validates every entry and detects duplicate IDs, then imports records in source-array order. It stores the original unmodified JSON under library_user_entries_legacy_v1, removes the old active key, updates the application metadata schema version, sets SQLite user_version, and commits.
+
+A missing legacy key produces an empty User Programs table. Any malformed JSON, duplicate ID, invalid field, backup-key collision, or SQL failure aborts the transaction; the original preference and schema version remain unchanged. The legacy backup is retained and is not automatically deleted.
+
+### Repository ownership
+
+Database::catalog() exposes a concrete CatalogRepository. Its methods list, retrieve, add, and remove User Programs. The UI does not receive a raw SQLite connection and does not execute SQL. Database work occurs at startup or on explicit add/remove actions, never from per-frame rendering. The generic preference API remains for theme and other application preferences, not program records.
+
+### Renderer and interface preservation
+
+PROMPT 04 retains the approved WGPU + egui-prismglass rendering path and all six themes. The central workspace scroll area uses a solid egui scrollbar, which allocates a separate right-side lane instead of drawing over text and program rows. Track and thumb use theme-controlled extreme_bg_color and widget-state fills; the scrollbar uses the existing theme style and does not introduce separate hard-coded palette values.

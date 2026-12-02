@@ -16,8 +16,9 @@ pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
+    catalog::CatalogEntry,
     db::Database,
-    library::{LibraryEntry, bundled_entries},
+    library::bundled_entries,
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
@@ -49,9 +50,9 @@ impl SakuteiApp {
         let default_items =
             bundled_entries().map_err(|error| format!("invalid default tools config: {error}"))?;
         let user_items = database
-            .get_preference::<Vec<LibraryEntry>>("library_user_entries")
-            .map_err(|error| format!("could not load your collection: {error}"))?
-            .unwrap_or_default();
+            .catalog()
+            .list_user_programs()
+            .map_err(|error| format!("could not load your collection: {error}"))?;
 
         Ok(Self {
             database,

@@ -177,6 +177,16 @@ impl ThemeDefinition {
         };
         let mut style = (*context.style_of(egui_theme)).clone();
         style.visuals = visuals;
+        // Reserve a dedicated right-side lane for the scrollbar instead of
+        // letting a floating thumb paint over text and program rows. egui draws
+        // the track and thumb from theme-owned visual tokens below.
+        let mut scroll_style = egui::style::ScrollStyle::solid();
+        scroll_style.bar_width = 8.0;
+        scroll_style.bar_inner_margin = 8.0;
+        scroll_style.bar_outer_margin = 6.0;
+        scroll_style.content_margin = egui::Margin::ZERO;
+        scroll_style.foreground_color = false;
+        style.spacing.scroll = scroll_style;
         style.spacing.item_spacing = egui::vec2(10.0, 8.0);
         style.spacing.button_padding = egui::vec2(12.0, 7.0);
         style.spacing.interact_size = egui::vec2(32.0, 30.0);
@@ -461,6 +471,38 @@ pub fn resolve_theme_preference(value: Option<&str>) -> &'static ThemeDefinition
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solid_scrollbar_uses_reserved_space_and_theme_colors_for_every_theme() {
+        for definition in THEMES {
+            let context = egui::Context::default();
+            definition.apply(&context);
+            let style = context.style();
+
+            assert!(
+                !style.spacing.scroll.floating,
+                "{} scrollbar must reserve a separate content lane",
+                definition.name
+            );
+            assert!(
+                !style.spacing.scroll.foreground_color,
+                "{} scrollbar thumb must use theme widget fills",
+                definition.name
+            );
+            assert_eq!(
+                style.visuals.extreme_bg_color,
+                definition.colors.background_secondary.to_color32(),
+                "{} scrollbar track must follow the active theme",
+                definition.name
+            );
+            assert_eq!(
+                style.visuals.widgets.inactive.bg_fill,
+                definition.colors.surface_secondary.to_color32(),
+                "{} scrollbar thumb must follow the active theme",
+                definition.name
+            );
+        }
+    }
 
     #[test]
     fn all_six_approved_themes_are_registered_once() {

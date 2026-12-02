@@ -1,33 +1,15 @@
 use super::*;
 
 impl SakuteiApp {
-    pub(super) fn persist_user_items(&self) -> Result<(), String> {
-        self.database
-            .set_preference("library_user_entries", &self.user_items)
-            .map_err(|error| format!("Could not save your collection: {error}"))
-    }
-
     fn commit_new_item(&mut self) {
         let name = self.new_item_name.trim();
-        if name.is_empty() {
-            self.add_item_error = Some("Enter a name for this app or tool.".to_owned());
-            return;
-        }
-        if name.chars().count() > 64 {
-            self.add_item_error = Some("Keep the name under 64 characters.".to_owned());
-            return;
-        }
-
         let description = self.new_item_description.trim();
         let website = self.new_item_website.trim();
+
         let website = if website.is_empty() {
             None
-        } else if website.starts_with("https://") && website.len() <= 512 {
-            Some(website.to_owned())
         } else {
-            self.add_item_error =
-                Some("Website must be a valid HTTPS address, or left empty.".to_owned());
-            return;
+            Some(website.to_owned())
         };
 
         let slug = name
@@ -52,22 +34,25 @@ impl SakuteiApp {
             suffix += 1;
         }
 
-        let entry = LibraryEntry {
-            id: id.clone(),
-            name: name.to_owned(),
-            description: if description.is_empty() {
+        let entry = CatalogEntry::user_owned(
+            id.clone(),
+            name.to_owned(),
+            if description.is_empty() {
                 "Added to your personal collection.".to_owned()
             } else {
                 description.chars().take(180).collect()
             },
             website,
-        };
-        self.user_items.push(entry);
-        match self
-            .database
-            .set_preference("library_user_entries", &self.user_items)
-        {
+            None,
+        );
+        if let Err(error) = crate::catalog::validation::validate_entry(&entry) {
+            self.add_item_error = Some(error.to_string());
+            return;
+        }
+
+        match self.database.catalog().add_user_program(&entry) {
             Ok(()) => {
+                self.user_items.push(entry);
                 self.active_section = WorkspaceSection::UserPrograms;
                 self.selected_item_id = Some(id);
                 self.new_item_name.clear();
@@ -77,7 +62,6 @@ impl SakuteiApp {
                 self.add_item_dialog_open = false;
             }
             Err(error) => {
-                self.user_items.pop();
                 self.add_item_error = Some(format!("Could not save this item: {error}"));
             }
         }

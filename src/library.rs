@@ -1,6 +1,14 @@
-use serde::{Deserialize, Serialize};
+use std::{collections::HashSet, fmt};
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+use serde::Deserialize;
+
+use crate::catalog::{
+    CategoryId, CatalogEntry, EntryOrigin,
+    validation::{ValidationError, validate_entry},
+};
+
+/// Legacy JSON shape retained only for the transactional v1 -> v2 import.
+#[derive(Clone, Debug, Deserialize, serde::Serialize, PartialEq, Eq)]
 pub struct LibraryEntry {
     pub id: String,
     pub name: String,
@@ -9,8 +17,103 @@ pub struct LibraryEntry {
     pub website: Option<String>,
 }
 
-pub fn bundled_entries() -> Result<Vec<LibraryEntry>, serde_json::Error> {
-    serde_json::from_str(include_str!("config/default_tools.json"))
+#[derive(Debug, Deserialize)]
+struct BundledCatalogConfig {
+    schema_version: u32,
+    entries: Vec<BundledCatalogEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BundledCatalogEntry {
+    id: String,
+    name: String,
+    description: String,
+    #[serde(default)]
+    website: Option<String>,
+    #[serde(default)]
+    category_id: Option<CategoryId>,
+}
+
+#[derive(Debug)]
+pub enum CatalogConfigError {
+    Json(serde_json::Error),
+    UnsupportedSchemaVersion(u32),
+    EmptyCatalog,
+    DuplicateId(String),
+    InvalidEntry {
+        index: usize,
+        source: ValidationError,
+    },
+}
+
+impl fmt::Display for CatalogConfigError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Json(error) => write!(formatter, "could not decode bundled catalog: {error}"),
+            Self::UnsupportedSchemaVersion(version) => {
+                write!(formatter, "bundled catalog schema version {version} is unsupported")
+            }
+            Self::EmptyCatalog => formatter.write_str("bundled catalog must contain entries"),
+            Self::DuplicateId(id) => {
+                write!(formatter, "bundled catalog contains duplicate ID '{id}'")
+            }
+            Self::InvalidEntry { index, source } => {
+                write!(formatter, "bundled entry {} is invalid: {source}", index + 1)
+            }
+        }
+    }
+}
+
+impl std::error::Error for CatalogConfigError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Json(error) => Some(error),
+            Self::InvalidEntry { source, .. } => Some(source),
+            Self::UnsupportedSchemaVersion(_) | Self::EmptyCatalog | Self::DuplicateId(_) => None,
+        }
+    }
+}
+
+pub fn bundled_entries() -> Result<Vec<CatalogEntry>, CatalogConfigError> {
+    parse_bundled_catalog(include_str!("config/default_tools.json"))
+}
+
+fn parse_bundled_catalog(raw: &str) -> Result<Vec<CatalogEntry>, CatalogConfigError> {
+    let config: BundledCatalogConfig =
+        serde_json::from_str(raw).map_err(CatalogConfigError::Json)?;
+    if config.schema_version != 1 {
+        return Err(CatalogConfigError::UnsupportedSchemaVersion(
+            config.schema_version,
+        ));
+    }
+    if config.entries.is_empty() {
+        return Err(CatalogConfigError::EmptyCatalog);
+    }
+
+    let mut ids = HashSet::with_capacity(config.entries.len());
+    let mut entries = Vec::with_capacity(config.entries.len());
+
+    for (index, source) in config.entries.into_iter().enumerate() {
+        if !ids.insert(source.id.clone()) {
+            return Err(CatalogConfigError::DuplicateId(source.id));
+        }
+
+        let entry = CatalogEntry {
+            id: source.id,
+            name: source.name,
+            description: source.description,
+            website: source.website,
+            category_id: source.category_id,
+            origin: EntryOrigin::BundledSuggested,
+        };
+        validate_entry(&entry).map_err(|source| CatalogConfigError::InvalidEntry {
+            index,
+            source,
+        })?;
+        entries.push(entry);
+    }
+
+    Ok(entries)
 }
 
 #[cfg(test)]
@@ -18,30 +121,70 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bundled_entries_have_unique_ids_and_nonempty_copy() {
-        let entries = bundled_entries().expect("bundled tools config must be valid");
-        assert!(!entries.is_empty());
-        assert!(
-            !entries.iter().any(|entry| {
-                entry.id == "microsoft-powertoys"
-                    || entry.name.to_ascii_lowercase().contains("powertoys")
-            }),
-            "PowerToys is intentionally excluded from SAKUTEI suggestions"
-        );
+    fn bundled_catalog_keeps_all_twelve_existing_suggestions_and_stable_ids() {
+        let entries = bundled_entries().expect("bundled catalog must be valid");
+        assert_eq!(entries.len(), 12);
 
-        let mut ids = std::collections::HashSet::new();
-        for entry in entries {
-            assert!(
-                ids.insert(entry.id.clone()),
-                "duplicate entry id: {}",
-                entry.id
-            );
-            assert!(!entry.name.trim().is_empty());
-            assert!(!entry.description.trim().is_empty());
-            if let Some(url) = entry.website {
-                assert!(url.starts_with("https://"), "non-HTTPS bundled URL: {url}");
-            }
+        let mut ids = HashSet::new();
+        for entry in &entries {
+            assert_eq!(entry.origin, EntryOrigin::BundledSuggested);
+            assert!(ids.insert(entry.id.as_str()), "duplicate entry ID: {}", entry.id);
         }
+
+        for expected in [
+            "seelen-ui",
+            "windhawk",
+            "oyenza-studio",
+            "snowhush",
+            "nilesoft-shell",
+            "skydimo",
+            "hyperhdr",
+            "crest-dynamic-island",
+            "uwidgets",
+            "rainmeter",
+            "lively-wallpaper",
+            "translucenttb",
+        ] {
+            assert!(ids.contains(expected), "missing bundled ID: {expected}");
+        }
+        assert!(!ids.contains("microsoft-powertoys"));
+    }
+
+    #[test]
+    fn bundled_category_assignments_use_only_the_approved_taxonomy() {
+        let entries = bundled_entries().unwrap();
+        assert_eq!(
+            entries.iter().find(|entry| entry.id == "seelen-ui").unwrap().category_id,
+            Some(CategoryId::DesktopEnvironment)
+        );
+        assert_eq!(
+            entries.iter().find(|entry| entry.id == "nilesoft-shell").unwrap().category_id,
+            Some(CategoryId::ExplorerContextMenu)
+        );
+        assert!(entries.iter().all(|entry| entry.category_id.is_none()
+            || CategoryId::ALL.contains(&entry.category_id.unwrap())));
+    }
+
+    #[test]
+    fn unsupported_bundled_schema_versions_fail_clearly() {
+        let error = parse_bundled_catalog(r#"{"schema_version":2,"entries":[]}"#)
+            .expect_err("unsupported versions must be rejected");
+        assert!(matches!(error, CatalogConfigError::UnsupportedSchemaVersion(2)));
+    }
+
+    #[test]
+    fn duplicate_ids_and_invalid_entry_fields_are_rejected() {
+        let duplicate = r#"{"schema_version":1,"entries":[{"id":"same","name":"One","description":""},{"id":"same","name":"Two","description":""}]}"#;
+        assert!(matches!(
+            parse_bundled_catalog(duplicate),
+            Err(CatalogConfigError::DuplicateId(id)) if id == "same"
+        ));
+
+        let invalid = r#"{"schema_version":1,"entries":[{"id":"x","name":" ","description":""}]}"#;
+        assert!(matches!(
+            parse_bundled_catalog(invalid),
+            Err(CatalogConfigError::InvalidEntry { .. })
+        ));
     }
 
     #[test]

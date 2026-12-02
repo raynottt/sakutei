@@ -4,25 +4,27 @@
 
 ## 1. Purpose
 
-SAKUTEI is a native Windows Personalization Studio. It helps people discover, select, install, inspect, and maintain software and resources that shape their Windows environment.
+SAKUTEI is a native Windows Personalization Studio. It helps people discover, select, inspect, and eventually install and maintain software and resources that shape their Windows environment.
 
 The garden metaphor is intentional: SAKUTEI provides a curated set of tools; the user decides what belongs in their own digital landscape.
 
 ## 2. Product principles
 
 1. **User authorship.** Users explicitly choose every component. SAKUTEI never silently chooses between competing alternatives.
-2. **Four clear spaces.** Suggested, User Programs, Suggested Profiles, and My Profiles are the only top-level navigation destinations. Program names live in their pages, never in the sidebar.
-3. **Local-first.** Keep the catalog state, preferences, operation history, and resource metadata locally. Network access is only used when the user requests discovery, verification, or installation.
-4. **Native and focused.** A Windows desktop application built with Rust, egui, and the existing WGPU rendering path.
+2. **Two clear destinations.** Suggested contains owner-curated program references; User Programs contains locally owned entries. Program names and categories are never top-level navigation items.
+3. **Local-first.** User-owned program data and preferences remain in local SQLite. Network access is reserved for later, explicit discovery, verification, or installation workflows.
+4. **Native and focused.** A Windows desktop application built with Rust, egui, and the approved WGPU rendering path.
 5. **Safe by default.** Prefer official upstream releases and vendor sources, verify provenance where possible, explain changes, and preserve user data.
-6. **Honest status.** Distinguish verified facts, inferred compatibility, and unknown information. Never invent versions, checksums, signatures, or installation outcomes.
+6. **Honest status.** Distinguish verified facts, inferred compatibility, and unknown information. Never invent versions, checksums, signatures, publisher identities, or installation outcomes.
 7. **Craft over decoration.** A distinctive Japanese Editorial / Visual Atelier identity must remain readable, compact, and useful.
 
 ## 3. Intended experience
 
-A user opens SAKUTEI and chooses one of four spaces: curated programs, personal program entries, curated profiles, or profiles they created. Selecting a program opens its Inspector. A user can compose a profile from program IDs and save it locally. Installation and applying system changes remain explicit later capabilities, never implied by saving a profile. SAKUTEI checks whether each item is already present, explains dependencies and required privileges, performs only approved actions, then verifies the resulting state.
+A user opens SAKUTEI and chooses one of two destinations: Suggested or User Programs. Selecting a program opens its contextual Inspector. Suggested records come from the versioned bundled catalog and are not copied into the user's database. User-owned records are persisted in normalized SQLite tables. The user's program list remains separate from curated references.
 
-Existing supported configurations should be discoverable and importable without overwriting them. Before changing a configuration, create a recoverable backup and explain what will change.
+Categories are optional catalog metadata for future search and filtering; they are not navigation destinations. The website field is a reference only and does not establish an official publisher, verified source, license, compatibility, or installation support.
+
+Installation, applying system changes, release discovery, and compatibility verification remain later capabilities. Existing supported configurations must never be overwritten without explicit consent and a recoverable backup.
 
 ## 4. Initial catalog areas
 
@@ -34,7 +36,7 @@ Existing supported configurations should be discoverable and importable without 
 - Appearance: wallpapers, cursors, themes, visual resources
 - Ambient lighting and hardware integrations
 
-Initial research targets include Seelen UI, Crest Dynamic Island, Oyenza Studio Dynamic Island, Windhawk and selected mods, Snowhush, uWidgets, Nilesoft Shell, Skydimo, and HyperHDR. Their availability, licensing, installation methods, and compatibility must be audited before implementation.
+The bundled Suggested list is a curated set of 12 references. Availability, licensing, installation methods, and compatibility remain unverified until researched against authoritative upstream sources.
 
 ## 5. Non-goals
 
@@ -43,19 +45,21 @@ SAKUTEI is not:
 - a game/mod archive or general-purpose file library;
 - a package manager replacement;
 - an arbitrary script runner;
-- an automatic desktop-layout decision engine.
+- an automatic desktop-layout decision engine;
+- a desktop-profile manager.
 
-A user-maintained list of app references and saved program-composition profiles are part of the product. Applying a profile to Windows and automatic configuration snapshots remain deferred until there is a concrete, recoverable data model for the system changes they represent.
+The application has exactly two top-level destinations: Suggested and User Programs. Legacy profile files, if present, remain untouched and are not loaded by the active application.
 
 ## 6. Success criteria
 
-- Users understand what each catalog item does and where it comes from.
+- Users understand what each catalog item does and where its information comes from.
 - Selection is explicit and reversible before execution.
 - Installation status is verified rather than assumed.
 - Existing installations are detected where technically possible.
 - Configuration changes are backed up and never silently overwritten.
 - The interface remains responsive during network and installation work.
 - Memory targets are measured on representative Windows systems, not merely claimed.
+- Existing User Programs survive schema upgrades without loss or silent alteration.
 
 ## 7. Product identity
 

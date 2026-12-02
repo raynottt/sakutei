@@ -76,7 +76,7 @@ Use consistent weights and line spacing. Preserve readability at normal Windows 
 
 The main window follows the Glisse Sidebar / Toolbar composition, translated to native egui:
 - a compact native toolbar with brand identity, one theme selector, and window controls;
-- one sidebar glass surface with exactly four destinations: Suggested, User Programs, Suggested Profiles, My Profiles;
+- one sidebar glass surface with exactly two destinations: Suggested and User Programs;
 - one central content surface whose contents change with the selected destination;
 - a contextual Inspector;
 - a quiet, persistent workspace footer.
@@ -98,7 +98,7 @@ Reusable native components follow Glisse's component roles:
 - Toolbar groups for identity, theme, and window actions;
 - filled primary actions and glass secondary actions;
 - context-aware Inspector surfaces;
-- independent scroll areas for program lists and profile selection;
+- a central program-list scroll area and a contextual Inspector;
 - concise empty states for not-yet-populated collections;
 - compact status labels.
 
@@ -134,3 +134,10 @@ FUJI and KOHAKU retain their existing light card styling and material parameters
 - Apply a theme only when the user changes it.
 - Persist the selection with one preference write; do not poll SQLite from UI rendering.
 - Measure Windows memory and CPU after the redesign before claiming that performance targets are met.
+
+
+## 12. Scrollbar placement and theming
+
+The central workspace list uses a solid egui scrollbar rather than a floating overlay. The solid mode reserves a dedicated lane at the right edge of the scroll area, so the handle cannot paint over program names, descriptions, or row surfaces. Keep a visible inner gap between the list content and the handle, and a modest outer margin from the container edge.
+
+Scrollbar styling must follow the active theme. The track uses the theme's extreme_bg_color (mapped to background_secondary); the handle uses the theme's widget-state fills and corner treatment. Do not hard-code black, grey, or a single accent color for all themes. This is a component-level behavior, not a change to program-row geometry, glass materials, or the six theme palettes.

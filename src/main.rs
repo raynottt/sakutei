@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod app;
+mod catalog;
 mod db;
 mod library;
 mod theme;

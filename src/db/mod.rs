@@ -4,8 +4,19 @@ use std::{
     time::Duration,
 };
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Serialize, de::DeserializeOwned};
+
+use crate::{
+    catalog::{
+        CategoryId, CatalogEntry, EntryOrigin,
+        validation::{ValidationError, validate_entry},
+    },
+    library::LibraryEntry,
+};
+
+mod catalog;
+pub use catalog::CatalogRepository;
 
 #[derive(Debug)]
 pub enum DatabaseError {
@@ -16,6 +27,10 @@ pub enum DatabaseError {
     UnsupportedSchemaVersion { found: i64, supported: i64 },
     MissingMigration { expected: i64 },
     IntegrityCheckFailed(String),
+    LegacyMigration(String),
+    CatalogValidation(ValidationError),
+    UnknownCategory(String),
+    WrongEntryOrigin,
 }
 
 impl fmt::Display for DatabaseError {
@@ -25,10 +40,7 @@ impl fmt::Display for DatabaseError {
             Self::Sql(error) => write!(formatter, "SQLite error: {error}"),
             Self::Json(error) => write!(formatter, "preference serialization error: {error}"),
             Self::MissingUserDataDirectory => {
-                write!(
-                    formatter,
-                    "the current user's data directory is unavailable"
-                )
+                write!(formatter, "the current user's data directory is unavailable")
             }
             Self::UnsupportedSchemaVersion { found, supported } => write!(
                 formatter,
@@ -40,6 +52,16 @@ impl fmt::Display for DatabaseError {
             Self::IntegrityCheckFailed(details) => {
                 write!(formatter, "SQLite integrity check failed: {details}")
             }
+            Self::LegacyMigration(details) => {
+                write!(formatter, "legacy user-program migration failed: {details}")
+            }
+            Self::CatalogValidation(error) => write!(formatter, "invalid user program: {error}"),
+            Self::UnknownCategory(category) => {
+                write!(formatter, "database contains unknown catalog category '{category}'")
+            }
+            Self::WrongEntryOrigin => {
+                write!(formatter, "only user-owned entries can be stored as User Programs")
+            }
         }
     }
 }
@@ -50,10 +72,14 @@ impl std::error::Error for DatabaseError {
             Self::Io(error) => Some(error),
             Self::Sql(error) => Some(error),
             Self::Json(error) => Some(error),
+            Self::CatalogValidation(error) => Some(error),
             Self::MissingUserDataDirectory
             | Self::UnsupportedSchemaVersion { .. }
             | Self::MissingMigration { .. }
-            | Self::IntegrityCheckFailed(_) => None,
+            | Self::IntegrityCheckFailed(_)
+            | Self::LegacyMigration(_)
+            | Self::UnknownCategory(_)
+            | Self::WrongEntryOrigin => None,
         }
     }
 }
@@ -83,10 +109,16 @@ struct Migration {
     sql: &'static str,
 }
 
-const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: include_str!("migrations/0001_initial.sql"),
-}];
+const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: include_str!("migrations/0001_initial.sql"),
+    },
+    Migration {
+        version: 2,
+        sql: include_str!("migrations/0002_catalog.sql"),
+    },
+];
 
 pub struct Database {
     connection: Connection,
@@ -98,7 +130,6 @@ impl Database {
     pub fn open_default() -> DatabaseResult<Self> {
         let application_directory = user_data_directory()?;
         fs::create_dir_all(&application_directory)?;
-
         Self::open(application_directory.join("sakutei.db"))
     }
 
@@ -175,7 +206,6 @@ fn user_data_directory() -> DatabaseResult<PathBuf> {
         let local_app_data = env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .ok_or(DatabaseError::MissingUserDataDirectory)?;
-
         Ok(local_app_data.join("SAKUTEI"))
     }
 
@@ -185,7 +215,6 @@ fn user_data_directory() -> DatabaseResult<PathBuf> {
             .map(PathBuf::from)
             .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
             .ok_or(DatabaseError::MissingUserDataDirectory)?;
-
         Ok(base_directory.join("sakutei"))
     }
 }
@@ -216,13 +245,11 @@ fn apply_migrations(connection: &mut Connection) -> DatabaseResult<()> {
                 expected: expected_version,
             });
         }
-
         apply_migration(connection, migration)?;
     }
 
     let migrated_version =
         connection.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
-
     if migrated_version != latest_version {
         return Err(DatabaseError::MissingMigration {
             expected: migrated_version + 1,
@@ -235,8 +262,119 @@ fn apply_migrations(connection: &mut Connection) -> DatabaseResult<()> {
 fn apply_migration(connection: &mut Connection, migration: &Migration) -> DatabaseResult<()> {
     let transaction = connection.transaction()?;
     transaction.execute_batch(migration.sql)?;
+
+    if migration.version == 2 {
+        migrate_catalog_v2(&transaction)?;
+    }
+
     transaction.pragma_update(None, "user_version", migration.version)?;
+    transaction.execute(
+        "
+        UPDATE app_metadata
+        SET value = ?1
+        WHERE key = 'schema_version'
+        ",
+        [migration.version.to_string()],
+    )?;
     transaction.commit()?;
+
+    Ok(())
+}
+
+fn migrate_catalog_v2(transaction: &Transaction<'_>) -> DatabaseResult<()> {
+    for category in CategoryId::ALL {
+        transaction.execute(
+            "
+            INSERT INTO catalog_categories (id, display_name, sort_order)
+            VALUES (?1, ?2, ?3)
+            ",
+            params![category.as_key(), category.display_name(), category.sort_order()],
+        )?;
+    }
+
+    let legacy_json = transaction
+        .query_row(
+            "SELECT value_json FROM user_preferences WHERE key = 'library_user_entries'",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+
+    if let Some(raw_json) = legacy_json {
+        let backup_exists = transaction.query_row(
+            "
+            SELECT EXISTS(
+                SELECT 1 FROM user_preferences
+                WHERE key = 'library_user_entries_legacy_v1'
+            )
+            ",
+            [],
+            |row| row.get::<_, bool>(0),
+        )?;
+        if backup_exists {
+            return Err(DatabaseError::LegacyMigration(
+                "the legacy backup key already exists; refusing to overwrite it".to_owned(),
+            ));
+        }
+
+        let legacy_entries: Vec<LibraryEntry> = serde_json::from_str(&raw_json).map_err(|error| {
+            DatabaseError::LegacyMigration(format!("the stored JSON cannot be decoded: {error}"))
+        })?;
+
+        let mut seen_ids = std::collections::HashSet::with_capacity(legacy_entries.len());
+        for (index, legacy) in legacy_entries.iter().enumerate() {
+            let entry = CatalogEntry::user_owned(
+                legacy.id.clone(),
+                legacy.name.clone(),
+                legacy.description.clone(),
+                legacy.website.clone(),
+                None,
+            );
+            validate_entry(&entry).map_err(|error| {
+                DatabaseError::LegacyMigration(format!("record {}: {error}", index + 1))
+            })?;
+
+            if !seen_ids.insert(legacy.id.as_str()) {
+                return Err(DatabaseError::LegacyMigration(format!(
+                    "record {} duplicates ID '{}'",
+                    index + 1,
+                    legacy.id
+                )));
+            }
+
+            let sort_order = i64::try_from(index).map_err(|_| {
+                DatabaseError::LegacyMigration("too many legacy program records".to_owned())
+            })?;
+            transaction.execute(
+                "
+                INSERT INTO user_programs (
+                    id, name, description, website, category_id, sort_order
+                )
+                VALUES (?1, ?2, ?3, ?4, NULL, ?5)
+                ",
+                params![
+                    legacy.id,
+                    legacy.name,
+                    legacy.description,
+                    legacy.website.as_deref(),
+                    sort_order
+                ],
+            )?;
+        }
+
+        // Preserve the exact serialized JSON before removing its active key.
+        transaction.execute(
+            "
+            INSERT INTO user_preferences (key, value_json)
+            VALUES ('library_user_entries_legacy_v1', ?1)
+            ",
+            [&raw_json],
+        )?;
+        transaction.execute(
+            "DELETE FROM user_preferences WHERE key = 'library_user_entries'",
+            [],
+        )?;
+    }
 
     Ok(())
 }
@@ -251,6 +389,14 @@ fn check_integrity(connection: &Connection) -> DatabaseResult<()> {
         return Err(DatabaseError::IntegrityCheckFailed(results.join("; ")));
     }
 
+    let mut foreign_key_check = connection.prepare("PRAGMA foreign_key_check")?;
+    let mut violations = foreign_key_check.query([])?;
+    if violations.next()?.is_some() {
+        return Err(DatabaseError::IntegrityCheckFailed(
+            "foreign-key violations were found".to_owned(),
+        ));
+    }
+
     Ok(())
 }
 
@@ -261,7 +407,10 @@ mod tests {
 
     use serde::{Deserialize, Serialize};
 
-    use crate::theme::{ThemeId, resolve_theme_preference};
+    use crate::{
+        catalog::{CategoryId, CatalogEntry},
+        theme::{ThemeId, resolve_theme_preference},
+    };
 
     static NEXT_TEST_DATABASE: AtomicU64 = AtomicU64::new(0);
 
@@ -272,7 +421,6 @@ mod tests {
             let sequence = NEXT_TEST_DATABASE.fetch_add(1, Ordering::Relaxed);
             let path =
                 env::temp_dir().join(format!("sakutei-test-{}-{sequence}.db", std::process::id()));
-
             Self(path)
         }
 
@@ -290,6 +438,35 @@ mod tests {
         }
     }
 
+    fn create_version_one_database(path: &Path, legacy_json: Option<&str>) -> Connection {
+        let connection = Connection::open(path).expect("version-one database should open");
+        connection
+            .execute_batch(include_str!("migrations/0001_initial.sql"))
+            .expect("version-one schema should be created");
+        connection
+            .pragma_update(None, "user_version", 1_i64)
+            .expect("version-one schema should be recorded");
+        if let Some(raw_json) = legacy_json {
+            connection
+                .execute(
+                    "INSERT INTO user_preferences (key, value_json) VALUES ('library_user_entries', ?1)",
+                    [raw_json],
+                )
+                .expect("legacy preference should be stored");
+        }
+        connection
+    }
+
+    fn test_entry(id: &str, name: &str) -> CatalogEntry {
+        CatalogEntry::user_owned(
+            id.to_owned(),
+            name.to_owned(),
+            "A user-maintained application reference.".to_owned(),
+            Some("https://example.com/tool".to_owned()),
+            Some(CategoryId::Widgets),
+        )
+    }
+
     #[derive(Debug, Deserialize, PartialEq, Serialize)]
     struct ExamplePreference {
         compact_mode: bool,
@@ -297,36 +474,39 @@ mod tests {
     }
 
     #[test]
-    fn fresh_database_applies_initial_migration() {
+    fn fresh_database_applies_both_migrations_and_seeds_categories() {
         let path = TestDatabasePath::new();
         let database = Database::open(path.as_path()).expect("database should initialize");
 
-        assert_eq!(database.schema_version(), 1);
-
+        assert_eq!(database.schema_version(), 2);
         let table_count = database
             .connection
             .query_row(
                 "
-                SELECT COUNT(*)
-                FROM sqlite_master
+                SELECT COUNT(*) FROM sqlite_master
                 WHERE type = 'table'
-                  AND name IN ('app_metadata', 'user_preferences')
+                  AND name IN ('app_metadata', 'user_preferences', 'catalog_categories', 'user_programs')
                 ",
                 [],
                 |row| row.get::<_, i64>(0),
             )
             .expect("schema tables should be queryable");
+        assert_eq!(table_count, 4);
 
-        assert_eq!(table_count, 2);
+        let category_count = database
+            .connection
+            .query_row("SELECT COUNT(*) FROM catalog_categories", [], |row| row.get::<_, i64>(0))
+            .expect("category table should be queryable");
+        assert_eq!(category_count, CategoryId::ALL.len() as i64);
+        assert!(database.catalog().list_user_programs().unwrap().is_empty());
     }
 
     #[test]
-    fn repeated_initialization_does_not_reapply_migrations() {
+    fn repeated_initialization_does_not_reapply_migrations_or_duplicate_categories() {
         let path = TestDatabasePath::new();
-
         {
             let database = Database::open(path.as_path()).expect("first open should succeed");
-            assert_eq!(database.schema_version(), 1);
+            assert_eq!(database.schema_version(), 2);
         }
 
         let database = Database::open(path.as_path()).expect("second open should succeed");
@@ -334,37 +514,43 @@ mod tests {
             .connection
             .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
             .expect("schema version should be readable");
+        let category_count = database
+            .connection
+            .query_row("SELECT COUNT(*) FROM catalog_categories", [], |row| row.get::<_, i64>(0))
+            .expect("category count should be readable");
 
-        assert_eq!(version, 1);
+        assert_eq!(version, 2);
+        assert_eq!(category_count, 7);
     }
 
     #[test]
-    fn preferences_survive_database_reopening() {
+    fn application_preferences_survive_the_catalog_migration_and_reopening() {
         let path = TestDatabasePath::new();
         let expected = ExamplePreference {
             compact_mode: true,
             selected_count: 3,
         };
-
         {
-            let database = Database::open(path.as_path()).expect("database should initialize");
-            database
-                .set_preference("example", &expected)
-                .expect("preference should be saved");
+            let connection = create_version_one_database(path.as_path(), None);
+            connection
+                .execute(
+                    "INSERT INTO user_preferences (key, value_json) VALUES ('example', ?1)",
+                    [r#"{"compact_mode":true,"selected_count":3}"#],
+                )
+                .expect("unrelated preference should be stored");
         }
 
-        let database = Database::open(path.as_path()).expect("database should reopen");
+        let database = Database::open(path.as_path()).expect("version-one database should migrate");
         let actual = database
             .get_preference::<ExamplePreference>("example")
             .expect("preference should be read");
-
         assert_eq!(actual, Some(expected));
+        assert_eq!(database.schema_version(), 2);
     }
 
     #[test]
-    fn theme_preferences_restore_stable_theme_ids_after_database_reopening() {
+    fn theme_preferences_restore_stable_theme_ids_after_reopening() {
         let path = TestDatabasePath::new();
-
         {
             let database = Database::open(path.as_path()).expect("database should initialize");
             let selected_theme = ThemeId::Kohaku.storage_key();
@@ -386,6 +572,252 @@ mod tests {
     }
 
     #[test]
+    fn version_one_database_without_legacy_key_migrates_with_empty_program_table() {
+        let path = TestDatabasePath::new();
+        drop(create_version_one_database(path.as_path(), None));
+
+        let database = Database::open(path.as_path()).expect("database should migrate");
+        assert!(database.catalog().list_user_programs().unwrap().is_empty());
+        assert_eq!(database.schema_version(), 2);
+        let legacy_key_count = database
+            .connection
+            .query_row(
+                "SELECT COUNT(*) FROM user_preferences WHERE key = 'library_user_entries'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap();
+        assert_eq!(legacy_key_count, 0);
+    }
+
+    #[test]
+    fn empty_legacy_array_is_preserved_as_an_exact_backup() {
+        let path = TestDatabasePath::new();
+        let raw = "[]";
+        drop(create_version_one_database(path.as_path(), Some(raw)));
+
+        let database = Database::open(path.as_path()).expect("empty library should migrate");
+        assert!(database.catalog().list_user_programs().unwrap().is_empty());
+        let backup = database
+            .connection
+            .query_row(
+                "SELECT value_json FROM user_preferences WHERE key = 'library_user_entries_legacy_v1'",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap();
+        assert_eq!(backup, raw);
+        let old_key_exists = database
+            .connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM user_preferences WHERE key = 'library_user_entries')",
+                [],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap();
+        assert!(!old_key_exists);
+    }
+
+    #[test]
+    fn multiple_legacy_records_keep_ids_descriptions_websites_and_order() {
+        let path = TestDatabasePath::new();
+        let raw = r#"[{"id":"user-first","name":"First Tool","description":"The first description.","website":"https://first.example"},{"id":"user-second","name":"Second Tool","description":"The second description."}]"#;
+        drop(create_version_one_database(path.as_path(), Some(raw)));
+
+        let database = Database::open(path.as_path()).expect("legacy records should migrate");
+        let entries = database.catalog().list_user_programs().unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].id, "user-first");
+        assert_eq!(entries[0].description, "The first description.");
+        assert_eq!(entries[0].website.as_deref(), Some("https://first.example"));
+        assert_eq!(entries[1].id, "user-second");
+        assert_eq!(entries[1].description, "The second description.");
+        assert_eq!(entries[1].website, None);
+
+        let backup = database
+            .connection
+            .query_row(
+                "SELECT value_json FROM user_preferences WHERE key = 'library_user_entries_legacy_v1'",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap();
+        assert_eq!(backup, raw);
+        assert_eq!(
+            database
+                .get_preference::<Vec<LibraryEntry>>("library_user_entries")
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn malformed_legacy_json_rolls_back_schema_version_and_preserves_original_value() {
+        let path = TestDatabasePath::new();
+        let connection = create_version_one_database(path.as_path(), None);
+        connection
+            .pragma_update(None, "ignore_check_constraints", true)
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO user_preferences (key, value_json) VALUES ('library_user_entries', 'not-json')",
+                [],
+            )
+            .unwrap();
+        drop(connection);
+
+        assert!(matches!(Database::open(path.as_path()), Err(DatabaseError::LegacyMigration(_))));
+        let connection = Connection::open(path.as_path()).unwrap();
+        let version = connection
+            .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+            .unwrap();
+        let raw = connection
+            .query_row(
+                "SELECT value_json FROM user_preferences WHERE key = 'library_user_entries'",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap();
+        let table_exists = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_programs')",
+                [],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap();
+
+        assert_eq!(version, 1);
+        assert_eq!(raw, "not-json");
+        assert!(!table_exists);
+    }
+
+    #[test]
+    fn duplicate_legacy_ids_abort_the_entire_migration() {
+        let path = TestDatabasePath::new();
+        let raw = r#"[{"id":"user-duplicate","name":"One","description":"A"},{"id":"user-duplicate","name":"Two","description":"B"}]"#;
+        drop(create_version_one_database(path.as_path(), Some(raw)));
+
+        assert!(matches!(Database::open(path.as_path()), Err(DatabaseError::LegacyMigration(_))));
+        let connection = Connection::open(path.as_path()).unwrap();
+        let version = connection
+            .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+            .unwrap();
+        let preserved = connection
+            .query_row(
+                "SELECT value_json FROM user_preferences WHERE key = 'library_user_entries'",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap();
+        assert_eq!(version, 1);
+        assert_eq!(preserved, raw);
+    }
+
+    #[test]
+    fn invalid_legacy_fields_abort_without_discarding_source_data() {
+        let path = TestDatabasePath::new();
+        let raw = r#"[{"id":"user-invalid","name":"   ","description":"Invalid"}]"#;
+        drop(create_version_one_database(path.as_path(), Some(raw)));
+
+        assert!(matches!(Database::open(path.as_path()), Err(DatabaseError::LegacyMigration(_))));
+        let connection = Connection::open(path.as_path()).unwrap();
+        let version = connection
+            .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+            .unwrap();
+        assert_eq!(version, 1);
+        assert_eq!(
+            connection
+                .query_row(
+                    "SELECT value_json FROM user_preferences WHERE key = 'library_user_entries'",
+                    [],
+                    |row| row.get::<_, String>(0),
+                )
+                .unwrap(),
+            raw
+        );
+    }
+
+    #[test]
+    fn repository_supports_insert_list_get_delete_and_restart() {
+        let path = TestDatabasePath::new();
+        let first = test_entry("user-first", "First Tool");
+        let second = test_entry("user-second", "Second Tool");
+
+        {
+            let database = Database::open(path.as_path()).unwrap();
+            database.catalog().add_user_program(&first).unwrap();
+            database.catalog().add_user_program(&second).unwrap();
+            assert_eq!(
+                database.catalog().get_user_program("user-first").unwrap(),
+                Some(first.clone())
+            );
+            assert!(database.catalog().add_user_program(&first).is_err());
+        }
+
+        {
+            let database = Database::open(path.as_path()).unwrap();
+            let listed = database.catalog().list_user_programs().unwrap();
+            assert_eq!(listed, vec![first.clone(), second.clone()]);
+            assert_eq!(
+                database.catalog().get_user_program("user-first").unwrap(),
+                Some(first.clone())
+            );
+            assert!(database.catalog().remove_user_program("user-first").unwrap());
+            assert!(!database.catalog().remove_user_program("user-first").unwrap());
+        }
+
+        let database = Database::open(path.as_path()).unwrap();
+        assert_eq!(
+            database.catalog().list_user_programs().unwrap(),
+            vec![second]
+        );
+    }
+
+    #[test]
+    fn repository_rejects_bundled_origin_and_invalid_fields() {
+        let path = TestDatabasePath::new();
+        let database = Database::open(path.as_path()).unwrap();
+        let mut bundled = test_entry("shared-id", "Curated Tool");
+        bundled.origin = EntryOrigin::BundledSuggested;
+        assert!(matches!(
+            database.catalog().add_user_program(&bundled),
+            Err(DatabaseError::WrongEntryOrigin)
+        ));
+
+        let invalid = CatalogEntry::user_owned(
+            "user-invalid".to_owned(),
+            "Invalid Website".to_owned(),
+            String::new(),
+            Some("http://example.com".to_owned()),
+            None,
+        );
+        assert!(matches!(
+            database.catalog().add_user_program(&invalid),
+            Err(DatabaseError::CatalogValidation(ValidationError::InvalidWebsite))
+        ));
+    }
+
+    #[test]
+    fn category_foreign_key_is_enforced_for_every_open_connection() {
+        let path = TestDatabasePath::new();
+        let database = Database::open(path.as_path()).unwrap();
+        let foreign_keys = database
+            .connection
+            .pragma_query_value(None, "foreign_keys", |row| row.get::<_, i64>(0))
+            .unwrap();
+        assert_eq!(foreign_keys, 1);
+
+        let result = database.connection.execute(
+            "
+            INSERT INTO user_programs (id, name, description, category_id, sort_order)
+            VALUES ('user-bad-category', 'Invalid Category', '', 'not-approved', 0)
+            ",
+            [],
+        );
+        assert!(result.is_err());
+    }
+
+    #[test]
     fn newer_schema_versions_are_rejected() {
         let path = TestDatabasePath::new();
         let connection = Connection::open(path.as_path()).expect("file should open");
@@ -394,13 +826,11 @@ mod tests {
             .expect("test schema version should be set");
         drop(connection);
 
-        let result = Database::open(path.as_path());
-
         assert!(matches!(
-            result,
+            Database::open(path.as_path()),
             Err(DatabaseError::UnsupportedSchemaVersion {
                 found: 99,
-                supported: 1
+                supported: 2
             })
         ));
     }
@@ -410,7 +840,6 @@ mod tests {
         let path = TestDatabasePath::new();
         fs::write(path.as_path(), b"not a SQLite database")
             .expect("invalid fixture should be written");
-
         assert!(Database::open(path.as_path()).is_err());
     }
 
@@ -430,14 +859,9 @@ mod tests {
         let version = connection
             .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
             .expect("schema version should remain readable");
-
         let table_count = connection
             .query_row(
-                "
-                SELECT COUNT(*)
-                FROM sqlite_master
-                WHERE type = 'table' AND name = 'should_be_rolled_back'
-                ",
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'should_be_rolled_back'",
                 [],
                 |row| row.get::<_, i64>(0),
             )
@@ -445,45 +869,5 @@ mod tests {
 
         assert_eq!(version, 0);
         assert_eq!(table_count, 0);
-    }
-
-    #[test]
-    fn user_program_preference_survives_reopen_and_removal() {
-        use crate::library::LibraryEntry;
-
-        let path = TestDatabasePath::new();
-        let entry = LibraryEntry {
-            id: "user-prompt-035-test".to_owned(),
-            name: "Temporary test program".to_owned(),
-            description: "Persistence compatibility fixture.".to_owned(),
-            website: Some("https://example.com".to_owned()),
-        };
-
-        {
-            let database = Database::open(path.as_path()).expect("database should initialize");
-            database
-                .set_preference("library_user_entries", &vec![entry.clone()])
-                .expect("user program should be saved");
-        }
-
-        {
-            let database = Database::open(path.as_path()).expect("database should reopen");
-            let restored = database
-                .get_preference::<Vec<LibraryEntry>>("library_user_entries")
-                .expect("user program preference should be readable")
-                .expect("saved user program list should exist");
-            assert_eq!(restored, vec![entry]);
-
-            database
-                .set_preference("library_user_entries", &Vec::<LibraryEntry>::new())
-                .expect("user program removal should be saved");
-        }
-
-        let database =
-            Database::open(path.as_path()).expect("database should reopen after removal");
-        let restored = database
-            .get_preference::<Vec<LibraryEntry>>("library_user_entries")
-            .expect("empty user program list should be readable");
-        assert_eq!(restored, Some(Vec::new()));
     }
 }

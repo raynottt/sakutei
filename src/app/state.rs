@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use egui_prismglass::blur_wgpu::WgpuBlurProvider;
 
-use crate::{db::Database, library::LibraryEntry, theme::ThemeId};
+use crate::{db::Database, catalog::CatalogEntry, theme::ThemeId};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct WorkspaceLayout {
@@ -37,8 +37,8 @@ pub struct SakuteiApp {
     pub(super) navigation_expanded: bool,
     pub(super) inspector_expanded: bool,
     pub(super) active_section: WorkspaceSection,
-    pub(super) default_items: Vec<LibraryEntry>,
-    pub(super) user_items: Vec<LibraryEntry>,
+    pub(super) default_items: Vec<CatalogEntry>,
+    pub(super) user_items: Vec<CatalogEntry>,
     pub(super) selected_item_id: Option<String>,
     pub(super) add_item_dialog_open: bool,
     pub(super) new_item_name: String,

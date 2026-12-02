@@ -73,12 +73,21 @@ This list is a research scope, not a promise that every item will be supported. 
 
 ## 7. UI boundaries
 
-The left sidebar has exactly two top-level destinations:
-- **Suggested:** bundled programs curated by the SAKUTEI owner.
-- **User Programs:** programs personally added by the user.
+The application has exactly two top-level destinations:
+- **Suggested:** the 12 owner-curated records decoded from schema-versioned src/config/default_tools.json.
+- **User Programs:** user-owned records loaded from the normalized SQLite user_programs table.
 
-Individual program names must never become top-level navigation items. Suggested programs appear only in Suggested; user-added programs appear only in User Programs. The Inspector is contextual and reflects the selected program. Desktop profile management is outside the approved product scope. Legacy profile files, if present, are not loaded, modified, or deleted by the application.
+Individual program names and catalog categories must never become top-level navigation items. Suggested records are not duplicated into the user database and cannot be edited or deleted via User Programs operations. The Inspector is contextual and reflects the selected program. Desktop profile management is outside the approved product scope. Legacy profile files, if present, are not loaded, modified, or deleted by the application.
 
 ## 8. Definition of done for an integration
 
 An integration is not complete until source provenance, license, compatibility, installation behavior, detection, verification, failure handling, and user-data safety are documented and tested.
+
+
+## 9. Catalog persistence boundaries — PROMPT 04
+
+The shared CatalogEntry model explicitly records whether an entry is BundledSuggested or UserOwned. Bundled records remain in the versioned JSON resource; User Programs are stored as individual normalized SQLite rows. The old library_user_entries preference is a one-time migration source only. Migration v2 imports it transactionally and preserves the exact serialized value as library_user_entries_legacy_v1.
+
+The fixed seven-category taxonomy is optional metadata. Categories are not navigation destinations and no user-defined category management is part of this stage. A missing category is valid. Website values are references only and are not proof of an official or verified source.
+
+Validation constraints: name is required and at most 64 characters; description may be empty and is normalized to the existing default in the add flow, with a maximum of 180 characters; website is optional HTTPS up to 512 characters; IDs are non-empty and database-unique. Category references, when present, must belong to the approved taxonomy.

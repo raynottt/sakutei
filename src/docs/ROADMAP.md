@@ -41,18 +41,19 @@ This roadmap defines the approved implementation order. Complete and validate ea
 **Exit:** all six themes and the component system are implemented; the owner has reviewed the running application across themes and sizes. The main screen may show config-backed app references, but upstream catalog discovery, release metadata, compatibility evaluation, and installer functionality belong to later stages.
 
 ## Stage 04 — Catalog Domain & SQLite Architecture
-- Define catalog entities, optional category metadata, official source references, compatibility metadata, selection state, and persistence boundaries.
-- Treat the main catalog as the Suggested and User Programs pages, not a top-level category tree.
-- Keep bundled suggestions in a versioned config file and user program entries in local persistence.
-- Extend SQLite through explicit, transactional versioned migrations.
-- Add indexes and repositories only for measured query patterns and documented domain needs.
-- Keep large images, downloads, archives, and backup payloads in managed files rather than SQLite blobs.
+- Define the shared catalog entry model with explicit BundledSuggested and UserOwned origins, stable IDs, optional category metadata, and structured validation errors.
+- Keep the 12 bundled Suggested entries in schema-versioned src/config/default_tools.json; reject unsupported versions, duplicate IDs, and invalid fields.
+- Store User Programs in normalized SQLite user_programs; seed the seven fixed categories in catalog_categories and enforce optional category references with foreign keys.
+- Apply migration v2 transactionally. Import legacy library_user_entries in its existing order, preserve all fields and the exact source JSON backup, remove the old active key only after successful import, and advance the schema version last.
+- Keep SQL behind src/db/catalog.rs; UI code receives typed domain records and never issues raw catalog queries.
+- Preserve the current WGPU / egui-prismglass renderer and the approved interface geometry; scrollbar placement and colors follow the active egui theme.
+- Keep all data tests isolated in temporary databases. Never reset, write to, or migrate the owner's production database during validation.
 
-**Exit:** catalog domain and schema decisions are documented, migrated, and covered by focused tests.
+**Exit:** the catalog domain, bundled loader, schema v2, repository operations, rollback guarantees, and Windows validation are tested; user-data preservation is demonstrated with fixtures.
 
 ## Stage 05 — Main Catalog UI
 - Implement the single-list catalog experience, search, item details, explicit checkboxes, and selection summary.
-- Keep the four-destination sidebar stable; do not restore individual app shortcuts or category navigation.
+- Keep exactly two destinations: Suggested and User Programs. Do not add category navigation or restore profile destinations.
 - Label all unevaluated candidates as research targets and unknown compatibility as unknown.
 - Clearly label placeholders and unknown data; do not fabricate screenshots, metadata, or endorsements.
 - Preserve the approved design system and single-workspace product boundary.

@@ -1,74 +1,17 @@
-[
-  {
-    "id": "seelen-ui",
-    "name": "Seelen UI",
-    "description": "A customizable Windows desktop environment with taskbar, window tiling and widgets.",
-    "website": "https://seelen.io/apps/seelen-ui"
-  },
-  {
-    "id": "windhawk",
-    "name": "Windhawk",
-    "description": "A Windows customization platform built around focused, source-reviewable mods.",
-    "website": "https://windhawk.net"
-  },
-  {
-    "id": "oyenza-studio",
-    "name": "Oyenza Studio",
-    "description": "A living notch for Windows and macOS with music, focus tools and glanceable information.",
-    "website": "https://studio.oyenza.com"
-  },
-  {
-    "id": "snowhush",
-    "name": "Snowhush",
-    "description": "Ambient desktop snowfall and window-top effects for Windows, macOS and Linux.",
-    "website": "https://snowhush.app"
-  },
-  {
-    "id": "nilesoft-shell",
-    "name": "Nilesoft Shell",
-    "description": "A customizable context-menu manager for Windows File Explorer.",
-    "website": "https://www.nilesoft.org"
-  },
-  {
-    "id": "skydimo",
-    "name": "Skydimo",
-    "description": "RGB lighting control with screen-synced effects for desktop and ambient setups.",
-    "website": "https://skydimo.com"
-  },
-  {
-    "id": "hyperhdr",
-    "name": "HyperHDR",
-    "description": "An open-source ambient lighting system for LED setups, including SDR and HDR sources.",
-    "website": "https://github.com/awawa-dev/HyperHDR"
-  },
-  {
-    "id": "crest-dynamic-island",
-    "name": "Crest Dynamic Island",
-    "description": "Initial research candidate. Official source and Windows compatibility still need review.",
-    "website": null
-  },
-  {
-    "id": "uwidgets",
-    "name": "uWidgets",
-    "description": "Initial research candidate. Official source and Windows compatibility still need review.",
-    "website": null
-  },
-  {
-    "id": "rainmeter",
-    "name": "Rainmeter",
-    "description": "Desktop skins, system monitors and audio visualizers for a deeply customizable Windows desktop.",
-    "website": "https://www.rainmeter.net/"
-  },
-  {
-    "id": "lively-wallpaper",
-    "name": "Lively Wallpaper",
-    "description": "Free, open-source animated wallpapers with video, GIF and interactive desktop backgrounds.",
-    "website": "https://livelywallpaper.app/"
-  },
-  {
-    "id": "translucenttb",
-    "name": "TranslucentTB",
-    "description": "A lightweight utility for translucent and transparent Windows taskbar styles with dynamic states.",
-    "website": "https://github.com/TranslucentTB/TranslucentTB"
-  }
-]
+{
+  "schema_version": 1,
+  "entries": [
+    {"id":"seelen-ui","name":"Seelen UI","description":"A customizable Windows desktop environment with taskbar, window tiling and widgets.","website":"https://seelen.io/apps/seelen-ui","category_id":"desktop-environment"},
+    {"id":"windhawk","name":"Windhawk","description":"A Windows customization platform built around focused, source-reviewable mods.","website":"https://windhawk.net"},
+    {"id":"oyenza-studio","name":"Oyenza Studio","description":"A living notch for Windows and macOS with music, focus tools and glanceable information.","website":"https://studio.oyenza.com","category_id":"dynamic-island"},
+    {"id":"snowhush","name":"Snowhush","description":"Ambient desktop snowfall and window-top effects for Windows, macOS and Linux.","website":"https://snowhush.app"},
+    {"id":"nilesoft-shell","name":"Nilesoft Shell","description":"A customizable context-menu manager for Windows File Explorer.","website":"https://www.nilesoft.org","category_id":"explorer-context-menu"},
+    {"id":"skydimo","name":"Skydimo","description":"RGB lighting control with screen-synced effects for desktop and ambient setups.","website":"https://skydimo.com","category_id":"ambient-lighting"},
+    {"id":"hyperhdr","name":"HyperHDR","description":"An open-source ambient lighting system for LED setups, including SDR and HDR sources.","website":"https://github.com/awawa-dev/HyperHDR","category_id":"ambient-lighting"},
+    {"id":"crest-dynamic-island","name":"Crest Dynamic Island","description":"Initial research candidate. Official source and Windows compatibility still need review.","website":null,"category_id":"dynamic-island"},
+    {"id":"uwidgets","name":"uWidgets","description":"Initial research candidate. Official source and Windows compatibility still need review.","website":null,"category_id":"widgets"},
+    {"id":"rainmeter","name":"Rainmeter","description":"Desktop skins, system monitors and audio visualizers for a deeply customizable Windows desktop.","website":"https://www.rainmeter.net/","category_id":"widgets"},
+    {"id":"lively-wallpaper","name":"Lively Wallpaper","description":"Free, open-source animated wallpapers with video, GIF and interactive desktop backgrounds.","website":"https://livelywallpaper.app/","category_id":"appearance"},
+    {"id":"translucenttb","name":"TranslucentTB","description":"A lightweight utility for translucent and transparent Windows taskbar styles with dynamic states.","website":"https://github.com/TranslucentTB/TranslucentTB","category_id":"taskbar-tweaks"}
+  ]
+}

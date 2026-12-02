@@ -19,13 +19,14 @@ You are the implementation agent for SAKUTEI. Treat the project documents in thi
 - Rust 2024 + eframe/egui + WGPU + SQLite.
 - Native Windows application; no Tauri, Electron, or WebView.
 - Reuse the existing egui-prismglass WGPU backdrop provider; do not add per-card GPU blur or a second renderer.
-- Exactly four top-level destinations: Suggested, User Programs, Suggested Profiles, My Profiles.
-- Suggested programs come only from the bundled config; user programs are separate local SQLite entries. Never place individual program names in the sidebar.
-- My Profiles are user-created lists of program IDs saved to %LOCALAPPDATA%/SAKUTEI/profiles.json; Suggested Profiles is a separate curated collection that stays empty until specified.
-- Profile creation and persistence are in scope; applying a profile to Windows or installing software is not yet implemented.
-- No category-tree navigation, game archive, generic optimizer, or arbitrary script runner.
+- Exactly two top-level destinations: Suggested and User Programs. Desktop profile management is outside the active product scope.
+- Suggested entries come only from the schema-versioned bundled JSON config. User Programs are stored as normalized, user-owned SQLite records. Never duplicate suggestions into the user table or place program names/categories in the sidebar.
+- Preserve legacy profile files untouched; do not read, modify, migrate, or delete them.
+- The catalog model uses explicit BundledSuggested / UserOwned origin and the seven fixed optional category IDs. Categories are metadata, not navigation.
+- No category-tree navigation, profile management, game archive, generic optimizer, or arbitrary script runner.
 - Six app themes: SORA, MATCHA, FUJI, HINOKI, SUIREN, KOHAKU.
 - Visual identity: Visual Atelier × Japanese Editorial; do not reuse SHIORI branding or its red palette.
+- Preserve the approved WGPU + egui-prismglass path, six theme identities, and existing layout geometry unless the owner explicitly requests a visual change. Central workspace scrollbars must reserve their own right-side lane and use theme-derived colors; they must not overlay text or rows.
 - No blocking network, disk, or installer work on the UI thread.
 - Bounded workers, queues, caches, and preview decoding.
 - Official sources first; no invented package IDs, hashes, signatures, versions, or installer arguments.

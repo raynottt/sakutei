@@ -167,7 +167,7 @@ impl SakuteiApp {
     pub(super) fn draw_library_row(
         &self,
         ui: &mut egui::Ui,
-        entry: &LibraryEntry,
+        entry: &CatalogEntry,
         is_user_entry: bool,
     ) -> bool {
         if self.tokens().is_dark {
@@ -284,7 +284,7 @@ impl SakuteiApp {
     pub(super) fn draw_dark_library_row(
         &self,
         ui: &mut egui::Ui,
-        entry: &LibraryEntry,
+        entry: &CatalogEntry,
         is_user_entry: bool,
     ) -> bool {
         let colors = self.tokens();

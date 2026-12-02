@@ -42,14 +42,18 @@ SAKUTEI brings that philosophy to Windows personalization. It is a native Window
 
 **The user remains the designer.** SAKUTEI presents choices, explains what they do, detects supported existing installations, and performs only the operations the user explicitly selects.
 
-## Four spaces. Your desktop.
+## Two destinations. Your desktop.
 
-SAKUTEI is organized around four explicit destinations:
+SAKUTEI has exactly two top-level destinations:
 
-1. **Suggested** — programs curated by the SAKUTEI owner and loaded from the bundled configuration.
-2. **User Programs** — apps and tools added by the person using SAKUTEI; stored locally in SQLite.
+1. **Suggested** — the 12 owner-curated program references loaded from the versioned bundled catalog.
+2. **User Programs** — program references personally added by the user and stored in normalized SQLite tables.
 
-The application has exactly these two top-level navigation destinations. Program names are never navigation destinations. Suggested programs appear only inside Suggested; personal additions appear only inside User Programs. Desktop profile management is outside the approved product scope. Existing legacy profile files are left untouched and are not loaded by the application.
+Categories are optional metadata for future search and filtering, never sidebar destinations. Suggested data remains bundled and is not copied into the user's database. Desktop profile management is outside the approved product scope; legacy profile files are left untouched and are not loaded.
+
+## Catalog data architecture
+
+The catalog domain distinguishes BundledSuggested from UserOwned entries. The bundled configuration uses schema version 1 and preserves the 12 curated IDs. User Programs are stored in the normalized user_programs SQLite table; migration v2 imports the earlier library_user_entries JSON preference transactionally and preserves its exact serialized value under library_user_entries_legacy_v1. Seven fixed category IDs are optional metadata, not navigation. A website is only a reference and does not certify publisher identity or source authenticity.
 
 ## Product principles
 
@@ -131,8 +135,10 @@ Also see [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Cond
 - **Prompt 01 — Native Rust Foundation:** implemented.
 - **Prompt 02 — Performance Engineering & Memory Optimization:** source-level allocation optimization implemented. The owner-reported idle memory baseline is 100.7 MB; formal Windows process-counter acceptance remains unverified.
 - **Prompt 03 — Complete Visual Redesign & Design System:** the six-theme semantic system, responsive application shell, component styles, and design preview are implemented. Visual and Windows runtime acceptance remain subject to project-owner review.
+- **Prompt 03.5 — Codebase Stabilization:** active navigation and application state are limited to Suggested and User Programs; profile functionality is out of scope.
+- **Prompt 04 — Catalog Domain & SQLite Architecture:** versioned bundled catalog, typed domain model, normalized User Programs persistence, and transactional legacy-data migration are implemented in source. Windows CI and owner runtime review remain acceptance gates.
 
-Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only. The main application uses a single-list collection with config-backed suggestions and locally saved user entries; these are references, not installation integrations.
+Launch the component showcase with `cargo run -- --design-preview`. The preview includes a six-theme swatch gallery and illustrative component fixtures only. The main application uses a single-list collection with a versioned bundled Suggested catalog and normalized SQLite User Programs; these are references, not installation integrations.
 
 A successful compilation alone does not establish Windows runtime, visual, accessibility, or performance acceptance. See [Roadmap](src/docs/ROADMAP.md), [Design System](src/docs/DESIGN_SYSTEM.md), and the [Performance Report](src/docs/PERFORMANCE_REPORT.md).
 
