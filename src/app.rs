@@ -372,7 +372,11 @@ impl SakuteiApp {
                         let sections = [
                             (WorkspaceSection::Suggested, "Suggested", "✦"),
                             (WorkspaceSection::UserPrograms, "User Programs", "＋"),
-                            (WorkspaceSection::SuggestedProfiles, "Suggested Profiles", "◇"),
+                            (
+                                WorkspaceSection::SuggestedProfiles,
+                                "Suggested Profiles",
+                                "◇",
+                            ),
                             (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
                         ];
                         for (section, label, glyph) in sections {
@@ -793,7 +797,12 @@ impl SakuteiApp {
         self.saved_profiles.push(UserProfile {
             id: id.clone(),
             name: name.to_owned(),
-            description: self.new_profile_description.trim().chars().take(180).collect(),
+            description: self
+                .new_profile_description
+                .trim()
+                .chars()
+                .take(180)
+                .collect(),
             program_ids: self.new_profile_program_ids.clone(),
         });
         if let Err(error) = self.persist_profiles() {
@@ -857,14 +866,12 @@ impl SakuteiApp {
                     .max_height(240.0)
                     .show(ui, |ui| {
                         for program in &programs {
-                            let mut selected =
-                                self.new_profile_program_ids.contains(&program.id);
+                            let mut selected = self.new_profile_program_ids.contains(&program.id);
                             if ui.checkbox(&mut selected, &program.name).changed() {
                                 if selected {
                                     self.new_profile_program_ids.push(program.id.clone());
                                 } else {
-                                    self.new_profile_program_ids
-                                        .retain(|id| id != &program.id);
+                                    self.new_profile_program_ids.retain(|id| id != &program.id);
                                 }
                             }
                         }
@@ -1027,7 +1034,11 @@ impl SakuteiApp {
 
     fn draw_programs_section(&mut self, ui: &mut egui::Ui, user_programs: bool) {
         let colors = self.tokens();
-        let title = if user_programs { "User Programs" } else { "Suggested" };
+        let title = if user_programs {
+            "User Programs"
+        } else {
+            "Suggested"
+        };
         let subtitle = if user_programs {
             "Your personal collection of apps and tools."
         } else {
@@ -1113,7 +1124,9 @@ impl SakuteiApp {
             );
             if user_programs {
                 ui.add_space(12.0);
-                if styled_button(ui, "Add your first program", ButtonKind::Primary, colors).clicked() {
+                if styled_button(ui, "Add your first program", ButtonKind::Primary, colors)
+                    .clicked()
+                {
                     self.add_item_dialog_open = true;
                     self.add_item_error = None;
                 }
@@ -1265,14 +1278,21 @@ impl SakuteiApp {
         let fill = if selected {
             glass_color(colors.selection, if colors.is_dark { 146 } else { 196 })
         } else {
-            glass_color(colors.surface_elevated, if colors.is_dark { 126 } else { 178 })
+            glass_color(
+                colors.surface_elevated,
+                if colors.is_dark { 126 } else { 178 },
+            )
         };
         let frame = egui::Frame::new()
             .fill(fill)
             .stroke(Stroke::new(
                 if selected { 1.1 } else { 0.7 },
                 glass_color(
-                    if selected { colors.focus_ring } else { colors.border_subtle },
+                    if selected {
+                        colors.focus_ring
+                    } else {
+                        colors.border_subtle
+                    },
                     if selected { 150 } else { 82 },
                 ),
             ))
@@ -1311,7 +1331,8 @@ impl SakuteiApp {
             });
         let response = ui.interact(
             frame.response.rect,
-            ui.scope_id().with(("sakutei-profile-row", profile.id.as_str())),
+            ui.scope_id()
+                .with(("sakutei-profile-row", profile.id.as_str())),
             egui::Sense::click(),
         );
         response.clicked()

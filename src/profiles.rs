@@ -35,7 +35,10 @@ pub fn load_profiles(path: &Path) -> Result<Vec<UserProfile>, String> {
             return Err("Profiles config contains an entry without an ID or name.".to_owned());
         }
         if !ids.insert(profile.id.clone()) {
-            return Err(format!("Profiles config contains duplicate ID: {}", profile.id));
+            return Err(format!(
+                "Profiles config contains duplicate ID: {}",
+                profile.id
+            ));
         }
     }
     Ok(profiles)
@@ -91,7 +94,10 @@ mod tests {
     fn test_path() -> PathBuf {
         let sequence = NEXT_FILE.fetch_add(1, Ordering::Relaxed);
         std::env::temp_dir()
-            .join(format!("sakutei-profiles-{}-{sequence}", std::process::id()))
+            .join(format!(
+                "sakutei-profiles-{}-{sequence}",
+                std::process::id()
+            ))
             .join("profiles.json")
     }
 
@@ -105,13 +111,20 @@ mod tests {
             program_ids: vec!["rainmeter".to_owned(), "windhawk".to_owned()],
         }];
         save_profiles(&path, &expected).expect("profiles should save");
-        assert_eq!(load_profiles(&path).expect("profiles should load"), expected);
+        assert_eq!(
+            load_profiles(&path).expect("profiles should load"),
+            expected
+        );
         let _ = fs::remove_dir_all(path.parent().expect("test path has parent"));
     }
 
     #[test]
     fn missing_profile_config_starts_empty() {
-        assert!(load_profiles(&test_path()).expect("missing config is valid").is_empty());
+        assert!(
+            load_profiles(&test_path())
+                .expect("missing config is valid")
+                .is_empty()
+        );
     }
 
     #[test]
