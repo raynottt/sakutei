@@ -71,7 +71,6 @@ impl SakuteiApp {
         let mut remove_key: Option<CatalogSelectionKey> = None;
 
         egui::Window::new("Review selection")
-            .id(egui::Id::unique("sakutei-selection-review"))
             .collapsible(false)
             .resizable(false)
             .frame(egui::Frame::NONE)
