@@ -11,8 +11,8 @@ use crate::{
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
-        glass_color, glass_panel_frame, information_row, muted_text, section_title,
-        status_pill, styled_button,
+        glass_color, glass_panel_frame, information_row, muted_text, section_title, status_pill,
+        styled_button,
     },
 };
 
@@ -219,45 +219,30 @@ impl SakuteiApp {
                         }
 
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let maximized = context
-                                .input(|input| input.viewport().maximized.unwrap_or(false));
+                            let maximized =
+                                context.input(|input| input.viewport().maximized.unwrap_or(false));
 
                             if window_control_button(ui, WindowControl::Close, maximized, colors)
                                 .clicked()
                             {
                                 context.send_viewport_cmd(egui::ViewportCommand::Close);
                             }
-                            if window_control_button(
-                                ui,
-                                WindowControl::Maximize,
-                                maximized,
-                                colors,
-                            )
-                            .clicked()
+                            if window_control_button(ui, WindowControl::Maximize, maximized, colors)
+                                .clicked()
                             {
                                 context.send_viewport_cmd(egui::ViewportCommand::Maximized(
                                     !maximized,
                                 ));
                             }
-                            if window_control_button(
-                                ui,
-                                WindowControl::Minimize,
-                                maximized,
-                                colors,
-                            )
-                            .clicked()
+                            if window_control_button(ui, WindowControl::Minimize, maximized, colors)
+                                .clicked()
                             {
                                 context.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                             }
                             ui.add_space(12.0);
 
                             if self.design_preview {
-                                status_pill(
-                                    ui,
-                                    "DESIGN PREVIEW",
-                                    StatusTone::Information,
-                                    colors,
-                                );
+                                status_pill(ui, "DESIGN PREVIEW", StatusTone::Information, colors);
                                 ui.add_space(10.0);
                             }
 
@@ -266,22 +251,16 @@ impl SakuteiApp {
                                     let widgets = &mut ui.style_mut().visuals.widgets;
                                     widgets.inactive.bg_fill =
                                         glass_color(colors.surface_overlay, 210).to_color32();
-                                    widgets.inactive.bg_stroke = Stroke::new(
-                                        0.65,
-                                        glass_color(colors.border_subtle, 74),
-                                    );
+                                    widgets.inactive.bg_stroke =
+                                        Stroke::new(0.65, glass_color(colors.border_subtle, 74));
                                     widgets.hovered.bg_fill =
                                         glass_color(colors.accent, 24).to_color32();
-                                    widgets.hovered.bg_stroke = Stroke::new(
-                                        0.8,
-                                        glass_color(colors.focus_ring, 86),
-                                    );
+                                    widgets.hovered.bg_stroke =
+                                        Stroke::new(0.8, glass_color(colors.focus_ring, 86));
                                     widgets.active.bg_fill =
                                         glass_color(colors.accent_pressed, 52).to_color32();
-                                    widgets.active.bg_stroke = Stroke::new(
-                                        0.8,
-                                        glass_color(colors.focus_ring, 104),
-                                    );
+                                    widgets.active.bg_stroke =
+                                        Stroke::new(0.8, glass_color(colors.focus_ring, 104));
                                 }
 
                                 egui::ComboBox::from_id_salt("sakutei-theme-selector")
@@ -344,47 +323,44 @@ impl SakuteiApp {
                     },
                     colors.accent,
                 )
-                .show(
-                    ui,
-                    |ui| {
-                        eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
-                        ui.add_space(8.0);
-                        let sections = [
-                            (WorkspaceSection::Suggested, "Suggested", "✦"),
-                            (WorkspaceSection::UserPrograms, "User Programs", "＋"),
-                            (
-                                WorkspaceSection::SuggestedProfiles,
-                                "Suggested Profiles",
-                                "◇",
-                            ),
-                            (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
-                        ];
-                        for (section, label, glyph) in sections {
-                            if section_nav_item(
-                                ui,
-                                label,
-                                glyph,
-                                self.active_section == section,
-                                colors,
-                            )
-                            .clicked()
-                            {
-                                self.set_section(section);
-                            }
-                            if colors.is_dark {
-                                ui.add_space(7.0);
-                            }
+                .show(ui, |ui| {
+                    eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
+                    ui.add_space(8.0);
+                    let sections = [
+                        (WorkspaceSection::Suggested, "Suggested", "✦"),
+                        (WorkspaceSection::UserPrograms, "User Programs", "＋"),
+                        (
+                            WorkspaceSection::SuggestedProfiles,
+                            "Suggested Profiles",
+                            "◇",
+                        ),
+                        (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
+                    ];
+                    for (section, label, glyph) in sections {
+                        if section_nav_item(
+                            ui,
+                            label,
+                            glyph,
+                            self.active_section == section,
+                            colors,
+                        )
+                        .clicked()
+                        {
+                            self.set_section(section);
                         }
-
-                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                            ui.separator();
+                        if colors.is_dark {
                             ui.add_space(7.0);
-                            muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
-                            ui.add_space(4.0);
-                            eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
-                        });
-                    },
-                );
+                        }
+                    }
+
+                    ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                        ui.separator();
+                        ui.add_space(7.0);
+                        muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
+                        ui.add_space(4.0);
+                        eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
+                    });
+                });
             });
     }
 
@@ -443,203 +419,200 @@ impl SakuteiApp {
                     },
                     colors.accent,
                 )
-                .show(
-                    ui,
-                    |ui| {
-                        eyebrow(ui, "INSPECTOR", colors.text_muted);
-                        ui.add_space(14.0);
+                .show(ui, |ui| {
+                    eyebrow(ui, "INSPECTOR", colors.text_muted);
+                    ui.add_space(14.0);
 
-                        if let Some(profile) = selected_profile.as_ref() {
-                            ui.label(
-                                egui::RichText::new(&profile.name)
-                                    .size(18.0)
-                                    .strong()
-                                    .color(colors.text_primary.to_color32()),
-                            );
-                            ui.add_space(7.0);
-                            ui.label(
-                                egui::RichText::new(if profile.description.is_empty() {
-                                    "A personal desktop profile saved on this device."
-                                } else {
-                                    &profile.description
-                                })
+                    if let Some(profile) = selected_profile.as_ref() {
+                        ui.label(
+                            egui::RichText::new(&profile.name)
+                                .size(18.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        );
+                        ui.add_space(7.0);
+                        ui.label(
+                            egui::RichText::new(if profile.description.is_empty() {
+                                "A personal desktop profile saved on this device."
+                            } else {
+                                &profile.description
+                            })
+                            .size(12.5)
+                            .color(colors.text_secondary.to_color32()),
+                        );
+                        ui.add_space(12.0);
+                        status_pill(ui, "MY PROFILE", StatusTone::Information, colors);
+                        ui.add_space(16.0);
+                        ui.separator();
+                        ui.add_space(10.0);
+                        eyebrow(ui, "INCLUDED PROGRAMS", colors.text_muted);
+                        ui.add_space(7.0);
+                        for program_id in &profile.program_ids {
+                            if let Some(program) = self
+                                .default_items
+                                .iter()
+                                .chain(self.user_items.iter())
+                                .find(|entry| entry.id == *program_id)
+                            {
+                                ui.label(
+                                    egui::RichText::new(&program.name)
+                                        .size(11.5)
+                                        .color(colors.text_primary.to_color32()),
+                                );
+                            }
+                        }
+                        ui.add_space(15.0);
+                        muted_text(
+                            ui,
+                            "Saved composition only. Applying system changes is a later feature.",
+                            colors.text_muted,
+                        );
+                        ui.add_space(12.0);
+                        if styled_button(
+                            ui,
+                            "Delete profile",
+                            ButtonKind::Destructive,
+                            colors,
+                        )
+                        .clicked()
+                        {
+                            remove_profile = true;
+                        }
+                    } else if let Some(entry) = selected_program.as_ref() {
+                        ui.label(
+                            egui::RichText::new(&entry.name)
+                                .size(18.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        );
+                        ui.add_space(7.0);
+                        ui.label(
+                            egui::RichText::new(&entry.description)
                                 .size(12.5)
                                 .color(colors.text_secondary.to_color32()),
+                        );
+                        ui.add_space(13.0);
+                        status_pill(
+                            ui,
+                            if is_user_program { "USER PROGRAM" } else { "SUGGESTED" },
+                            if is_user_program {
+                                StatusTone::Information
+                            } else {
+                                StatusTone::Neutral
+                            },
+                            colors,
+                        );
+                        ui.add_space(16.0);
+                        ui.separator();
+                        ui.add_space(12.0);
+                        eyebrow(ui, "SOURCE", colors.text_muted);
+                        ui.add_space(7.0);
+                        if let Some(website) = entry.website.as_ref() {
+                            ui.label(
+                                egui::RichText::new(website)
+                                    .size(10.0)
+                                    .color(colors.text_secondary.to_color32()),
                             );
-                            ui.add_space(12.0);
-                            status_pill(ui, "MY PROFILE", StatusTone::Information, colors);
-                            ui.add_space(16.0);
-                            ui.separator();
-                            ui.add_space(10.0);
-                            eyebrow(ui, "INCLUDED PROGRAMS", colors.text_muted);
-                            ui.add_space(7.0);
-                            for program_id in &profile.program_ids {
-                                if let Some(program) = self
-                                    .default_items
-                                    .iter()
-                                    .chain(self.user_items.iter())
-                                    .find(|entry| entry.id == *program_id)
-                                {
-                                    ui.label(
-                                        egui::RichText::new(&program.name)
-                                            .size(11.5)
-                                            .color(colors.text_primary.to_color32()),
-                                    );
-                                }
-                            }
-                            ui.add_space(15.0);
-                            muted_text(
-                                ui,
-                                "Saved composition only. Applying system changes is a later feature.",
-                                colors.text_muted,
-                            );
-                            ui.add_space(12.0);
                             if styled_button(
                                 ui,
-                                "Delete profile",
+                                "Open website",
+                                ButtonKind::Secondary,
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                open_website = Some(website.clone());
+                            }
+                        } else {
+                            muted_text(ui, "No source supplied.", colors.text_muted);
+                        }
+                        ui.add_space(14.0);
+                        ui.separator();
+                        ui.add_space(10.0);
+                        inspector_meta_row(ui, "Version", "Not tracked", colors);
+                        inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
+                        if is_user_program {
+                            ui.add_space(10.0);
+                            if styled_button(
+                                ui,
+                                "Remove program",
                                 ButtonKind::Destructive,
                                 colors,
                             )
                             .clicked()
                             {
-                                remove_profile = true;
+                                remove_program = true;
                             }
-                        } else if let Some(entry) = selected_program.as_ref() {
-                            ui.label(
-                                egui::RichText::new(&entry.name)
-                                    .size(18.0)
-                                    .strong()
-                                    .color(colors.text_primary.to_color32()),
-                            );
-                            ui.add_space(7.0);
-                            ui.label(
-                                egui::RichText::new(&entry.description)
-                                    .size(12.5)
-                                    .color(colors.text_secondary.to_color32()),
-                            );
-                            ui.add_space(13.0);
-                            status_pill(
-                                ui,
-                                if is_user_program { "USER PROGRAM" } else { "SUGGESTED" },
-                                if is_user_program {
-                                    StatusTone::Information
-                                } else {
-                                    StatusTone::Neutral
-                                },
-                                colors,
-                            );
-                            ui.add_space(16.0);
-                            ui.separator();
-                            ui.add_space(12.0);
-                            eyebrow(ui, "SOURCE", colors.text_muted);
-                            ui.add_space(7.0);
-                            if let Some(website) = entry.website.as_ref() {
-                                ui.label(
-                                    egui::RichText::new(website)
-                                        .size(10.0)
-                                        .color(colors.text_secondary.to_color32()),
-                                );
-                                if styled_button(
-                                    ui,
-                                    "Open website",
-                                    ButtonKind::Secondary,
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    open_website = Some(website.clone());
-                                }
-                            } else {
-                                muted_text(ui, "No source supplied.", colors.text_muted);
-                            }
-                            ui.add_space(14.0);
-                            ui.separator();
-                            ui.add_space(10.0);
-                            inspector_meta_row(ui, "Version", "Not tracked", colors);
-                            inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
-                            if is_user_program {
-                                ui.add_space(10.0);
-                                if styled_button(
-                                    ui,
-                                    "Remove program",
-                                    ButtonKind::Destructive,
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    remove_program = true;
-                                }
-                            }
-                        } else {
-                            let (title, description, badge) = match self.active_section {
-                                WorkspaceSection::Suggested => (
-                                    "Suggested",
-                                    "Owner-curated programs for your Windows environment.",
-                                    "CURATED PROGRAMS",
-                                ),
-                                WorkspaceSection::UserPrograms => (
-                                    "User Programs",
-                                    "Apps and tools you have added to your own collection.",
-                                    "PERSONAL LIBRARY",
-                                ),
-                                WorkspaceSection::SuggestedProfiles => (
-                                    "Suggested Profiles",
-                                    "Curated desktop compositions will appear here when ready.",
-                                    "COMING LATER",
-                                ),
-                                WorkspaceSection::MyProfiles => (
-                                    "My Profiles",
-                                    "Build and save your own combinations of programs.",
-                                    "LOCAL CONFIG",
-                                ),
-                            };
-                            ui.label(
-                                egui::RichText::new(title)
-                                    .size(17.0)
-                                    .strong()
-                                    .color(colors.text_primary.to_color32()),
-                            );
-                            ui.add_space(7.0);
-                            ui.label(
-                                egui::RichText::new(description)
-                                    .size(12.5)
-                                    .color(colors.text_secondary.to_color32()),
-                            );
-                            ui.add_space(14.0);
-                            status_pill(ui, badge, StatusTone::Information, colors);
-                            ui.add_space(17.0);
-                            ui.separator();
-                            ui.add_space(11.0);
-                            inspector_meta_row(
-                                ui,
+                        }
+                    } else {
+                        let (title, description, badge) = match self.active_section {
+                            WorkspaceSection::Suggested => (
                                 "Suggested",
-                                &self.default_items.len().to_string(),
-                                colors,
-                            );
-                            inspector_meta_row(
-                                ui,
+                                "Owner-curated programs for your Windows environment.",
+                                "CURATED PROGRAMS",
+                            ),
+                            WorkspaceSection::UserPrograms => (
                                 "User Programs",
-                                &self.user_items.len().to_string(),
-                                colors,
-                            );
-                            inspector_meta_row(
-                                ui,
+                                "Apps and tools you have added to your own collection.",
+                                "PERSONAL LIBRARY",
+                            ),
+                            WorkspaceSection::SuggestedProfiles => (
+                                "Suggested Profiles",
+                                "Curated desktop compositions will appear here when ready.",
+                                "COMING LATER",
+                            ),
+                            WorkspaceSection::MyProfiles => (
                                 "My Profiles",
-                                &self.saved_profiles.len().to_string(),
-                                colors,
-                            );
-                        }
+                                "Build and save your own combinations of programs.",
+                                "LOCAL CONFIG",
+                            ),
+                        };
+                        ui.label(
+                            egui::RichText::new(title)
+                                .size(17.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        );
+                        ui.add_space(7.0);
+                        ui.label(
+                            egui::RichText::new(description)
+                                .size(12.5)
+                                .color(colors.text_secondary.to_color32()),
+                        );
+                        ui.add_space(14.0);
+                        status_pill(ui, badge, StatusTone::Information, colors);
+                        ui.add_space(17.0);
+                        ui.separator();
+                        ui.add_space(11.0);
+                        inspector_meta_row(
+                            ui,
+                            "Suggested",
+                            &self.default_items.len().to_string(),
+                            colors,
+                        );
+                        inspector_meta_row(
+                            ui,
+                            "User Programs",
+                            &self.user_items.len().to_string(),
+                            colors,
+                        );
+                        inspector_meta_row(
+                            ui,
+                            "My Profiles",
+                            &self.saved_profiles.len().to_string(),
+                            colors,
+                        );
+                    }
 
-                        if let Some(error) = self.add_item_error.as_deref() {
-                            ui.add_space(10.0);
-                            ui.colored_label(colors.error.to_color32(), error);
-                        }
-                        if let Some(error) = self.profile_error.as_deref() {
-                            ui.add_space(8.0);
-                            ui.colored_label(colors.error.to_color32(), error);
-                        }
-                    },
-                );
+                    if let Some(error) = self.add_item_error.as_deref() {
+                        ui.add_space(10.0);
+                        ui.colored_label(colors.error.to_color32(), error);
+                    }
+                    if let Some(error) = self.profile_error.as_deref() {
+                        ui.add_space(8.0);
+                        ui.colored_label(colors.error.to_color32(), error);
+                    }
+                });
             });
 
         if let Some(url) = open_website
@@ -924,29 +897,26 @@ impl SakuteiApp {
                     },
                     colors.accent,
                 )
-                .show(
-                    ui,
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            status_pill(ui, "PERSONAL WORKSPACE", StatusTone::Neutral, colors);
-                            ui.add_space(8.0);
-                            ui.label(cached_text(
-                                "Your programs and profiles are saved locally.",
-                                10.5,
-                                colors.text_secondary,
-                                false,
-                            ));
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        status_pill(ui, "PERSONAL WORKSPACE", StatusTone::Neutral, colors);
+                        ui.add_space(8.0);
+                        ui.label(cached_text(
+                            "Your programs and profiles are saved locally.",
+                            10.5,
+                            colors.text_secondary,
+                            false,
+                        ));
 
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if self.theme_save_failed {
-                                    status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
-                                } else {
-                                    muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
-                                }
-                            });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if self.theme_save_failed {
+                                status_pill(ui, "THEME NOT SAVED", StatusTone::Error, colors);
+                            } else {
+                                muted_text(ui, "LOCAL WORKSPACE  /  READY", colors.text_muted);
+                            }
                         });
-                    },
-                );
+                    });
+                });
             });
     }
 
@@ -1459,11 +1429,7 @@ impl SakuteiApp {
         response.clicked()
     }
 
-    fn draw_dark_library_row(
-        &self,
-        ui: &mut egui::Ui,
-        entry: &LibraryEntry,
-    ) -> bool {
+    fn draw_dark_library_row(&self, ui: &mut egui::Ui, entry: &LibraryEntry) -> bool {
         let colors = self.tokens();
         let selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
         let row = egui::Frame::new()
@@ -1544,8 +1510,14 @@ impl SakuteiApp {
         }
         if selected {
             let indicator = egui::Rect::from_min_max(
-                egui::pos2(row.response.rect.left() + 2.0, row.response.rect.top() + 20.0),
-                egui::pos2(row.response.rect.left() + 4.5, row.response.rect.bottom() - 20.0),
+                egui::pos2(
+                    row.response.rect.left() + 2.0,
+                    row.response.rect.top() + 20.0,
+                ),
+                egui::pos2(
+                    row.response.rect.left() + 4.5,
+                    row.response.rect.bottom() - 20.0,
+                ),
             );
             ui.painter().rect_filled(
                 indicator,
