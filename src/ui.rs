@@ -3,7 +3,7 @@ use std::{cell::RefCell, collections::HashMap, sync::Arc};
 use eframe::egui;
 
 use crate::theme::{Rgb, ThemeTokens};
-use egui_prismglass::{GlassCard, GlassElevation, GlassPanel, PrismTheme};
+use egui_prismglass::{GlassButton, GlassCard, GlassElevation, GlassPanel, PrismTheme};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct TextCacheKey {
@@ -119,7 +119,7 @@ pub fn glass_color(color: Rgb, alpha: u8) -> egui::Color32 {
 
 pub struct CardFrame {
     tokens: ThemeTokens,
-    padding: i8,
+    padding: egui::Margin,
     fill: Rgb,
 }
 
@@ -138,7 +138,7 @@ impl CardFrame {
             );
             GlassCard::new()
                 .tokens(surface)
-                .padding(egui::Margin::same(self.padding))
+                .padding(self.padding)
                 .corner_radius(if self.tokens.is_dark { 19.0 } else { 16.0 })
                 .fill_width(true)
                 .show(ui, add_contents)
@@ -169,6 +169,14 @@ impl CardFrame {
 }
 
 pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> CardFrame {
+    card_frame_with_padding(tokens, egui::Margin::same(padding), fill)
+}
+
+pub fn card_frame_with_padding(
+    tokens: ThemeTokens,
+    padding: egui::Margin,
+    fill: Rgb,
+) -> CardFrame {
     CardFrame {
         tokens,
         padding,
@@ -201,18 +209,18 @@ fn dark_card_surface(
     fill: Rgb,
 ) -> egui_prismglass::GlassSurfaceTokens {
     let base = tokens.card_background.to_color32();
-    let top = blend_color32(base, tokens.surface_elevated.to_color32(), 0.22);
+    let top = blend_color32(base, tokens.surface_elevated.to_color32(), 0.12);
     let body = blend_color32(base, tokens.surface.to_color32(), 0.08);
-    let bottom = blend_color32(base, tokens.background.to_color32(), 0.12);
+    let bottom = blend_color32(base, tokens.background.to_color32(), 0.10);
 
     surface.gradient_top = with_alpha(
-        blend_color32(top, tokens.accent_hover.to_color32(), 0.02),
-        196,
-    );
-    surface.tint = with_alpha(blend_color32(body, tokens.accent.to_color32(), 0.012), 194);
-    surface.gradient_bottom = with_alpha(
-        blend_color32(bottom, tokens.accent.to_color32(), 0.018),
+        blend_color32(top, tokens.accent_hover.to_color32(), 0.006),
         192,
+    );
+    surface.tint = with_alpha(blend_color32(body, tokens.accent.to_color32(), 0.004), 191);
+    surface.gradient_bottom = with_alpha(
+        blend_color32(bottom, tokens.accent.to_color32(), 0.005),
+        190,
     );
 
     if fill != tokens.surface {
@@ -221,14 +229,14 @@ fn dark_card_surface(
         surface.gradient_top = blend_color32(surface.gradient_top, selected, emphasis * 0.65);
         surface.tint = blend_color32(surface.tint, selected, emphasis);
         surface.gradient_bottom = blend_color32(surface.gradient_bottom, selected, emphasis * 0.8);
-        surface.border = blend_color32(surface.border, tokens.focus_ring.to_rgba(72), 0.16);
+        surface.border = blend_color32(surface.border, tokens.focus_ring.to_rgba(48), 0.10);
     } else {
-        surface.border = tokens.accent_hover.to_rgba(64);
+        surface.border = tokens.accent_hover.to_rgba(40);
     }
 
-    surface.specular_top = egui::Color32::from_rgba_unmultiplied(250, 252, 255, 88);
-    surface.specular_accent = tokens.accent_hover.to_rgba(34);
-    surface.inner_glow = tokens.accent_hover.to_rgba(26);
+    surface.specular_top = egui::Color32::from_rgba_unmultiplied(250, 252, 255, 62);
+    surface.specular_accent = tokens.accent_hover.to_rgba(18);
+    surface.inner_glow = tokens.accent_hover.to_rgba(14);
     surface.shadow = egui::Shadow {
         offset: [0, 11],
         blur: 30,
@@ -260,6 +268,19 @@ pub fn styled_button(
     kind: ButtonKind,
     tokens: ThemeTokens,
 ) -> egui::Response {
+    if tokens.is_dark {
+        let button = match kind {
+            ButtonKind::Primary => GlassButton::primary(label),
+            ButtonKind::Secondary => GlassButton::secondary(label),
+            ButtonKind::Ghost => GlassButton::ghost(label),
+            ButtonKind::Destructive => {
+                GlassButton::secondary(label).tint(tokens.error_background.to_color32())
+            }
+            ButtonKind::Disabled => GlassButton::secondary(label).enabled(false),
+        };
+        return ui.add(button.min_size(egui::vec2(82.0, 34.0)).font_size(11.5));
+    }
+
     let (background, hovered, pressed, foreground, _border) = match kind {
         ButtonKind::Primary => (
             tokens.accent,
