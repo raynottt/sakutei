@@ -156,7 +156,7 @@ impl CardFrame {
                     glass_color(self.tokens.border_subtle, 78),
                 ))
                 .corner_radius(egui::CornerRadius::same(16))
-                .inner_margin(egui::Margin::same(self.padding))
+                .inner_margin(self.padding)
                 .shadow(egui::Shadow {
                     offset: [0, 5],
                     blur: 18,
