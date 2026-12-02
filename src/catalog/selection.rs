@@ -115,7 +115,7 @@ mod tests {
         assert_eq!(duplicate, two);
 
         let three = apply_selection_change(&duplicate, third.clone(), true).unwrap();
-        assert_eq!(three, vec![first.clone(), second.clone(), third]);
+        assert_eq!(three, vec![first.clone(), second.clone(), third.clone()]);
         let removed = apply_selection_change(&three, second.clone(), false).unwrap();
         assert_eq!(removed, vec![first, third]);
         assert_eq!(
