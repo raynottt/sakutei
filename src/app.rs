@@ -5,15 +5,16 @@ use egui_prismglass::{
 use std::sync::Arc;
 
 mod design_preview;
-mod state;
-mod shell;
-pub use state::SakuteiApp;
-use state::{WorkspaceLayout, WorkspaceSection};
-use shell::{inspector_meta_row, section_nav_item};
 mod dialogs;
 mod inspector;
 mod library_view;
 mod navigation;
+mod shell;
+mod state;
+
+pub use state::SakuteiApp;
+use shell::{inspector_meta_row, section_nav_item};
+use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
     db::Database,
