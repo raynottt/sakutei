@@ -2,7 +2,6 @@ use eframe::egui::{self, Align, Layout, Stroke};
 use egui_prismglass::{
     BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
 };
-use std::sync::Arc;
 
 mod design_preview;
 mod dialogs;

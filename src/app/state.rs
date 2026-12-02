@@ -5,7 +5,7 @@ use egui_prismglass::blur_wgpu::WgpuBlurProvider;
 use crate::{
     db::Database,
     library::LibraryEntry,
-    theme::{ThemeDefinition, ThemeId},
+    theme::ThemeId,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
