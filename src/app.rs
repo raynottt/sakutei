@@ -489,7 +489,11 @@ impl SakuteiApp {
                         ui.add_space(13.0);
                         status_pill(
                             ui,
-                            if is_user_program { "USER PROGRAM" } else { "SUGGESTED" },
+                            if is_user_program {
+                                "USER PROGRAM"
+                            } else {
+                                "SUGGESTED"
+                            },
                             if is_user_program {
                                 StatusTone::Information
                             } else {

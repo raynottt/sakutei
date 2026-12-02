@@ -210,8 +210,10 @@ fn dark_card_surface(
         196,
     );
     surface.tint = with_alpha(blend_color32(body, tokens.accent.to_color32(), 0.012), 194);
-    surface.gradient_bottom =
-        with_alpha(blend_color32(bottom, tokens.accent.to_color32(), 0.018), 192);
+    surface.gradient_bottom = with_alpha(
+        blend_color32(bottom, tokens.accent.to_color32(), 0.018),
+        192,
+    );
 
     if fill != tokens.surface {
         let emphasis = if fill == tokens.selection { 0.16 } else { 0.08 };
@@ -402,7 +404,11 @@ mod card_material_tests {
             assert_eq!(surface.grain_intensity, 0.0);
             assert!(surface.specular_top.a() <= 96);
             assert!(
-                surface.gradient_top.a().abs_diff(surface.gradient_bottom.a()) <= 4,
+                surface
+                    .gradient_top
+                    .a()
+                    .abs_diff(surface.gradient_bottom.a())
+                    <= 4,
                 "dark card tonal stops must not form an obvious band"
             );
             assert!(surface.border_width < 0.8);
