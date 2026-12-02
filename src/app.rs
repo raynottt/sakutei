@@ -306,10 +306,7 @@ impl SakuteiApp {
             egui::Panel::left("sakutei_sidebar")
                 .resizable(false)
                 .exact_size(panel_width)
-                .frame(
-                    egui::Frame::NONE
-                        .inner_margin(egui::Margin::symmetric(16, 12)),
-                )
+                .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(16, 12)))
                 .show(ui, |ui| {
                     GlassSidebar::new()
                         .width(content_width)
@@ -365,45 +362,43 @@ impl SakuteiApp {
                 .exact_size(width)
                 .frame(edge_safe_panel_frame(colors))
                 .show(ui, |ui| {
-                    glass_panel_frame(
-                        colors,
-                        egui::Margin::symmetric(14, 16),
-                        colors.accent,
-                    )
-                    .show(ui, |ui| {
-                        eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
-                        ui.add_space(8.0);
-                        let sections = [
-                            (WorkspaceSection::Suggested, "Suggested", "✦"),
-                            (WorkspaceSection::UserPrograms, "User Programs", "＋"),
-                            (
-                                WorkspaceSection::SuggestedProfiles,
-                                "Suggested Profiles",
-                                "◇",
-                            ),
-                            (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
-                        ];
-                        for (section, label, glyph) in sections {
-                            if section_nav_item(
-                                ui,
-                                label,
-                                glyph,
-                                self.active_section == section,
-                                colors,
-                            )
-                            .clicked()
-                            {
-                                self.set_section(section);
+                    glass_panel_frame(colors, egui::Margin::symmetric(14, 16), colors.accent).show(
+                        ui,
+                        |ui| {
+                            eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
+                            ui.add_space(8.0);
+                            let sections = [
+                                (WorkspaceSection::Suggested, "Suggested", "✦"),
+                                (WorkspaceSection::UserPrograms, "User Programs", "＋"),
+                                (
+                                    WorkspaceSection::SuggestedProfiles,
+                                    "Suggested Profiles",
+                                    "◇",
+                                ),
+                                (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
+                            ];
+                            for (section, label, glyph) in sections {
+                                if section_nav_item(
+                                    ui,
+                                    label,
+                                    glyph,
+                                    self.active_section == section,
+                                    colors,
+                                )
+                                .clicked()
+                                {
+                                    self.set_section(section);
+                                }
                             }
-                        }
-                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                            ui.separator();
-                            ui.add_space(7.0);
-                            muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
-                            ui.add_space(4.0);
-                            eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
-                        });
-                    });
+                            ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                                ui.separator();
+                                ui.add_space(7.0);
+                                muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
+                                ui.add_space(4.0);
+                                eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
+                            });
+                        },
+                    );
                 });
         }
     }

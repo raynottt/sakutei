@@ -172,11 +172,7 @@ pub fn card_frame(tokens: ThemeTokens, padding: i8, fill: Rgb) -> CardFrame {
     card_frame_with_padding(tokens, egui::Margin::same(padding), fill)
 }
 
-pub fn card_frame_with_padding(
-    tokens: ThemeTokens,
-    padding: egui::Margin,
-    fill: Rgb,
-) -> CardFrame {
+pub fn card_frame_with_padding(tokens: ThemeTokens, padding: egui::Margin, fill: Rgb) -> CardFrame {
     CardFrame {
         tokens,
         padding,
