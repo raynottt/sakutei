@@ -534,7 +534,9 @@ mod tests {
             .expect("schema version should be readable");
         let category_count = database
             .connection
-            .query_row("SELECT COUNT(*) FROM catalog_categories", [], |row| row.get::<_, i64>(0))
+            .query_row("SELECT COUNT(*) FROM catalog_categories", [], |row| {
+                row.get::<_, i64>(0)
+            })
             .expect("category count should be readable");
 
         assert_eq!(version, 2);
@@ -718,7 +720,10 @@ mod tests {
         let raw = r#"[{"id":"user-duplicate","name":"One","description":"A"},{"id":"user-duplicate","name":"Two","description":"B"}]"#;
         drop(create_version_one_database(path.as_path(), Some(raw)));
 
-        assert!(matches!(Database::open(path.as_path()), Err(DatabaseError::LegacyMigration(_))));
+        assert!(matches!(
+            Database::open(path.as_path()),
+            Err(DatabaseError::LegacyMigration(_))
+        ));
         let connection = Connection::open(path.as_path()).unwrap();
         let version = connection
             .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
@@ -740,7 +745,10 @@ mod tests {
         let raw = r#"[{"id":"user-invalid","name":"   ","description":"Invalid"}]"#;
         drop(create_version_one_database(path.as_path(), Some(raw)));
 
-        assert!(matches!(Database::open(path.as_path()), Err(DatabaseError::LegacyMigration(_))));
+        assert!(matches!(
+            Database::open(path.as_path()),
+            Err(DatabaseError::LegacyMigration(_))
+        ));
         let connection = Connection::open(path.as_path()).unwrap();
         let version = connection
             .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
