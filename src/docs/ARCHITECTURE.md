@@ -14,7 +14,14 @@ Do not introduce Tauri, Electron, or a WebView shell. Keep WGPU isolated behind 
 
 Keep responsibilities separated; exact module names may evolve after Stage 02.
 
-- **app:** application lifecycle, routing between the unified library and contextual inspector.
+- **app.rs:** application construction, theme switching, shared Liquid Glass backdrop setup, and theme-material configuration.
+- **app/state.rs:** application state, active destination, selected program, theme and transient dialog/preview state.
+- **app/shell.rs:** native eframe shell, top-level panel composition, window controls and resize handling.
+- **app/navigation.rs:** the two approved destinations and navigation interactions.
+- **app/library_view.rs:** Suggested/User Programs lists and compact horizontal program rows.
+- **app/inspector.rs:** selected program details and contextual actions; selected records are borrowed during rendering.
+- **app/dialogs.rs:** manual program creation, validation and persistence interaction.
+- **app/design_preview.rs:** development-only component and six-theme showcase.
 - **library:** bundled suggested app references and locally persisted user additions.
 - **ui:** egui views, widgets, theme tokens, accessibility and input handling.
 - **catalog:** catalog records, categories, search, filtering, source references.
