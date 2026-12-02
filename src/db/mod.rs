@@ -450,6 +450,7 @@ mod tests {
         assert_eq!(version, 0);
         assert_eq!(table_count, 0);
     }
+
     #[test]
     fn user_program_preference_survives_reopen_and_removal() {
         use crate::library::LibraryEntry;
@@ -482,7 +483,8 @@ mod tests {
                 .expect("user program removal should be saved");
         }
 
-        let database = Database::open(path.as_path()).expect("database should reopen after removal");
+        let database =
+            Database::open(path.as_path()).expect("database should reopen after removal");
         let restored = database
             .get_preference::<Vec<LibraryEntry>>("library_user_entries")
             .expect("empty user program list should be readable");
