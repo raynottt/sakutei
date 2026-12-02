@@ -468,13 +468,8 @@ impl SakuteiApp {
                             colors.text_muted,
                         );
                         ui.add_space(12.0);
-                        if styled_button(
-                            ui,
-                            "Delete profile",
-                            ButtonKind::Destructive,
-                            colors,
-                        )
-                        .clicked()
+                        if styled_button(ui, "Delete profile", ButtonKind::Destructive, colors)
+                            .clicked()
                         {
                             remove_profile = true;
                         }
@@ -513,13 +508,8 @@ impl SakuteiApp {
                                     .size(10.0)
                                     .color(colors.text_secondary.to_color32()),
                             );
-                            if styled_button(
-                                ui,
-                                "Open website",
-                                ButtonKind::Secondary,
-                                colors,
-                            )
-                            .clicked()
+                            if styled_button(ui, "Open website", ButtonKind::Secondary, colors)
+                                .clicked()
                             {
                                 open_website = Some(website.clone());
                             }
@@ -533,13 +523,8 @@ impl SakuteiApp {
                         inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
                         if is_user_program {
                             ui.add_space(10.0);
-                            if styled_button(
-                                ui,
-                                "Remove program",
-                                ButtonKind::Destructive,
-                                colors,
-                            )
-                            .clicked()
+                            if styled_button(ui, "Remove program", ButtonKind::Destructive, colors)
+                                .clicked()
                             {
                                 remove_program = true;
                             }
