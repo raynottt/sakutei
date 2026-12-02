@@ -201,32 +201,32 @@ fn dark_card_surface(
     fill: Rgb,
 ) -> egui_prismglass::GlassSurfaceTokens {
     let base = tokens.card_background.to_color32();
-    let top = blend_color32(base, tokens.surface_elevated.to_color32(), 0.42);
-    let body = blend_color32(base, tokens.surface.to_color32(), 0.16);
-    let bottom = blend_color32(base, tokens.background.to_color32(), 0.28);
+    let top = blend_color32(base, tokens.surface_elevated.to_color32(), 0.22);
+    let body = blend_color32(base, tokens.surface.to_color32(), 0.08);
+    let bottom = blend_color32(base, tokens.background.to_color32(), 0.12);
 
     surface.gradient_top = with_alpha(
-        blend_color32(top, tokens.accent_hover.to_color32(), 0.045),
-        238,
+        blend_color32(top, tokens.accent_hover.to_color32(), 0.02),
+        196,
     );
-    surface.tint = with_alpha(blend_color32(body, tokens.accent.to_color32(), 0.025), 230);
+    surface.tint = with_alpha(blend_color32(body, tokens.accent.to_color32(), 0.012), 194);
     surface.gradient_bottom =
-        with_alpha(blend_color32(bottom, tokens.accent.to_color32(), 0.04), 220);
+        with_alpha(blend_color32(bottom, tokens.accent.to_color32(), 0.018), 192);
 
     if fill != tokens.surface {
-        let emphasis = if fill == tokens.selection { 0.24 } else { 0.14 };
+        let emphasis = if fill == tokens.selection { 0.16 } else { 0.08 };
         let selected = fill.to_color32();
         surface.gradient_top = blend_color32(surface.gradient_top, selected, emphasis * 0.65);
         surface.tint = blend_color32(surface.tint, selected, emphasis);
         surface.gradient_bottom = blend_color32(surface.gradient_bottom, selected, emphasis * 0.8);
-        surface.border = blend_color32(surface.border, tokens.focus_ring.to_rgba(92), 0.24);
+        surface.border = blend_color32(surface.border, tokens.focus_ring.to_rgba(72), 0.16);
     } else {
         surface.border = tokens.accent_hover.to_rgba(64);
     }
 
-    surface.specular_top = egui::Color32::from_rgba_unmultiplied(250, 252, 255, 118);
-    surface.specular_accent = tokens.accent_hover.to_rgba(58);
-    surface.inner_glow = tokens.accent_hover.to_rgba(44);
+    surface.specular_top = egui::Color32::from_rgba_unmultiplied(250, 252, 255, 88);
+    surface.specular_accent = tokens.accent_hover.to_rgba(34);
+    surface.inner_glow = tokens.accent_hover.to_rgba(26);
     surface.shadow = egui::Shadow {
         offset: [0, 11],
         blur: 30,
@@ -242,8 +242,8 @@ fn dark_card_surface(
     surface.corner_radius = 19.0;
     // Content cards use the directional CPU bevel path, not a per-card GPU blur callback.
     surface.blur_radius = 0.0;
-    surface.border_width = 0.82;
-    surface.prism_intensity = 0.14;
+    surface.border_width = 0.62;
+    surface.prism_intensity = 0.08;
     surface.vibrancy = 1.0;
     surface.refraction_strength = 0.0;
     surface.chromatic_dispersion = 0.0;
@@ -366,7 +366,7 @@ pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, tint: Rgb) 
         .corner_radius(if tokens.is_dark { 18.0 } else { 22.0 });
 
     if tokens.is_dark {
-        panel.tint(tint.to_rgba(42))
+        panel.tint(tint.to_rgba(32))
     } else {
         panel
     }
@@ -400,8 +400,12 @@ mod card_material_tests {
             assert_eq!(surface.refraction_strength, 0.0);
             assert_eq!(surface.chromatic_dispersion, 0.0);
             assert_eq!(surface.grain_intensity, 0.0);
-            assert!(surface.specular_top.a() <= 128);
-            assert!(surface.border_width < 1.0);
+            assert!(surface.specular_top.a() <= 96);
+            assert!(
+                surface.gradient_top.a().abs_diff(surface.gradient_bottom.a()) <= 4,
+                "dark card tonal stops must not form an obvious band"
+            );
+            assert!(surface.border_width < 0.8);
             assert!(surface.corner_radius >= 18.0);
             assert!(surface.inner_glow.a() > 0);
             assert!(surface.shadow.blur > 0);

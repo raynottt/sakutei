@@ -83,9 +83,11 @@ The main window follows the Glisse Sidebar / Toolbar composition, translated to 
 
 The sidebar is navigation, never an app launcher or list of program shortcuts. Its header and footer are fixed; only the content area may scroll when needed. There is one selected destination at a time, marked by a quiet filled row and a clear active indicator. The central content scrolls independently. The footer remains anchored and must never overlap the navigation.
 
-For dark themes at a 1440×900 window, major panels keep at least 12 px of exterior breathing room from the viewport. The left and right glass panels use at least 22 px of internal horizontal padding; the central workspace uses at least 48 px horizontal and 40 px vertical padding. Program rows use a 58 px minimum content height, 22×15 px internal padding, and at least 15 px between rows. Reduce these values proportionally only at compact widths; never collapse the outer gutters to zero.
+For dark themes at a 1440×900 window, major panels keep at least 16 px of exterior breathing room from the viewport. The left and right glass panels use at least 22 px of internal horizontal padding; the central workspace uses at least 56 px horizontal and 46 px vertical padding. Program rows form one continuous list, with no independent card rim, a soft selected fill, 28×15 px internal padding, and at least 11 px between rows. Reduce these values proportionally only at compact widths; never collapse the outer gutters to zero.
 
-Use glass over the generated theme-specific ambient backdrop. Do not wrap controls in an additional glass card when the control itself already provides the material. Avoid nested outlined containers and stacks of heavy rims: use one parent surface per major region and softer fills for content rows. Let corner radius define the material silhouette; do not clip it with wrappers. The central page should not add a decorative statistics strip or hero block that pushes the actual collection down.
+Use one glass surface for each major region: toolbar, sidebar, inspector, and footer. The theme selector is a single native control directly on the toolbar glass, with one quiet edge and no second tray or label. Program rows are transparent parts of one continuous list; only the active row receives a restrained selection fill and marker. Do not repeat a SUGGESTED badge on every row when the page already identifies the collection.
+
+The backdrop and panel gradients in SORA, HINOKI, and SUIREN are atmospheric, not decorative: they should be barely perceptible, with a low-contrast tonal bed and broad muted light. Avoid distinct bright corners, obvious top-to-bottom bands, saturated accent pools, or white specular streaks. The material should read through the backdrop's subtle refraction, a quiet rim, and separation from the content rather than a pronounced gradient. Do not apply these dark-only adjustments to MATCHA, FUJI, or KOHAKU.
 
 Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep list rows consistent in height, align baselines, and use restrained corner radii. Program names are never sidebar navigation items.
 
@@ -116,7 +118,7 @@ All preview records are explicitly illustrative. The preview does not persist ca
 
 The native Windows viewport is borderless. The branded SAKUTEI header owns window dragging, minimize, maximize/restore, close, and resize hit regions; the operating-system accent-colored titlebar chrome must not be visible.
 
-Dark-theme content cards use the directional GlassCard renderer with theme-colored three-stop fills, a bright top-left specular rim, an inner thickness edge, and separate ambient/contact shadows. These content cards deliberately set blur, refraction, dispersion, and grain to zero so they use the cached pure-egui shape path rather than requesting a GPU blur callback per card. Floating navigation and inspector panels retain the shared backdrop material with theme-specific optical profiles.
+Dark-theme glass uses a restrained, near-monochrome tonal fill, muted edge light, and softened reflections. SORA, HINOKI, and SUIREN use distinct but low-contrast ambient backdrops. Dark program rows are not individual GlassCards: they are one continuous list with a soft selected state. Floating navigation and inspector panels use the shared backdrop material with quiet theme-specific optical profiles.
 
 FUJI and KOHAKU retain their existing light card styling and material parameters. MATCHA uses a separate sage-tinted light material path; it must not alter the FUJI or KOHAKU rendering path.
 
