@@ -251,13 +251,13 @@ impl SakuteiApp {
                                 if colors.is_dark {
                                     let widgets = &mut ui.style_mut().visuals.widgets;
                                     widgets.inactive.bg_fill =
-                                        glass_color(colors.surface_overlay, 112).to_color32();
+                                        glass_color(colors.surface_overlay, 112);
                                     widgets.inactive.bg_stroke = Stroke::NONE;
                                     widgets.hovered.bg_fill =
-                                        glass_color(colors.accent, 20).to_color32();
+                                        glass_color(colors.accent, 20);
                                     widgets.hovered.bg_stroke = Stroke::NONE;
                                     widgets.active.bg_fill =
-                                        glass_color(colors.accent_pressed, 36).to_color32();
+                                        glass_color(colors.accent_pressed, 36);
                                     widgets.active.bg_stroke = Stroke::NONE;
                                 }
 
