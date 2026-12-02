@@ -8,7 +8,7 @@ The upstream Glisse skill targets React 18+ and DOM components. SAKUTEI is a nat
 |---|---|
 | SidebarProvider / Sidebar / SidebarMenuButton | A native left panel with four stable WorkspaceSection values and one active row |
 | SidebarHeader / SidebarContent / SidebarFooter | Fixed section label, four navigation rows, anchored bottom brand/footer |
-| Toolbar / ToolbarTitle / SearchField | Native title toolbar with brand mark, search, theme selector and window commands |
+| Toolbar / ToolbarTitle | Native title toolbar with brand mark, one theme selector and window commands |
 | Glass | Existing egui-prismglass surfaces over the generated theme backdrop |
 | Button | Existing styled_button: filled for primary, glass for secondary actions |
 | ScrollArea | Independent egui ScrollArea for the central content and profile selection modal |

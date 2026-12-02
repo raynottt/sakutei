@@ -11,8 +11,8 @@ use crate::{
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
-        glass_color, glass_panel_frame, information_row, muted_text, paint_inset_control,
-        search_field, section_title, status_pill, styled_button,
+        glass_color, glass_panel_frame, information_row, muted_text, section_title,
+        status_pill, styled_button,
     },
 };
 
@@ -20,7 +20,7 @@ const TYPEFACE_NOTE: &str = "System interface fonts with Windows Japanese fallba
 
 fn edge_safe_panel_frame(tokens: ThemeTokens) -> egui::Frame {
     if tokens.is_dark {
-        egui::Frame::NONE.inner_margin(egui::Margin::same(7))
+        egui::Frame::NONE.inner_margin(egui::Margin::same(12))
     } else {
         egui::Frame::NONE
     }
@@ -31,7 +31,6 @@ pub struct SakuteiApp {
     blur_provider: Arc<egui_prismglass::blur_wgpu::WgpuBlurProvider>,
     theme_id: ThemeId,
     design_preview: bool,
-    search_query: String,
     preview_input: String,
     preview_feedback: &'static str,
     preview_search: String,
@@ -89,7 +88,6 @@ impl SakuteiApp {
             blur_provider,
             theme_id: active_theme.id,
             design_preview,
-            search_query: String::new(),
             preview_input: String::new(),
             preview_feedback: "No preview interaction yet.",
             preview_search: String::new(),
@@ -148,7 +146,16 @@ impl SakuteiApp {
             .resizable(false)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(18, 10), colors.accent).show(
+                glass_panel_frame(
+                    colors,
+                    if colors.is_dark {
+                        egui::Margin::symmetric(24, 14)
+                    } else {
+                        egui::Margin::symmetric(18, 10)
+                    },
+                    colors.accent,
+                )
+                .show(
                     ui,
                     |ui| {
                         ui.horizontal(|ui| {
@@ -216,21 +223,6 @@ impl SakuteiApp {
                                 self.inspector_expanded = !self.inspector_expanded;
                             }
 
-                            let search_width = if screen_width >= 1280.0 {
-                                250.0
-                            } else if screen_width >= 1024.0 {
-                                180.0
-                            } else {
-                                112.0
-                            };
-                            search_field(
-                                ui,
-                                &mut self.search_query,
-                                search_width,
-                                "Search SAKUTEI",
-                                colors,
-                            );
-
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 let maximized = context
                                     .input(|input| input.viewport().maximized.unwrap_or(false));
@@ -281,56 +273,45 @@ impl SakuteiApp {
 
                                 ui.horizontal(|ui| {
                                     eyebrow(ui, "THEME", colors.text_muted);
-                                    if colors.is_dark {
-                                        let tray = egui::Frame::new()
-                                            .fill(glass_color(colors.background_secondary, 238))
-                                            .stroke(Stroke::new(
+                                    ui.add_space(7.0);
+                                    ui.scope(|ui| {
+                                        let widgets = &mut ui.style_mut().visuals.widgets;
+                                        if colors.is_dark {
+                                            widgets.inactive.bg_fill =
+                                                glass_color(colors.background_secondary, 238)
+                                                    .to_color32();
+                                            widgets.inactive.bg_stroke = Stroke::new(
                                                 0.85,
-                                                glass_color(colors.accent_hover, 66),
-                                            ))
-                                            .corner_radius(egui::CornerRadius::same(11))
-                                            .inner_margin(egui::Margin::symmetric(5, 1))
-                                            .show(ui, |ui| {
-                                                egui::ComboBox::from_id_salt(
-                                                    "sakutei-theme-selector",
-                                                )
-                                                .selected_text(format!(
-                                                    "{}  {}",
-                                                    active_theme.name, active_theme.japanese
-                                                ))
-                                                .width(if screen_width >= 1280.0 {
-                                                    154.0
-                                                } else {
-                                                    126.0
-                                                })
-                                                .show_ui(ui, |ui| {
-                                                    ui.set_min_width(184.0);
-                                                    for candidate in THEMES {
-                                                        ui.selectable_value(
-                                                            &mut selected_theme,
-                                                            candidate.id,
-                                                            format!(
-                                                                "{}    {}",
-                                                                candidate.name, candidate.japanese
-                                                            ),
-                                                        );
-                                                    }
-                                                });
-                                            });
-                                        paint_inset_control(ui, tray.response.rect, colors);
-                                    } else {
+                                                glass_color(colors.border_subtle, 112),
+                                            );
+                                            widgets.hovered.bg_fill =
+                                                glass_color(colors.accent, 34).to_color32();
+                                            widgets.hovered.bg_stroke = Stroke::new(
+                                                1.0,
+                                                glass_color(colors.focus_ring, 118),
+                                            );
+                                            widgets.active.bg_fill =
+                                                glass_color(colors.accent_pressed, 74)
+                                                    .to_color32();
+                                            widgets.active.bg_stroke = Stroke::new(
+                                                1.0,
+                                                glass_color(colors.focus_ring, 150),
+                                            );
+                                        }
                                         egui::ComboBox::from_id_salt("sakutei-theme-selector")
                                             .selected_text(format!(
                                                 "{}  {}",
                                                 active_theme.name, active_theme.japanese
                                             ))
                                             .width(if screen_width >= 1280.0 {
-                                                154.0
+                                                if colors.is_dark { 168.0 } else { 154.0 }
+                                            } else if colors.is_dark {
+                                                140.0
                                             } else {
                                                 126.0
                                             })
                                             .show_ui(ui, |ui| {
-                                                ui.set_min_width(184.0);
+                                                ui.set_min_width(192.0);
                                                 for candidate in THEMES {
                                                     ui.selectable_value(
                                                         &mut selected_theme,
@@ -342,9 +323,8 @@ impl SakuteiApp {
                                                     );
                                                 }
                                             });
-                                    }
-                                });
-                            });
+                                    });
+                                });                            });
                         });
                     },
                 );
@@ -357,14 +337,29 @@ impl SakuteiApp {
 
     fn draw_navigation(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
-        let width = if screen_width >= 1280.0 { 224.0 } else { 194.0 };
+        let width = if colors.is_dark {
+            if screen_width >= 1280.0 { 246.0 } else { 210.0 }
+        } else if screen_width >= 1280.0 {
+            224.0
+        } else {
+            194.0
+        };
 
         egui::Panel::left("sakutei_sidebar")
             .resizable(false)
             .exact_size(width)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(14, 16), colors.accent).show(
+                glass_panel_frame(
+                    colors,
+                    if colors.is_dark {
+                        egui::Margin::symmetric(23, 24)
+                    } else {
+                        egui::Margin::symmetric(14, 16)
+                    },
+                    colors.accent,
+                )
+                .show(
                     ui,
                     |ui| {
                         eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
@@ -390,6 +385,9 @@ impl SakuteiApp {
                             .clicked()
                             {
                                 self.set_section(section);
+                            }
+                            if colors.is_dark {
+                                ui.add_space(7.0);
                             }
                         }
 
@@ -417,7 +415,13 @@ impl SakuteiApp {
 
     fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
-        let width = if screen_width >= 1280.0 { 284.0 } else { 218.0 };
+        let width = if colors.is_dark {
+            if screen_width >= 1280.0 { 310.0 } else { 236.0 }
+        } else if screen_width >= 1280.0 {
+            284.0
+        } else {
+            218.0
+        };
         let selected_id = self.selected_item_id.clone();
         let selected_profile_id = self.selected_profile_id.clone();
         let selected_program = selected_id.as_deref().and_then(|id| {
@@ -445,7 +449,16 @@ impl SakuteiApp {
             .exact_size(width)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(16, 17), colors.accent).show(
+                glass_panel_frame(
+                    colors,
+                    if colors.is_dark {
+                        egui::Margin::symmetric(24, 24)
+                    } else {
+                        egui::Margin::symmetric(16, 17)
+                    },
+                    colors.accent,
+                )
+                .show(
                     ui,
                     |ui| {
                         eyebrow(ui, "INSPECTOR", colors.text_muted);
@@ -917,7 +930,16 @@ impl SakuteiApp {
             .resizable(false)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(18, 8), colors.accent).show(
+                glass_panel_frame(
+                    colors,
+                    if colors.is_dark {
+                        egui::Margin::symmetric(24, 12)
+                    } else {
+                        egui::Margin::symmetric(18, 8)
+                    },
+                    colors.accent,
+                )
+                .show(
                     ui,
                     |ui| {
                         ui.horizontal(|ui| {
@@ -1009,7 +1031,11 @@ impl SakuteiApp {
 
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()
-            .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(32, 28)))
+            .frame(egui::Frame::NONE.inner_margin(if self.tokens().is_dark {
+                egui::Margin::symmetric(48, 40)
+            } else {
+                egui::Margin::symmetric(32, 28)
+            }))
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
@@ -1078,9 +1104,8 @@ impl SakuteiApp {
                 );
             });
         });
-        ui.add_space(23.0);
+        ui.add_space(if colors.is_dark { 32.0 } else { 23.0 });
 
-        let query = self.search_query.trim().to_lowercase();
         let entries = if user_programs {
             self.user_items.clone()
         } else {
@@ -1090,17 +1115,11 @@ impl SakuteiApp {
         let mut selected_after_render = None;
 
         for entry in &entries {
-            let matches = query.is_empty()
-                || entry.name.to_lowercase().contains(&query)
-                || entry.description.to_lowercase().contains(&query);
-            if !matches {
-                continue;
-            }
             visible_count += 1;
             if self.draw_library_row(ui, entry, user_programs) {
                 selected_after_render = Some(entry.id.clone());
             }
-            ui.add_space(9.0);
+            ui.add_space(if colors.is_dark { 15.0 } else { 9.0 });
         }
 
         if let Some(id) = selected_after_render {
@@ -1364,11 +1383,15 @@ impl SakuteiApp {
         let row = egui::Frame::new()
             .fill(fill)
             .stroke(stroke)
-            .corner_radius(egui::CornerRadius::same(15))
-            .inner_margin(egui::Margin::symmetric(14, 10))
+            .corner_radius(egui::CornerRadius::same(if colors.is_dark { 18 } else { 15 }))
+            .inner_margin(if colors.is_dark {
+                egui::Margin::symmetric(22, 15)
+            } else {
+                egui::Margin::symmetric(14, 10)
+            })
             .show(ui, |ui| {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
-                ui.set_min_height(46.0);
+                ui.set_min_height(if colors.is_dark { 58.0 } else { 46.0 });
                 ui.horizontal(|ui| {
                     let initials = entry
                         .name
@@ -1377,8 +1400,11 @@ impl SakuteiApp {
                         .take(2)
                         .collect::<String>()
                         .to_uppercase();
-                    let (mark_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                    let mark_size = if colors.is_dark { 42.0 } else { 36.0 };
+                    let (mark_rect, _) = ui.allocate_exact_size(
+                        egui::vec2(mark_size, mark_size),
+                        egui::Sense::hover(),
+                    );
                     let mark_fill = if colors.is_dark {
                         glass_color(colors.accent, 48)
                     } else {
@@ -1409,12 +1435,12 @@ impl SakuteiApp {
                         egui::FontId::proportional(12.5),
                         colors.accent.to_color32(),
                     );
-                    ui.add_space(10.0);
+                    ui.add_space(if colors.is_dark { 16.0 } else { 10.0 });
                     ui.vertical(|ui| {
                         ui.add(
                             egui::Label::new(
                                 egui::RichText::new(&entry.name)
-                                    .size(13.0)
+                                    .size(if colors.is_dark { 14.0 } else { 13.0 })
                                     .strong()
                                     .color(colors.text_primary.to_color32()),
                             )
@@ -1423,7 +1449,7 @@ impl SakuteiApp {
                         ui.add(
                             egui::Label::new(
                                 egui::RichText::new(&entry.description)
-                                    .size(10.5)
+                                    .size(if colors.is_dark { 11.5 } else { 10.5 })
                                     .color(colors.text_secondary.to_color32()),
                             )
                             .truncate(),
@@ -2158,7 +2184,6 @@ impl eframe::App for SakuteiApp {
         self.draw_workspace(ui);
         self.draw_add_item_dialog(&context);
         self.draw_add_profile_dialog(&context);
-        self.draw_add_profile_dialog(&context);
 
         if !self.tokens().is_dark {
             ui.painter().rect_stroke(
@@ -2186,8 +2211,13 @@ fn section_nav_item(
     selected: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let (rect, response) =
-        ui.allocate_exact_size(egui::vec2(ui.available_width(), 43.0), egui::Sense::click());
+    let (rect, response) = ui.allocate_exact_size(
+        egui::vec2(
+            ui.available_width(),
+            if tokens.is_dark { 48.0 } else { 43.0 },
+        ),
+        egui::Sense::click(),
+    );
     let painter = ui.painter();
 
     if selected {

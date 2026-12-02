@@ -252,69 +252,6 @@ fn dark_card_surface(
     surface
 }
 
-pub fn paint_inset_control(ui: &mut egui::Ui, rect: egui::Rect, tokens: ThemeTokens) {
-    if !tokens.is_dark || !rect.is_positive() {
-        return;
-    }
-
-    let inset = 10.0_f32.min(rect.width() * 0.2);
-    let painter = ui.painter();
-    painter.line_segment(
-        [
-            egui::pos2(rect.left() + inset, rect.top() + 1.0),
-            egui::pos2(rect.right() - inset, rect.top() + 1.0),
-        ],
-        egui::Stroke::new(
-            0.9,
-            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 28),
-        ),
-    );
-    painter.line_segment(
-        [
-            egui::pos2(rect.left() + inset, rect.bottom() - 1.0),
-            egui::pos2(rect.right() - inset, rect.bottom() - 1.0),
-        ],
-        egui::Stroke::new(0.8, glass_color(tokens.accent_hover, 54)),
-    );
-}
-
-pub fn search_field(
-    ui: &mut egui::Ui,
-    value: &mut String,
-    width: f32,
-    hint: &'static str,
-    tokens: ThemeTokens,
-) -> egui::Response {
-    if !tokens.is_dark {
-        return ui.add_sized(
-            [width, 36.0],
-            egui::TextEdit::singleline(value)
-                .hint_text(cached_text(hint, 10.5, tokens.text_muted, false))
-                .margin(egui::Margin::symmetric(10, 6)),
-        );
-    }
-
-    let prepared = egui::Frame::new()
-        .fill(glass_color(tokens.background_secondary, 238))
-        .stroke(egui::Stroke::new(
-            0.85,
-            glass_color(tokens.accent_hover, 66),
-        ))
-        .corner_radius(egui::CornerRadius::same(11))
-        .inner_margin(egui::Margin::symmetric(8, 2))
-        .show(ui, |ui| {
-            ui.add_sized(
-                [width - 16.0, 32.0],
-                egui::TextEdit::singleline(value)
-                    .frame(egui::Frame::NONE)
-                    .hint_text(cached_text(hint, 10.5, tokens.text_muted, false))
-                    .margin(egui::Margin::symmetric(3, 5)),
-            )
-        });
-    paint_inset_control(ui, prepared.response.rect, tokens);
-    prepared.inner
-}
-
 pub fn styled_button(
     ui: &mut egui::Ui,
     label: &'static str,

@@ -75,13 +75,15 @@ Use consistent weights and line spacing. Preserve readability at normal Windows 
 ## 6. Layout and density
 
 The main window follows the Glisse Sidebar / Toolbar composition, translated to native egui:
-- a compact native toolbar with brand, global search, theme selector, and window controls;
+- a compact native toolbar with brand identity, one theme selector, and window controls;
 - one sidebar glass surface with exactly four destinations: Suggested, User Programs, Suggested Profiles, My Profiles;
 - one central content surface whose contents change with the selected destination;
 - a contextual Inspector;
 - a quiet, persistent workspace footer.
 
 The sidebar is navigation, never an app launcher or list of program shortcuts. Its header and footer are fixed; only the content area may scroll when needed. There is one selected destination at a time, marked by a quiet filled row and a clear active indicator. The central content scrolls independently. The footer remains anchored and must never overlap the navigation.
+
+For dark themes at a 1440×900 window, major panels keep at least 12 px of exterior breathing room from the viewport. The left and right glass panels use at least 22 px of internal horizontal padding; the central workspace uses at least 48 px horizontal and 40 px vertical padding. Program rows use a 58 px minimum content height, 22×15 px internal padding, and at least 15 px between rows. Reduce these values proportionally only at compact widths; never collapse the outer gutters to zero.
 
 Use glass over the generated theme-specific ambient backdrop. Do not wrap controls in an additional glass card when the control itself already provides the material. Avoid nested outlined containers and stacks of heavy rims: use one parent surface per major region and softer fills for content rows. Let corner radius define the material silhouette; do not clip it with wrappers. The central page should not add a decorative statistics strip or hero block that pushes the actual collection down.
 
@@ -91,7 +93,7 @@ Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep list rows consis
 
 Reusable native components follow Glisse's component roles:
 - Sidebar menu rows with one selected destination and keyboard/click focus;
-- Toolbar groups for identity, search, theme, and window actions;
+- Toolbar groups for identity, theme, and window actions;
 - filled primary actions and glass secondary actions;
 - context-aware Inspector surfaces;
 - independent scroll areas for program lists and profile selection;
