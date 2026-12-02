@@ -450,4 +450,43 @@ mod tests {
         assert_eq!(version, 0);
         assert_eq!(table_count, 0);
     }
+    #[test]
+    fn user_program_preference_survives_reopen_and_removal() {
+        use crate::library::LibraryEntry;
+
+        let path = TestDatabasePath::new();
+        let entry = LibraryEntry {
+            id: "user-prompt-035-test".to_owned(),
+            name: "Temporary test program".to_owned(),
+            description: "Persistence compatibility fixture.".to_owned(),
+            website: Some("https://example.com".to_owned()),
+        };
+
+        {
+            let database = Database::open(path.as_path()).expect("database should initialize");
+            database
+                .set_preference("library_user_entries", &vec![entry.clone()])
+                .expect("user program should be saved");
+        }
+
+        {
+            let database = Database::open(path.as_path()).expect("database should reopen");
+            let restored = database
+                .get_preference::<Vec<LibraryEntry>>("library_user_entries")
+                .expect("user program preference should be readable")
+                .expect("saved user program list should exist");
+            assert_eq!(restored, vec![entry]);
+
+            database
+                .set_preference("library_user_entries", &Vec::<LibraryEntry>::new())
+                .expect("user program removal should be saved");
+        }
+
+        let database = Database::open(path.as_path()).expect("database should reopen after removal");
+        let restored = database
+            .get_preference::<Vec<LibraryEntry>>("library_user_entries")
+            .expect("empty user program list should be readable");
+        assert_eq!(restored, Some(Vec::new()));
+    }
+
 }
