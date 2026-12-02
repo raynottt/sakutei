@@ -838,7 +838,7 @@ impl SakuteiApp {
         let mut cancel_requested = false;
 
         egui::Window::new("Create profile")
-            .id(egui::Id::new("sakutei_create_profile"))
+            .id(egui::Id::unique("sakutei_create_profile"))
             .collapsible(false)
             .resizable(true)
             .open(&mut is_open)
@@ -1320,11 +1320,14 @@ impl SakuteiApp {
                         );
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        status_pill(
-                            ui,
-                            &format!("{} PROGRAMS", profile.program_ids.len()),
-                            StatusTone::Information,
-                            colors,
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "{} PROGRAMS",
+                                profile.program_ids.len()
+                            ))
+                            .size(9.5)
+                            .strong()
+                            .color(colors.accent.to_color32()),
                         );
                     });
                 });
