@@ -1465,65 +1465,61 @@ impl SakuteiApp {
         } else {
             colors.surface
         };
-        let row = crate::ui::card_frame_with_padding(
-            colors,
-            egui::Margin::symmetric(22, 16),
-            fill,
-        )
-        .show(ui, |ui| {
-            ui.set_min_width((ui.available_width() - 1.0).max(1.0));
-            ui.set_min_height(62.0);
-            ui.horizontal(|ui| {
-                let initials = entry
-                    .name
-                    .split_whitespace()
-                    .filter_map(|word| word.chars().next())
-                    .take(2)
-                    .collect::<String>()
-                    .to_uppercase();
-                let (mark_rect, _) =
-                    ui.allocate_exact_size(egui::vec2(42.0, 42.0), egui::Sense::hover());
-                ui.painter().rect_filled(
-                    mark_rect,
-                    egui::CornerRadius::same(12),
-                    glass_color(colors.accent, 28),
-                );
-                ui.painter().text(
-                    mark_rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    if initials.is_empty() {
-                        "•".to_owned()
-                    } else {
-                        initials
-                    },
-                    egui::FontId::proportional(13.5),
-                    colors.accent.to_color32(),
-                );
-                ui.add_space(18.0);
-                ui.vertical(|ui| {
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(&entry.name)
-                                .size(14.5)
-                                .strong()
-                                .color(colors.text_primary.to_color32()),
-                        )
-                        .truncate(),
+        let row = crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(22, 16), fill)
+            .show(ui, |ui| {
+                ui.set_min_width((ui.available_width() - 1.0).max(1.0));
+                ui.set_min_height(62.0);
+                ui.horizontal(|ui| {
+                    let initials = entry
+                        .name
+                        .split_whitespace()
+                        .filter_map(|word| word.chars().next())
+                        .take(2)
+                        .collect::<String>()
+                        .to_uppercase();
+                    let (mark_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(42.0, 42.0), egui::Sense::hover());
+                    ui.painter().rect_filled(
+                        mark_rect,
+                        egui::CornerRadius::same(12),
+                        glass_color(colors.accent, 28),
                     );
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(&entry.description)
-                                .size(12.0)
-                                .color(colors.text_secondary.to_color32()),
-                        )
-                        .truncate(),
+                    ui.painter().text(
+                        mark_rect.center(),
+                        egui::Align2::CENTER_CENTER,
+                        if initials.is_empty() {
+                            "•".to_owned()
+                        } else {
+                            initials
+                        },
+                        egui::FontId::proportional(13.5),
+                        colors.accent.to_color32(),
                     );
-                });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    status_pill(ui, "SUGGESTED", StatusTone::Neutral, colors);
+                    ui.add_space(18.0);
+                    ui.vertical(|ui| {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(&entry.name)
+                                    .size(14.5)
+                                    .strong()
+                                    .color(colors.text_primary.to_color32()),
+                            )
+                            .truncate(),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(&entry.description)
+                                    .size(12.0)
+                                    .color(colors.text_secondary.to_color32()),
+                            )
+                            .truncate(),
+                        );
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        status_pill(ui, "SUGGESTED", StatusTone::Neutral, colors);
+                    });
                 });
             });
-        });
 
         let response = ui.interact(
             row.response.rect,
