@@ -1,7 +1,6 @@
 use eframe::egui::{self, Align, Layout, Stroke};
 use egui_prismglass::{
-    BackdropScene, GlassSidebar, GlassSurfaceTokens, PrismTheme, SidebarIcon, SidebarItem,
-    SurfaceStyle, paint_prism_backdrop_ui,
+    BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
 };
 use std::{path::PathBuf, sync::Arc};
 
@@ -19,11 +18,29 @@ use crate::{
 
 const TYPEFACE_NOTE: &str = "System interface fonts with Windows Japanese fallback.";
 
-fn edge_safe_panel_frame(tokens: ThemeTokens) -> egui::Frame {
-    if tokens.is_dark {
-        egui::Frame::NONE.inner_margin(egui::Margin::same(16))
-    } else {
-        egui::Frame::NONE
+fn edge_safe_panel_frame(_tokens: ThemeTokens) -> egui::Frame {
+    egui::Frame::NONE
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct WorkspaceLayout {
+    sidebar_width: f32,
+    inspector_width: f32,
+}
+
+impl WorkspaceLayout {
+    fn for_screen_width(screen_width: f32) -> Self {
+        if screen_width >= 1280.0 {
+            Self {
+                sidebar_width: 224.0,
+                inspector_width: 284.0,
+            }
+        } else {
+            Self {
+                sidebar_width: 194.0,
+                inspector_width: 218.0,
+            }
+        }
     }
 }
 
@@ -149,11 +166,7 @@ impl SakuteiApp {
             .show(ui, |ui| {
                 glass_panel_frame(
                     colors,
-                    if colors.is_dark {
-                        egui::Margin::symmetric(24, 14)
-                    } else {
-                        egui::Margin::symmetric(18, 10)
-                    },
+                    egui::Margin::symmetric(18, 10),
                     colors.accent,
                 )
                 .show(ui, |ui| {
@@ -264,13 +277,7 @@ impl SakuteiApp {
                                         "{}  {}",
                                         active_theme.name, active_theme.japanese
                                     ))
-                                    .width(if screen_width >= 1280.0 {
-                                        if colors.is_dark { 176.0 } else { 154.0 }
-                                    } else if colors.is_dark {
-                                        148.0
-                                    } else {
-                                        126.0
-                                    })
+                                    .width(if screen_width >= 1280.0 { 154.0 } else { 126.0 })
                                     .show_ui(ui, |ui| {
                                         ui.set_min_width(192.0);
                                         for candidate in THEMES {
@@ -297,108 +304,51 @@ impl SakuteiApp {
 
     fn draw_navigation(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
+        let width = WorkspaceLayout::for_screen_width(screen_width).sidebar_width;
 
-        if colors.is_dark {
-            let panel_width = if screen_width >= 1280.0 { 272.0 } else { 248.0 };
-            let content_width = panel_width - 32.0;
-            egui::Panel::left("sakutei_sidebar")
-                .resizable(false)
-                .exact_size(panel_width)
-                .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(16, 12)))
-                .show(ui, |ui| {
-                    GlassSidebar::new()
-                        .width(content_width)
-                        .padding(egui::Margin::symmetric(20, 20))
-                        .corner_radius(24.0)
-                        .show(ui, |ui| {
-                            ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
-                            eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
-                            ui.add_space(12.0);
-
-                            let sections = [
-                                (WorkspaceSection::Suggested, SidebarIcon::Prism, "Suggested"),
-                                (
-                                    WorkspaceSection::UserPrograms,
-                                    SidebarIcon::Grid,
-                                    "User Programs",
-                                ),
-                                (
-                                    WorkspaceSection::SuggestedProfiles,
-                                    SidebarIcon::Tokens,
-                                    "Suggested Profiles",
-                                ),
-                                (
-                                    WorkspaceSection::MyProfiles,
-                                    SidebarIcon::Sliders,
-                                    "My Profiles",
-                                ),
-                            ];
-
-                            for (section, icon, label) in sections {
-                                if SidebarItem::new(icon, label)
-                                    .selected(self.active_section == section)
-                                    .show(ui)
-                                    .clicked()
-                                {
-                                    self.set_section(section);
-                                }
+        egui::Panel::left("sakutei_sidebar")
+            .resizable(false)
+            .exact_size(width)
+            .frame(edge_safe_panel_frame(colors))
+            .show(ui, |ui| {
+                glass_panel_frame(colors, egui::Margin::symmetric(14, 16), colors.accent).show(
+                    ui,
+                    |ui| {
+                        eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
+                        ui.add_space(8.0);
+                        let sections = [
+                            (WorkspaceSection::Suggested, "Suggested", "✦"),
+                            (WorkspaceSection::UserPrograms, "User Programs", "＋"),
+                            (
+                                WorkspaceSection::SuggestedProfiles,
+                                "Suggested Profiles",
+                                "◇",
+                            ),
+                            (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
+                        ];
+                        for (section, label, glyph) in sections {
+                            if section_nav_item(
+                                ui,
+                                label,
+                                glyph,
+                                self.active_section == section,
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                self.set_section(section);
                             }
-
-                            ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                                ui.separator();
-                                ui.add_space(9.0);
-                                muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
-                                ui.add_space(6.0);
-                                eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
-                            });
+                        }
+                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                            ui.separator();
+                            ui.add_space(7.0);
+                            muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
+                            ui.add_space(4.0);
+                            eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
                         });
-                });
-        } else {
-            let width = if screen_width >= 1280.0 { 224.0 } else { 194.0 };
-            egui::Panel::left("sakutei_sidebar")
-                .resizable(false)
-                .exact_size(width)
-                .frame(edge_safe_panel_frame(colors))
-                .show(ui, |ui| {
-                    glass_panel_frame(colors, egui::Margin::symmetric(14, 16), colors.accent).show(
-                        ui,
-                        |ui| {
-                            eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
-                            ui.add_space(8.0);
-                            let sections = [
-                                (WorkspaceSection::Suggested, "Suggested", "✦"),
-                                (WorkspaceSection::UserPrograms, "User Programs", "＋"),
-                                (
-                                    WorkspaceSection::SuggestedProfiles,
-                                    "Suggested Profiles",
-                                    "◇",
-                                ),
-                                (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
-                            ];
-                            for (section, label, glyph) in sections {
-                                if section_nav_item(
-                                    ui,
-                                    label,
-                                    glyph,
-                                    self.active_section == section,
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    self.set_section(section);
-                                }
-                            }
-                            ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                                ui.separator();
-                                ui.add_space(7.0);
-                                muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
-                                ui.add_space(4.0);
-                                eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
-                            });
-                        },
-                    );
-                });
-        }
+                    },
+                );
+            });
     }
 
     fn set_section(&mut self, section: WorkspaceSection) {
@@ -413,13 +363,7 @@ impl SakuteiApp {
 
     fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
-        let width = if colors.is_dark {
-            if screen_width >= 1280.0 { 326.0 } else { 276.0 }
-        } else if screen_width >= 1280.0 {
-            284.0
-        } else {
-            218.0
-        };
+        let width = WorkspaceLayout::for_screen_width(screen_width).inspector_width;
         let selected_id = self.selected_item_id.clone();
         let selected_profile_id = self.selected_profile_id.clone();
         let selected_program = selected_id.as_deref().and_then(|id| {
@@ -449,11 +393,7 @@ impl SakuteiApp {
             .show(ui, |ui| {
                 glass_panel_frame(
                     colors,
-                    if colors.is_dark {
-                        egui::Margin::symmetric(26, 26)
-                    } else {
-                        egui::Margin::symmetric(16, 17)
-                    },
+                    egui::Margin::symmetric(16, 17),
                     colors.accent,
                 )
                 .show(ui, |ui| {
@@ -916,11 +856,7 @@ impl SakuteiApp {
             .show(ui, |ui| {
                 glass_panel_frame(
                     colors,
-                    if colors.is_dark {
-                        egui::Margin::symmetric(24, 12)
-                    } else {
-                        egui::Margin::symmetric(18, 8)
-                    },
+                    egui::Margin::symmetric(18, 8),
                     colors.accent,
                 )
                 .show(ui, |ui| {
@@ -1012,11 +948,7 @@ impl SakuteiApp {
 
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()
-            .frame(egui::Frame::NONE.inner_margin(if self.tokens().is_dark {
-                egui::Margin::symmetric(56, 46)
-            } else {
-                egui::Margin::symmetric(32, 28)
-            }))
+            .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(32, 28)))
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
@@ -1085,7 +1017,7 @@ impl SakuteiApp {
                 );
             });
         });
-        ui.add_space(if colors.is_dark { 32.0 } else { 23.0 });
+        ui.add_space(23.0);
 
         let entries = if user_programs {
             self.user_items.clone()
@@ -1100,7 +1032,7 @@ impl SakuteiApp {
             if self.draw_library_row(ui, entry, user_programs) {
                 selected_after_render = Some(entry.id.clone());
             }
-            ui.add_space(if colors.is_dark { 11.0 } else { 9.0 });
+            ui.add_space(9.0);
         }
 
         if let Some(id) = selected_after_render {
@@ -1345,7 +1277,7 @@ impl SakuteiApp {
         is_user_entry: bool,
     ) -> bool {
         if self.tokens().is_dark {
-            return self.draw_dark_library_row(ui, entry);
+            return self.draw_dark_library_row(ui, entry, is_user_entry);
         }
 
         let colors = self.tokens();
@@ -1455,7 +1387,12 @@ impl SakuteiApp {
         response.clicked()
     }
 
-    fn draw_dark_library_row(&self, ui: &mut egui::Ui, entry: &LibraryEntry) -> bool {
+    fn draw_dark_library_row(
+        &self,
+        ui: &mut egui::Ui,
+        entry: &LibraryEntry,
+        is_user_entry: bool,
+    ) -> bool {
         let colors = self.tokens();
         let selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
         let fill = if selected {
@@ -1463,61 +1400,74 @@ impl SakuteiApp {
         } else {
             colors.surface
         };
-        let row = crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(22, 16), fill)
-            .show(ui, |ui| {
-                ui.set_min_width((ui.available_width() - 1.0).max(1.0));
-                ui.set_min_height(62.0);
-                ui.horizontal(|ui| {
-                    let initials = entry
-                        .name
-                        .split_whitespace()
-                        .filter_map(|word| word.chars().next())
-                        .take(2)
-                        .collect::<String>()
-                        .to_uppercase();
-                    let (mark_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(42.0, 42.0), egui::Sense::hover());
-                    ui.painter().rect_filled(
-                        mark_rect,
-                        egui::CornerRadius::same(12),
-                        glass_color(colors.accent, 28),
+        let row = crate::ui::card_frame_with_padding(
+            colors,
+            egui::Margin::symmetric(14, 10),
+            fill,
+        )
+        .show(ui, |ui| {
+            ui.set_min_width((ui.available_width() - 1.0).max(1.0));
+            ui.set_min_height(46.0);
+            ui.horizontal(|ui| {
+                let initials = entry
+                    .name
+                    .split_whitespace()
+                    .filter_map(|word| word.chars().next())
+                    .take(2)
+                    .collect::<String>()
+                    .to_uppercase();
+                let (mark_rect, _) =
+                    ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                ui.painter().rect_filled(
+                    mark_rect,
+                    egui::CornerRadius::same(9),
+                    glass_color(colors.accent, 28),
+                );
+                ui.painter().text(
+                    mark_rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    if initials.is_empty() {
+                        "•".to_owned()
+                    } else {
+                        initials
+                    },
+                    egui::FontId::proportional(12.5),
+                    colors.accent.to_color32(),
+                );
+                ui.add_space(10.0);
+                ui.vertical(|ui| {
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&entry.name)
+                                .size(13.0)
+                                .strong()
+                                .color(colors.text_primary.to_color32()),
+                        )
+                        .truncate(),
                     );
-                    ui.painter().text(
-                        mark_rect.center(),
-                        egui::Align2::CENTER_CENTER,
-                        if initials.is_empty() {
-                            "•".to_owned()
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&entry.description)
+                                .size(10.5)
+                                .color(colors.text_secondary.to_color32()),
+                        )
+                        .truncate(),
+                    );
+                });
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    status_pill(
+                        ui,
+                        if is_user_entry { "YOUR ITEM" } else { "SUGGESTED" },
+                        if is_user_entry {
+                            StatusTone::Information
                         } else {
-                            initials
+                            StatusTone::Neutral
                         },
-                        egui::FontId::proportional(13.5),
-                        colors.accent.to_color32(),
+                        colors,
                     );
-                    ui.add_space(18.0);
-                    ui.vertical(|ui| {
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(&entry.name)
-                                    .size(14.5)
-                                    .strong()
-                                    .color(colors.text_primary.to_color32()),
-                            )
-                            .truncate(),
-                        );
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(&entry.description)
-                                    .size(12.0)
-                                    .color(colors.text_secondary.to_color32()),
-                            )
-                            .truncate(),
-                        );
-                    });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        status_pill(ui, "SUGGESTED", StatusTone::Neutral, colors);
-                    });
                 });
             });
+        });
 
         let response = ui.interact(
             row.response.rect,
@@ -1525,6 +1475,14 @@ impl SakuteiApp {
                 .with(("sakutei-library-entry", entry.id.as_str())),
             egui::Sense::click(),
         );
+        if response.hovered() && !selected {
+            ui.painter().rect_stroke(
+                row.response.rect.shrink(0.5),
+                egui::CornerRadius::same(16),
+                Stroke::new(0.9, glass_color(colors.focus_ring, 72)),
+                egui::StrokeKind::Inside,
+            );
+        }
         response.clicked()
     }
 
@@ -2256,7 +2214,7 @@ fn section_nav_item(
     let (rect, response) = ui.allocate_exact_size(
         egui::vec2(
             ui.available_width(),
-            if tokens.is_dark { 48.0 } else { 43.0 },
+            43.0,
         ),
         egui::Sense::click(),
     );
@@ -2544,6 +2502,33 @@ fn handle_window_resize(ui: &mut egui::Ui) {
 #[cfg(test)]
 mod backdrop_tests {
     use super::*;
+
+    #[test]
+    fn workspace_layout_uses_the_same_column_geometry_for_every_theme() {
+        let expected_wide = WorkspaceLayout {
+            sidebar_width: 224.0,
+            inspector_width: 284.0,
+        };
+        let expected_compact = WorkspaceLayout {
+            sidebar_width: 194.0,
+            inspector_width: 218.0,
+        };
+
+        for definition in THEMES {
+            assert_eq!(
+                WorkspaceLayout::for_screen_width(1440.0),
+                expected_wide,
+                "{} wide layout drifted",
+                definition.name
+            );
+            assert_eq!(
+                WorkspaceLayout::for_screen_width(1100.0),
+                expected_compact,
+                "{} compact layout drifted",
+                definition.name
+            );
+        }
+    }
 
     #[test]
     fn dark_themes_have_distinct_optical_profiles_and_light_themes_are_untouched() {

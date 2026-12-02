@@ -139,7 +139,7 @@ impl CardFrame {
             GlassCard::new()
                 .tokens(surface)
                 .padding(self.padding)
-                .corner_radius(if self.tokens.is_dark { 19.0 } else { 16.0 })
+                .corner_radius(16.0)
                 .fill_width(true)
                 .show(ui, add_contents)
         } else {
@@ -382,7 +382,7 @@ pub fn glass_panel_frame(tokens: ThemeTokens, padding: egui::Margin, tint: Rgb) 
     let panel = GlassPanel::new()
         .padding(padding)
         .fill_width(true)
-        .corner_radius(if tokens.is_dark { 18.0 } else { 22.0 });
+        .corner_radius(22.0);
 
     if tokens.is_dark {
         panel.tint(tint.to_rgba(32))
