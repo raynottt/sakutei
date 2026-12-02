@@ -152,7 +152,11 @@ mod tests {
             ["one"]
         );
         assert_eq!(
-            ids(index.matching_keys(EntryOrigin::BundledSuggested, "WIND", CategoryFilter::All)),
+            ids(index.matching_keys(
+                EntryOrigin::BundledSuggested,
+                &normalize_search_text("WIND"),
+                CategoryFilter::All
+            )),
             ["two"]
         );
     }
