@@ -9,7 +9,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{
     catalog::{
-        CategoryId, CatalogEntry, EntryOrigin,
+        CatalogEntry, CategoryId, EntryOrigin,
         validation::{ValidationError, validate_entry},
     },
     library::LibraryEntry,
@@ -40,7 +40,10 @@ impl fmt::Display for DatabaseError {
             Self::Sql(error) => write!(formatter, "SQLite error: {error}"),
             Self::Json(error) => write!(formatter, "preference serialization error: {error}"),
             Self::MissingUserDataDirectory => {
-                write!(formatter, "the current user's data directory is unavailable")
+                write!(
+                    formatter,
+                    "the current user's data directory is unavailable"
+                )
             }
             Self::UnsupportedSchemaVersion { found, supported } => write!(
                 formatter,
@@ -57,10 +60,16 @@ impl fmt::Display for DatabaseError {
             }
             Self::CatalogValidation(error) => write!(formatter, "invalid user program: {error}"),
             Self::UnknownCategory(category) => {
-                write!(formatter, "database contains unknown catalog category '{category}'")
+                write!(
+                    formatter,
+                    "database contains unknown catalog category '{category}'"
+                )
             }
             Self::WrongEntryOrigin => {
-                write!(formatter, "only user-owned entries can be stored as User Programs")
+                write!(
+                    formatter,
+                    "only user-owned entries can be stored as User Programs"
+                )
             }
         }
     }
@@ -288,7 +297,11 @@ fn migrate_catalog_v2(transaction: &Transaction<'_>) -> DatabaseResult<()> {
             INSERT INTO catalog_categories (id, display_name, sort_order)
             VALUES (?1, ?2, ?3)
             ",
-            params![category.as_key(), category.display_name(), category.sort_order()],
+            params![
+                category.as_key(),
+                category.display_name(),
+                category.sort_order()
+            ],
         )?;
     }
 
@@ -317,9 +330,12 @@ fn migrate_catalog_v2(transaction: &Transaction<'_>) -> DatabaseResult<()> {
             ));
         }
 
-        let legacy_entries: Vec<LibraryEntry> = serde_json::from_str(&raw_json).map_err(|error| {
-            DatabaseError::LegacyMigration(format!("the stored JSON cannot be decoded: {error}"))
-        })?;
+        let legacy_entries: Vec<LibraryEntry> =
+            serde_json::from_str(&raw_json).map_err(|error| {
+                DatabaseError::LegacyMigration(format!(
+                    "the stored JSON cannot be decoded: {error}"
+                ))
+            })?;
 
         let mut seen_ids = std::collections::HashSet::with_capacity(legacy_entries.len());
         for (index, legacy) in legacy_entries.iter().enumerate() {
@@ -408,7 +424,7 @@ mod tests {
     use serde::{Deserialize, Serialize};
 
     use crate::{
-        catalog::{CategoryId, CatalogEntry},
+        catalog::{CatalogEntry, CategoryId},
         theme::{ThemeId, resolve_theme_preference},
     };
 
@@ -495,7 +511,9 @@ mod tests {
 
         let category_count = database
             .connection
-            .query_row("SELECT COUNT(*) FROM catalog_categories", [], |row| row.get::<_, i64>(0))
+            .query_row("SELECT COUNT(*) FROM catalog_categories", [], |row| {
+                row.get::<_, i64>(0)
+            })
             .expect("category table should be queryable");
         assert_eq!(category_count, CategoryId::ALL.len() as i64);
         assert!(database.catalog().list_user_programs().unwrap().is_empty());
@@ -666,7 +684,10 @@ mod tests {
             .unwrap();
         drop(connection);
 
-        assert!(matches!(Database::open(path.as_path()), Err(DatabaseError::LegacyMigration(_))));
+        assert!(matches!(
+            Database::open(path.as_path()),
+            Err(DatabaseError::LegacyMigration(_))
+        ));
         let connection = Connection::open(path.as_path()).unwrap();
         let version = connection
             .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
@@ -762,8 +783,18 @@ mod tests {
                 database.catalog().get_user_program("user-first").unwrap(),
                 Some(first.clone())
             );
-            assert!(database.catalog().remove_user_program("user-first").unwrap());
-            assert!(!database.catalog().remove_user_program("user-first").unwrap());
+            assert!(
+                database
+                    .catalog()
+                    .remove_user_program("user-first")
+                    .unwrap()
+            );
+            assert!(
+                !database
+                    .catalog()
+                    .remove_user_program("user-first")
+                    .unwrap()
+            );
         }
 
         let database = Database::open(path.as_path()).unwrap();
@@ -793,7 +824,9 @@ mod tests {
         );
         assert!(matches!(
             database.catalog().add_user_program(&invalid),
-            Err(DatabaseError::CatalogValidation(ValidationError::InvalidWebsite))
+            Err(DatabaseError::CatalogValidation(
+                ValidationError::InvalidWebsite
+            ))
         ));
     }
 

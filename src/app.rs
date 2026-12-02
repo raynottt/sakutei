@@ -16,7 +16,6 @@ pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
-    catalog::CatalogEntry,
     db::Database,
     library::bundled_entries,
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},

@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::catalog::CatalogEntry;
+
 impl SakuteiApp {
     pub(super) fn draw_workspace(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()

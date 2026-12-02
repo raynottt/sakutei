@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use egui_prismglass::blur_wgpu::WgpuBlurProvider;
 
-use crate::{db::Database, catalog::CatalogEntry, theme::ThemeId};
+use crate::{catalog::CatalogEntry, db::Database, theme::ThemeId};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct WorkspaceLayout {

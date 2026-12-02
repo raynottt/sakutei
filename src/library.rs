@@ -3,7 +3,7 @@ use std::{collections::HashSet, fmt};
 use serde::Deserialize;
 
 use crate::catalog::{
-    CategoryId, CatalogEntry, EntryOrigin,
+    CatalogEntry, CategoryId, EntryOrigin,
     validation::{ValidationError, validate_entry},
 };
 
@@ -51,14 +51,21 @@ impl fmt::Display for CatalogConfigError {
         match self {
             Self::Json(error) => write!(formatter, "could not decode bundled catalog: {error}"),
             Self::UnsupportedSchemaVersion(version) => {
-                write!(formatter, "bundled catalog schema version {version} is unsupported")
+                write!(
+                    formatter,
+                    "bundled catalog schema version {version} is unsupported"
+                )
             }
             Self::EmptyCatalog => formatter.write_str("bundled catalog must contain entries"),
             Self::DuplicateId(id) => {
                 write!(formatter, "bundled catalog contains duplicate ID '{id}'")
             }
             Self::InvalidEntry { index, source } => {
-                write!(formatter, "bundled entry {} is invalid: {source}", index + 1)
+                write!(
+                    formatter,
+                    "bundled entry {} is invalid: {source}",
+                    index + 1
+                )
             }
         }
     }
@@ -106,10 +113,8 @@ fn parse_bundled_catalog(raw: &str) -> Result<Vec<CatalogEntry>, CatalogConfigEr
             category_id: source.category_id,
             origin: EntryOrigin::BundledSuggested,
         };
-        validate_entry(&entry).map_err(|source| CatalogConfigError::InvalidEntry {
-            index,
-            source,
-        })?;
+        validate_entry(&entry)
+            .map_err(|source| CatalogConfigError::InvalidEntry { index, source })?;
         entries.push(entry);
     }
 
@@ -128,7 +133,11 @@ mod tests {
         let mut ids = HashSet::new();
         for entry in &entries {
             assert_eq!(entry.origin, EntryOrigin::BundledSuggested);
-            assert!(ids.insert(entry.id.as_str()), "duplicate entry ID: {}", entry.id);
+            assert!(
+                ids.insert(entry.id.as_str()),
+                "duplicate entry ID: {}",
+                entry.id
+            );
         }
 
         for expected in [
@@ -154,11 +163,19 @@ mod tests {
     fn bundled_category_assignments_use_only_the_approved_taxonomy() {
         let entries = bundled_entries().unwrap();
         assert_eq!(
-            entries.iter().find(|entry| entry.id == "seelen-ui").unwrap().category_id,
+            entries
+                .iter()
+                .find(|entry| entry.id == "seelen-ui")
+                .unwrap()
+                .category_id,
             Some(CategoryId::DesktopEnvironment)
         );
         assert_eq!(
-            entries.iter().find(|entry| entry.id == "nilesoft-shell").unwrap().category_id,
+            entries
+                .iter()
+                .find(|entry| entry.id == "nilesoft-shell")
+                .unwrap()
+                .category_id,
             Some(CategoryId::ExplorerContextMenu)
         );
         assert!(entries.iter().all(|entry| entry.category_id.is_none()
@@ -169,7 +186,10 @@ mod tests {
     fn unsupported_bundled_schema_versions_fail_clearly() {
         let error = parse_bundled_catalog(r#"{"schema_version":2,"entries":[]}"#)
             .expect_err("unsupported versions must be rejected");
-        assert!(matches!(error, CatalogConfigError::UnsupportedSchemaVersion(2)));
+        assert!(matches!(
+            error,
+            CatalogConfigError::UnsupportedSchemaVersion(2)
+        ));
     }
 
     #[test]

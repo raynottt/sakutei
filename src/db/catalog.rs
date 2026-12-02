@@ -1,9 +1,6 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::catalog::{
-    CategoryId, CatalogEntry, EntryOrigin,
-    validation::validate_entry,
-};
+use crate::catalog::{CatalogEntry, CategoryId, EntryOrigin, validation::validate_entry};
 
 use super::{Database, DatabaseError, DatabaseResult};
 
@@ -109,8 +106,7 @@ fn decode_program(stored: StoredProgram) -> DatabaseResult<CatalogEntry> {
     let category_id = category_key
         .as_deref()
         .map(|key| {
-            CategoryId::from_key(key)
-                .ok_or_else(|| DatabaseError::UnknownCategory(key.to_owned()))
+            CategoryId::from_key(key).ok_or_else(|| DatabaseError::UnknownCategory(key.to_owned()))
         })
         .transpose()?;
 

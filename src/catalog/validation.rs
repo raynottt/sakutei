@@ -42,7 +42,11 @@ pub fn validate_entry(entry: &CatalogEntry) -> Result<(), ValidationError> {
     if entry.description.chars().count() > 180 {
         return Err(ValidationError::DescriptionTooLong);
     }
-    if entry.website.as_deref().is_some_and(|website| !is_valid_https_website(website)) {
+    if entry
+        .website
+        .as_deref()
+        .is_some_and(|website| !is_valid_https_website(website))
+    {
         return Err(ValidationError::InvalidWebsite);
     }
     Ok(())
@@ -58,10 +62,7 @@ pub fn is_valid_https_website(value: &str) -> bool {
     };
     let host = authority.split(['/', '?', '#']).next().unwrap_or_default();
 
-    !host.is_empty()
-        && !host.starts_with('.')
-        && !host.ends_with('.')
-        && !host.contains('@')
+    !host.is_empty() && !host.starts_with('.') && !host.ends_with('.') && !host.contains('@')
 }
 
 #[cfg(test)]
@@ -118,10 +119,7 @@ mod tests {
         ];
         for website in invalid_websites {
             entry.website = Some(website);
-            assert_eq!(
-                validate_entry(&entry),
-                Err(ValidationError::InvalidWebsite)
-            );
+            assert_eq!(validate_entry(&entry), Err(ValidationError::InvalidWebsite));
         }
     }
 }

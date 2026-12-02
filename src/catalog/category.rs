@@ -62,7 +62,9 @@ impl CategoryId {
     }
 
     pub fn from_key(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|category| category.as_key() == value)
+        Self::ALL
+            .into_iter()
+            .find(|category| category.as_key() == value)
     }
 }
 
@@ -75,9 +77,20 @@ mod tests {
         let keys = CategoryId::ALL.map(CategoryId::as_key);
         let orders = CategoryId::ALL.map(CategoryId::sort_order);
         let labels = CategoryId::ALL.map(CategoryId::display_name);
-        assert_eq!(keys.into_iter().collect::<std::collections::HashSet<_>>().len(), 7);
+        assert_eq!(
+            keys.into_iter()
+                .collect::<std::collections::HashSet<_>>()
+                .len(),
+            7
+        );
         assert_eq!(orders, [0, 1, 2, 3, 4, 5, 6]);
-        assert_eq!(labels.into_iter().collect::<std::collections::HashSet<_>>().len(), 7);
+        assert_eq!(
+            labels
+                .into_iter()
+                .collect::<std::collections::HashSet<_>>()
+                .len(),
+            7
+        );
 
         for category in CategoryId::ALL {
             assert_eq!(CategoryId::from_key(category.as_key()), Some(category));

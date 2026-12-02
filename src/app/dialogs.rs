@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::catalog::CatalogEntry;
+
 impl SakuteiApp {
     fn commit_new_item(&mut self) {
         let name = self.new_item_name.trim();
