@@ -131,13 +131,13 @@ pub(super) fn inspector_meta_row(ui: &mut egui::Ui, label: &str, value: &str, to
     ui.add_space(7.0);
 }
 
-enum WindowControl {
+pub(super) enum WindowControl {
     Minimize,
     Maximize,
     Close,
 }
 
-fn window_control_button(
+pub(super) fn window_control_button(
     ui: &mut egui::Ui,
     control: WindowControl,
     maximized: bool,
