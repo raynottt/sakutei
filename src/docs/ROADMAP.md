@@ -66,42 +66,56 @@ This roadmap defines the approved implementation order. Complete and validate ea
 
 **Exit:** users can browse, inspect, search, filter, add, select, and review entries; selection persists and is reconciled safely; installation remains unavailable. The owner reviews the running application before Stage 06.
 
-## Stage 06 — Upstream Integration Research
-- Research each initial catalog target using official repositories, vendor documentation, and release pages.
-- Record canonical source, license, supported Windows versions, release format, architecture, install/update/uninstall method, dependencies, privilege requirements, configuration locations, detection strategy, checksums/signatures, limitations, and source date.
-- Mark unknowns explicitly. Do not infer that a package manager or unattended installer exists.
+## Stage 06 — Official Source and Automated-Path Research
+- Research every actual entry in src/config/default_tools.json against official publisher site, canonical repository/repository ID, official release feed, signed package or exact WinGet/package-manager manifest. A catalog title/search result alone never establishes publisher identity.
+- For each entry, prove viable unattended installation/deployment or explicitly classify `HOLD_FOR_REVIEW` / `UNSUPPORTED`. An interactive setup wizard, website link or launch of downloaded installer is not automated integration.
+- Record stable publisher/package IDs, repository IDs, stable release API, version/publication date, allowed assets, OS and x64/ARM64 compatibility, format, documented exact install args/API, privilege scope, dependencies, services/tasks/drivers/startup/registry/Explorer changes, reboot/sign-out requirements, update/uninstall, detection and configuration backup.
+- Record SHA-256, Authenticode/MSIX signer identity, provenance/attestation and source/date. Distinguish release date from research date; keep unknown facts unknown.
+- Manual installation is exceptional fallback only when no safe official automated path exists and project owner explicitly approves a documented exception. No item is supported merely because it has a website or interactive installer.
+- Keep Windhawk platform research separate from every individual mod. Mod approval is a separate publisher/code/compatibility decision.
 
-**Exit:** an evidence-backed integration matrix and unresolved-question list exist. No installation adapters yet.
+**Exit:** every current bundled item has audited canonical source association and classification. Every AUTO status has complete evidence for package discovery, identity, integrity, documented unattended install and post-install detection; incomplete items remain HOLD/UNSUPPORTED. Owner reviews research and any requested manual exception before Stage 07.
 
-## Stage 07 — Release Discovery
-- Implement official-source release discovery and metadata validation.
-- Record release provenance, version, architecture, assets, publication date, and available integrity metadata.
-- Cache only bounded metadata with explicit invalidation rules.
+## Stage 07 — Verified Release and Package Discovery
+- Implement source resolution only from Stage 06 approved immutable catalog-to-publisher mappings. Persist canonical publisher, official domain, numeric repo ID, exact WinGet/package ID, upstream package ID, release channel and supported architectures.
+- Resolve stable release metadata from audited publisher APIs/package manifests. Reject drafts, prereleases, nightlies, unknown repos, renamed/transferred repos not re-approved, unexpected owners, stale manifests, unknown architectures and unrecognized assets.
+- Select exact package only after OS, architecture, format, version, dependencies, publisher identity, manifest URL and allowed redirect host checks.
+- Verify version, size, SHA-256, Authenticode/MSIX signature, signer identity and provenance before executable state. Missing/invalid evidence or identity/redirect mismatch fails closed.
+- Do not scrape arbitrary pages or authorize executables from search results. Website distribution is usable only through publisher-documented stable release/metadata endpoint with allowlisted host/redirect contract.
+- Cache bounded release metadata with expiry/invalidation, immutable source IDs and audit logs. Re-resolve on repo identity, manifest or publisher key changes.
 
-**Exit:** supported catalog entries can resolve current releases from audited official sources.
+**Exit:** each Stage 06 approved integration resolves a verified stable package for current architecture, with publisher identity, exact package ID, dependencies, signature and hash evidence. No unreviewed download reaches execution.
 
-## Stage 08 — Operation Queue
-- Implement reviewable operations, progress, cancellation, state transitions, and per-item logs.
-- Show the exact planned actions and required privileges before execution.
-- Bound concurrency and queued work; do not execute work from the UI frame loop.
+## Stage 08 — Reviewable Automated Operations
+- Build typed plans for install/update/uninstall: publisher, package/source, version, architecture, format, integrity, exact documented procedure, privileges, prerequisites, system changes and config backup.
+- Require explicit user review and confirmation before execution. Selection or queueing is not consent.
+- Run outside UI frame loop with bounded concurrency, actual download/verify/install progress, per-item results, logs and clear states.
+- Support cancellation before mutation and while safe. Distinguish successful cancel, cleanup, installer continuing/unknown, rollback success/failure and post-install verification failure. Never claim a third-party installer stopped if it may still mutate.
+- Show UAC and expected service/task/driver/startup/Explorer/reboot changes before confirm. Do not elevate whole SAKUTEI.
+- Keep per-item audit trail; redact secrets/credentials.
 
-**Exit:** operations can be planned, reviewed, monitored, cancelled where safe, and audited.
+**Exit:** supported install/update/uninstall operations can be planned, reviewed, confirmed, monitored, safely cancelled where possible and audited with truthful per-item outcomes. No adapter bypasses Stage 07.
 
-## Stage 09 — Installation Adapters
-- Implement narrowly scoped adapters only for integrations that passed upstream research.
-- Use fixed, documented installer arguments and official release assets.
-- Verify installed state after execution; process exit alone is not proof of success.
-- Keep privilege elevation narrow and explicit.
+## Stage 09 — End-to-End Automated Installation and Update Adapters
+- Implement adapters only for entries classified `AUTO_INSTALL_SUPPORTED` or `AUTO_INSTALL_WITH_ELEVATION` in reviewed Stage 06/07 matrix.
+- Use fixed, versioned, source-controlled adapter definitions and publisher-documented arguments/APIs only. Never infer flags, execute arbitrary release scripts, simulate installer UI or silently downgrade to manual.
+- Download to controlled staging, verify digest/signature/publisher/architecture, validate dependencies and archive contents, then execute exact reviewed procedure.
+- Keep elevation narrowly scoped; use per-user deployment when supported and disclose machine-wide changes.
+- Implement in-place updates only when upstream documents compatibility/config preservation. Never force uninstall/reinstall unless required and backup/recovery is planned.
+- Verify installed package/product identity, publisher, version, architecture, expected files/registration and required components after execution. Exit code alone is not success.
+- Entries without safe audited automated path remain HOLD/UNSUPPORTED and are not marketed fully supported. Manual fallback requires written owner-approved exception.
 
-**Exit:** the audited initial integrations install, update, and report failures safely end-to-end.
+**Exit:** supported integrations install/update from verified official sources end-to-end; post-install state independently verified; failure/cancel/recovery tested. No generic interactive-installer success path.
 
-## Stage 10 — Existing Installation & Configuration Management
-- Detect existing supported applications and versions.
-- Offer explicit configuration import where technically supported.
-- Back up before edits; never silently overwrite user files.
-- Document what cannot be restored automatically.
+## Stage 10 — Existing Installation Detection and Configuration Management
+- Detect exact installs by package identity/product code, publisher, architecture, version and scope; distinguish official install from portable copy, fork and unknown publisher.
+- Show installed version/source provenance/update availability; prevent downgrade/channel switch unless reviewed.
+- Detect config/user data separately. Support documented export/import/backup/restore only when format/version compatibility known.
+- Back up before update/uninstall that may mutate user data. Preserve skins, themes, profiles, layouts, device presets, mod settings and credentials by default; never silently delete on uninstall.
+- Document/test app-specific paths, ACLs, package data, shared components and config migrations. Unknown behavior is blocker, not guessed path.
+- Verify uninstall removes only audited app and owned integrations; detect residual service/task/driver/startup/Explorer hooks without deleting unrelated system/user state.
 
-**Exit:** detection/import paths are tested with existing user data and recovery guidance.
+**Exit:** detection reliable on clean/existing Windows; update/uninstall retains user config as promised; backup/recovery tests pass with representative fixtures.
 
 ## Stage 11 — Visual Resources
 - Add wallpapers, cursors, Windows themes, and other supported visual resources.
@@ -111,12 +125,19 @@ This roadmap defines the approved implementation order. Complete and validate ea
 **Exit:** resource workflows are documented and reversible where Windows permits.
 
 ## Stage 12 — Windows Hardening & Release
-- Complete threat-model review, dependency audit, static analysis, test coverage, and Windows compatibility matrix.
-- Validate startup, memory, CPU, stability, privilege boundaries, update, uninstall, and recovery paths.
-- Create signed/reproducible release artifacts where feasible and publish provenance and known issues.
+- Complete source threat-model review, dependency audit, static analysis, test coverage and documented Windows compatibility matrix.
+- Validate every approved adapter on clean and existing Windows across supported x64/ARM64 and OS versions. Test identity, redirect, checksum/signature failure, missing dependencies, privilege denial, install, update, uninstall, cancellation, rollback, detection and config preservation.
+- Test account contexts/least privilege; verify UAC only for documented item and no hidden SYSTEM task/service/driver.
+- Verify data survives upgrade/uninstall; test backup/restore and recovery after network/process interruption.
+- Create signed/reproducible SAKUTEI artifacts where feasible and publish provenance, supported integrations, exceptions and known issues.
+- Windows visual/DPI/startup/memory/CPU/stability claims tied to actual Windows runs. Installer is not validated solely by Rust tests.
 
-**Exit:** clean-machine installation, upgrade, uninstall, and recovery tests pass; release evidence is complete.
+**Exit:** clean-machine and existing-install lifecycle tests pass for every integration advertised automated; signature/hash and publisher identity evidenced; recovery and privilege boundaries pass; release evidence and known unsupported/held items published.
 
 ## Working rule
 
-If research disproves an assumption, update the relevant document and roadmap before coding. Do not hide uncertainty behind a convenient implementation. Never begin a later stage before the current stage's exit criteria and project-owner review are complete.
+If research disproves an assumption, update evidence and roadmap before coding. Do not hide uncertainty behind a convenient implementation. **Automated installation from verified official sources is the required normal product path.** A website link, download prompt, interactive installer or manual setup wizard is not an acceptable normal delivery path.
+
+Manual installation is permitted only as exceptional fallback when no safe official automated path exists, reason/risks are documented, alternatives researched, and project owner explicitly approves the exact exception. Without approval, the entry remains HOLD_FOR_REVIEW or UNSUPPORTED and is not advertised as fully supported. Never silently downgrade an integration to manual installation.
+
+Never begin a later stage before the current stage's exit criteria and project-owner review are complete.
