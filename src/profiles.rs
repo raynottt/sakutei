@@ -132,8 +132,11 @@ mod tests {
         let path = test_path();
         let parent = path.parent().expect("test path has parent");
         fs::create_dir_all(parent).expect("test directory should exist");
-        fs::write(&path, r#"[{"id":"same","name":"One"},{"id":"same","name":"Two"}]"#)
-            .expect("fixture should write");
+        fs::write(
+            &path,
+            r#"[{"id":"same","name":"One"},{"id":"same","name":"Two"}]"#,
+        )
+        .expect("fixture should write");
         assert!(load_profiles(&path).is_err());
         let _ = fs::remove_dir_all(parent);
     }
