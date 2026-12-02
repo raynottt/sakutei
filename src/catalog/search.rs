@@ -150,19 +150,11 @@ mod tests {
             ["one"]
         );
         assert_eq!(
-            ids(index.matching_keys(
-                EntryOrigin::BundledSuggested,
-                "meter",
-                CategoryFilter::All
-            )),
+            ids(index.matching_keys(EntryOrigin::BundledSuggested, "meter", CategoryFilter::All)),
             ["one"]
         );
         assert_eq!(
-            ids(index.matching_keys(
-                EntryOrigin::BundledSuggested,
-                "WIND",
-                CategoryFilter::All
-            )),
+            ids(index.matching_keys(EntryOrigin::BundledSuggested, "WIND", CategoryFilter::All)),
             ["two"]
         );
     }
@@ -170,26 +162,42 @@ mod tests {
     #[test]
     fn search_supports_unicode_and_combined_description_website_and_category_fields() {
         let entries = vec![
-            suggested("japanese", "桜の壁紙", "美しいデスクトップ", None, Some(CategoryId::Appearance)),
-            suggested("description", "Tool", "A visual desktop companion", None, None),
-            suggested("website", "Other", "", Some("https://example.jp/tools"), None),
-            suggested("category", "Another", "", None, Some(CategoryId::AmbientLighting)),
+            suggested(
+                "japanese",
+                "桜の壁紙",
+                "美しいデスクトップ",
+                None,
+                Some(CategoryId::Appearance),
+            ),
+            suggested(
+                "description",
+                "Tool",
+                "A visual desktop companion",
+                None,
+                None,
+            ),
+            suggested(
+                "website",
+                "Other",
+                "",
+                Some("https://example.jp/tools"),
+                None,
+            ),
+            suggested(
+                "category",
+                "Another",
+                "",
+                None,
+                Some(CategoryId::AmbientLighting),
+            ),
         ];
         let index = CatalogSearchIndex::new(&entries, &[]);
         assert_eq!(
-            ids(index.matching_keys(
-                EntryOrigin::BundledSuggested,
-                "桜",
-                CategoryFilter::All
-            )),
+            ids(index.matching_keys(EntryOrigin::BundledSuggested, "桜", CategoryFilter::All)),
             ["japanese"]
         );
         assert_eq!(
-            ids(index.matching_keys(
-                EntryOrigin::BundledSuggested,
-                "compan",
-                CategoryFilter::All
-            )),
+            ids(index.matching_keys(EntryOrigin::BundledSuggested, "compan", CategoryFilter::All)),
             ["description"]
         );
         assert_eq!(
@@ -218,11 +226,7 @@ mod tests {
         ];
         let index = CatalogSearchIndex::new(&entries, &[]);
         assert_eq!(
-            ids(index.matching_keys(
-                EntryOrigin::BundledSuggested,
-                "",
-                CategoryFilter::All
-            )),
+            ids(index.matching_keys(EntryOrigin::BundledSuggested, "", CategoryFilter::All)),
             ["first", "second"]
         );
         assert!(
@@ -239,8 +243,20 @@ mod tests {
     #[test]
     fn category_and_search_filters_combine_and_uncategorized_is_user_only() {
         let suggested_items = vec![
-            suggested("taskbar", "Utility", "Window helper", None, Some(CategoryId::TaskbarTweaks)),
-            suggested("lighting", "Utility", "Ambient companion", None, Some(CategoryId::AmbientLighting)),
+            suggested(
+                "taskbar",
+                "Utility",
+                "Window helper",
+                None,
+                Some(CategoryId::TaskbarTweaks),
+            ),
+            suggested(
+                "lighting",
+                "Utility",
+                "Ambient companion",
+                None,
+                Some(CategoryId::AmbientLighting),
+            ),
         ];
         let user_items = vec![
             user("widget", "My widget", Some(CategoryId::Widgets)),
@@ -257,11 +273,7 @@ mod tests {
             ["taskbar"]
         );
         assert_eq!(
-            ids(index.matching_keys(
-                EntryOrigin::UserOwned,
-                "",
-                CategoryFilter::Uncategorized
-            )),
+            ids(index.matching_keys(EntryOrigin::UserOwned, "", CategoryFilter::Uncategorized)),
             ["uncategorized"]
         );
         assert!(

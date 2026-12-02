@@ -3,9 +3,7 @@ use std::sync::Arc;
 use egui_prismglass::blur_wgpu::WgpuBlurProvider;
 
 use crate::{
-    catalog::{
-        CatalogEntry, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter, CategoryId,
-    },
+    catalog::{CatalogEntry, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter, CategoryId},
     db::Database,
     theme::ThemeId,
 };

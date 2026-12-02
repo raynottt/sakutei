@@ -58,12 +58,7 @@ impl SakuteiApp {
                                 colors,
                             );
                             if let Some(category) = entry.category_id {
-                                inspector_meta_row(
-                                    ui,
-                                    "Category",
-                                    category.display_name(),
-                                    colors,
-                                );
+                                inspector_meta_row(ui, "Category", category.display_name(), colors);
                             } else {
                                 inspector_meta_row(ui, "Category", "Uncategorized", colors);
                             }
@@ -207,8 +202,7 @@ impl SakuteiApp {
                     id,
                     CATALOG_SELECTION_PREFERENCE,
                     &next_selection,
-                )
-            {
+                ) {
                 Ok(true) => {
                     self.user_items.remove(index);
                     self.selected_programs = next_selection;

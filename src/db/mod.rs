@@ -867,11 +867,13 @@ mod tests {
             )
             .unwrap();
 
-        let result = database.catalog().remove_user_program_and_update_preference(
-            &entry.id,
-            "catalog_selection_v1",
-            &Vec::<CatalogSelectionKey>::new(),
-        );
+        let result = database
+            .catalog()
+            .remove_user_program_and_update_preference(
+                &entry.id,
+                "catalog_selection_v1",
+                &Vec::<CatalogSelectionKey>::new(),
+            );
         assert!(result.is_err());
 
         assert_eq!(
@@ -912,7 +914,10 @@ mod tests {
                 )
                 .unwrap()
         );
-        assert_eq!(database.catalog().get_user_program(&entry.id).unwrap(), None);
+        assert_eq!(
+            database.catalog().get_user_program(&entry.id).unwrap(),
+            None
+        );
         assert_eq!(
             database
                 .get_preference::<Vec<CatalogSelectionKey>>("catalog_selection_v1")

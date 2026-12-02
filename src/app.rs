@@ -3,9 +3,9 @@ use egui_prismglass::{
     BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
 };
 
+mod catalog_state;
 mod design_preview;
 mod dialogs;
-mod catalog_state;
 mod inspector;
 mod library_view;
 mod navigation;
@@ -59,19 +59,18 @@ impl SakuteiApp {
             .list_user_programs()
             .map_err(|error| format!("could not load your collection: {error}"))?;
 
-        let (stored_selection, mut selection_error) =
-            match database.get_preference::<Vec<CatalogSelectionKey>>(
-                CATALOG_SELECTION_PREFERENCE,
-            ) {
-                Ok(Some(selection)) => (selection, None),
-                Ok(None) => (Vec::new(), None),
-                Err(error) => (
-                    Vec::new(),
-                    Some(format!(
-                        "Saved selection could not be read; no programs were restored: {error}"
-                    )),
-                ),
-            };
+        let (stored_selection, mut selection_error) = match database
+            .get_preference::<Vec<CatalogSelectionKey>>(CATALOG_SELECTION_PREFERENCE)
+        {
+            Ok(Some(selection)) => (selection, None),
+            Ok(None) => (Vec::new(), None),
+            Err(error) => (
+                Vec::new(),
+                Some(format!(
+                    "Saved selection could not be read; no programs were restored: {error}"
+                )),
+            ),
+        };
         let bounded_stored = stored_selection
             .iter()
             .take(MAX_CATALOG_SELECTION)
@@ -100,11 +99,8 @@ impl SakuteiApp {
         };
 
         let search_index = CatalogSearchIndex::new(&default_items, &user_items);
-        let visible_keys = search_index.matching_keys(
-            EntryOrigin::BundledSuggested,
-            "",
-            CategoryFilter::All,
-        );
+        let visible_keys =
+            search_index.matching_keys(EntryOrigin::BundledSuggested, "", CategoryFilter::All);
         let visible_count_label =
             format!("{}/{} PROGRAMS", visible_keys.len(), default_items.len());
         let selection_count_label = format!("{} SELECTED", selected_programs.len());
@@ -219,8 +215,8 @@ impl SakuteiApp {
 
                             if screen_width >= 1024.0 {
                                 ui.add_space(12.0);
-                                let search_width = (ui.available_width() - 390.0)
-                                    .clamp(150.0, 300.0);
+                                let search_width =
+                                    (ui.available_width() - 390.0).clamp(150.0, 300.0);
                                 search_changed = self.draw_header_search(ui, search_width);
                             }
 
@@ -359,7 +355,9 @@ impl SakuteiApp {
         );
         let mut changed = response.changed();
         response.on_hover_text("Search names, descriptions, websites and categories");
-        if !self.search_query.is_empty() && ui.small_button("×").on_hover_text("Clear search").clicked() {
+        if !self.search_query.is_empty()
+            && ui.small_button("×").on_hover_text("Clear search").clicked()
+        {
             self.search_query.clear();
             changed = true;
         }
@@ -394,9 +392,9 @@ impl SakuteiApp {
                             } else {
                                 ui.label(
                                     egui::RichText::new(&self.selection_count_label)
-                                    .size(10.0)
-                                    .strong()
-                                    .color(colors.accent.to_color32()),
+                                        .size(10.0)
+                                        .strong()
+                                        .color(colors.accent.to_color32()),
                                 );
                                 ui.add_space(8.0);
                                 ui.label(cached_text(
@@ -409,7 +407,12 @@ impl SakuteiApp {
 
                             if self.selection_error.is_some() {
                                 ui.add_space(8.0);
-                                status_pill(ui, "SELECTION NEEDS ATTENTION", StatusTone::Error, colors);
+                                status_pill(
+                                    ui,
+                                    "SELECTION NEEDS ATTENTION",
+                                    StatusTone::Error,
+                                    colors,
+                                );
                             }
 
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

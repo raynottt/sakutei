@@ -27,11 +27,7 @@ impl SakuteiApp {
 
     /// Persist first and only then commit the in-memory selection. On failure,
     /// the previous in-memory value remains identical to the stored preference.
-    pub(super) fn set_program_selected(
-        &mut self,
-        key: CatalogSelectionKey,
-        selected: bool,
-    ) {
+    pub(super) fn set_program_selected(&mut self, key: CatalogSelectionKey, selected: bool) {
         let current = self.selected_programs.contains(&key);
         if current == selected {
             return;
@@ -53,13 +49,11 @@ impl SakuteiApp {
         {
             Ok(()) => {
                 self.selected_programs = candidate;
-                self.selection_count_label =
-                    format!("{} SELECTED", self.selected_programs.len());
+                self.selection_count_label = format!("{} SELECTED", self.selected_programs.len());
                 self.selection_error = None;
             }
             Err(error) => {
-                self.selection_error =
-                    Some(format!("Could not save your selection: {error}"));
+                self.selection_error = Some(format!("Could not save your selection: {error}"));
             }
         }
     }
@@ -133,9 +127,11 @@ impl SakuteiApp {
                                                     .color(colors.error.to_color32()),
                                             );
                                             ui.label(
-                                                egui::RichText::new("Saved item is no longer available.")
-                                                    .size(10.5)
-                                                    .color(colors.text_muted.to_color32()),
+                                                egui::RichText::new(
+                                                    "Saved item is no longer available.",
+                                                )
+                                                .size(10.5)
+                                                .color(colors.text_muted.to_color32()),
                                             );
                                         }
                                     });
@@ -167,14 +163,11 @@ impl SakuteiApp {
                     .size(10.5)
                     .color(colors.text_muted.to_color32()),
                 );
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        if ui.button("Done").clicked() {
-                            is_open = false;
-                        }
-                    },
-                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Done").clicked() {
+                        is_open = false;
+                    }
+                });
             });
 
         self.selection_review_open = is_open;

@@ -22,8 +22,7 @@ impl SakuteiApp {
             WorkspaceSection::Suggested => self.default_items.len(),
             WorkspaceSection::UserPrograms => self.user_items.len(),
         };
-        self.visible_count_label =
-            format!("{}/{} PROGRAMS", self.visible_keys.len(), total_count);
+        self.visible_count_label = format!("{}/{} PROGRAMS", self.visible_keys.len(), total_count);
     }
 
     pub(super) fn update_search_query(&mut self) {

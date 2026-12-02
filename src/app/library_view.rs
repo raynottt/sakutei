@@ -1,8 +1,6 @@
 use super::*;
 
-use crate::catalog::{
-    CatalogEntry, CatalogSelectionKey, CategoryFilter, CategoryId, EntryOrigin,
-};
+use crate::catalog::{CatalogEntry, CatalogSelectionKey, CategoryFilter, CategoryId, EntryOrigin};
 
 impl SakuteiApp {
     pub(super) fn draw_workspace(&mut self, ui: &mut egui::Ui) {
@@ -30,7 +28,11 @@ impl SakuteiApp {
 
     pub(super) fn draw_programs_section(&mut self, ui: &mut egui::Ui, user_programs: bool) {
         let colors = self.tokens();
-        let title = if user_programs { "User Programs" } else { "Suggested" };
+        let title = if user_programs {
+            "User Programs"
+        } else {
+            "Suggested"
+        };
         let subtitle = if user_programs {
             "Your personal collection of apps and tools."
         } else {
@@ -172,8 +174,7 @@ impl SakuteiApp {
                     }
 
                     for category in CategoryId::ALL {
-                        let selected =
-                            self.category_filter == CategoryFilter::Category(category);
+                        let selected = self.category_filter == CategoryFilter::Category(category);
                         if category_filter_chip(
                             ui,
                             category.display_name(),
@@ -258,8 +259,7 @@ impl SakuteiApp {
 
         let colors = self.tokens();
         let inspector_selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
-        let mut selected_for_install =
-            self.is_program_selected(&entry.id, entry.origin);
+        let mut selected_for_install = self.is_program_selected(&entry.id, entry.origin);
         let mut selection_changed = None;
         let mut content_rect = egui::Rect::NOTHING;
         let fill = if inspector_selected {
@@ -283,7 +283,7 @@ impl SakuteiApp {
                 ui.horizontal(|ui| {
                     let checkbox = ui.checkbox(&mut selected_for_install, "");
                     selection_changed = checkbox.changed().then_some(selected_for_install);
-                    checkbox.on_hover_text(format!("Select {}", entry.name));
+                    checkbox.on_hover_text("Add or remove this program from your selection");
                     ui.add_space(8.0);
 
                     let content = ui.scope(|ui| {
@@ -295,10 +295,8 @@ impl SakuteiApp {
                                 .take(2)
                                 .collect::<String>()
                                 .to_uppercase();
-                            let (mark_rect, _) = ui.allocate_exact_size(
-                                egui::vec2(36.0, 36.0),
-                                egui::Sense::hover(),
-                            );
+                            let (mark_rect, _) = ui
+                                .allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
                             ui.painter().rect_filled(
                                 mark_rect,
                                 egui::CornerRadius::same(9),
@@ -313,7 +311,11 @@ impl SakuteiApp {
                             ui.painter().text(
                                 mark_rect.center(),
                                 egui::Align2::CENTER_CENTER,
-                                if initials.is_empty() { "•".to_owned() } else { initials },
+                                if initials.is_empty() {
+                                    "•".to_owned()
+                                } else {
+                                    initials
+                                },
                                 egui::FontId::proportional(12.5),
                                 colors.accent.to_color32(),
                             );
@@ -340,7 +342,11 @@ impl SakuteiApp {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 status_pill(
                                     ui,
-                                    if is_user_entry { "YOUR ITEM" } else { "SUGGESTED" },
+                                    if is_user_entry {
+                                        "YOUR ITEM"
+                                    } else {
+                                        "SUGGESTED"
+                                    },
                                     if is_user_entry {
                                         StatusTone::Information
                                     } else {
@@ -362,11 +368,7 @@ impl SakuteiApp {
             egui::Sense::click(),
         );
         response.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::Role::Button,
-                true,
-                "Open program details",
-            )
+            egui::WidgetInfo::labeled(egui::Role::Button, true, "Open program details")
         });
         let clicked = response.clicked();
         if clicked {
@@ -382,7 +384,10 @@ impl SakuteiApp {
                 egui::CornerRadius::same(15),
                 Stroke::new(
                     if response.has_focus() { 1.25 } else { 0.9 },
-                    glass_color(colors.focus_ring, if response.has_focus() { 150 } else { 90 }),
+                    glass_color(
+                        colors.focus_ring,
+                        if response.has_focus() { 150 } else { 90 },
+                    ),
                 ),
                 egui::StrokeKind::Inside,
             );
@@ -398,8 +403,7 @@ impl SakuteiApp {
     ) -> (bool, Option<bool>) {
         let colors = self.tokens();
         let inspector_selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
-        let mut selected_for_install =
-            self.is_program_selected(&entry.id, entry.origin);
+        let mut selected_for_install = self.is_program_selected(&entry.id, entry.origin);
         let mut selection_changed = None;
         let mut content_rect = egui::Rect::NOTHING;
         let fill = if inspector_selected {
@@ -407,88 +411,92 @@ impl SakuteiApp {
         } else {
             colors.surface
         };
-        let row = crate::ui::card_frame_with_padding(
-            colors,
-            egui::Margin::symmetric(14, 10),
-            fill,
-        )
-        .show(ui, |ui| {
-            ui.set_min_width((ui.available_width() - 1.0).max(1.0));
-            ui.set_min_height(46.0);
-            ui.horizontal(|ui| {
-                let checkbox = ui.checkbox(&mut selected_for_install, "");
-                selection_changed = checkbox.changed().then_some(selected_for_install);
-                checkbox.widget_info(|| {
-                    egui::WidgetInfo::selected(
-                        egui::Role::CheckBox,
-                        true,
-                        selected_for_install,
-                        "Select program",
-                    )
-                });
-                checkbox.on_hover_text(format!("Select {}", entry.name));
-                ui.add_space(8.0);
+        let row = crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(14, 10), fill)
+            .show(ui, |ui| {
+                ui.set_min_width((ui.available_width() - 1.0).max(1.0));
+                ui.set_min_height(46.0);
+                ui.horizontal(|ui| {
+                    let checkbox = ui.checkbox(&mut selected_for_install, "");
+                    selection_changed = checkbox.changed().then_some(selected_for_install);
+                    checkbox.widget_info(|| {
+                        egui::WidgetInfo::selected(
+                            egui::Role::CheckBox,
+                            true,
+                            selected_for_install,
+                            "Select program",
+                        )
+                    });
+                    checkbox.on_hover_text("Add or remove this program from your selection");
+                    ui.add_space(8.0);
 
-                let content = ui.scope(|ui| {
-                    ui.horizontal(|ui| {
-                        let initials = entry
-                            .name
-                            .split_whitespace()
-                            .filter_map(|word| word.chars().next())
-                            .take(2)
-                            .collect::<String>()
-                            .to_uppercase();
-                        let (mark_rect, _) =
-                            ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
-                        ui.painter().rect_filled(
-                            mark_rect,
-                            egui::CornerRadius::same(9),
-                            glass_color(colors.accent, 28),
-                        );
-                        ui.painter().text(
-                            mark_rect.center(),
-                            egui::Align2::CENTER_CENTER,
-                            if initials.is_empty() { "•".to_owned() } else { initials },
-                            egui::FontId::proportional(12.5),
-                            colors.accent.to_color32(),
-                        );
-                        ui.add_space(10.0);
-                        ui.vertical(|ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&entry.name)
-                                        .size(13.0)
-                                        .strong()
-                                        .color(colors.text_primary.to_color32()),
-                                )
-                                .truncate(),
+                    let content = ui.scope(|ui| {
+                        ui.horizontal(|ui| {
+                            let initials = entry
+                                .name
+                                .split_whitespace()
+                                .filter_map(|word| word.chars().next())
+                                .take(2)
+                                .collect::<String>()
+                                .to_uppercase();
+                            let (mark_rect, _) = ui
+                                .allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                            ui.painter().rect_filled(
+                                mark_rect,
+                                egui::CornerRadius::same(9),
+                                glass_color(colors.accent, 28),
                             );
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&entry.description)
-                                        .size(10.5)
-                                        .color(colors.text_secondary.to_color32()),
-                                )
-                                .truncate(),
-                            );
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            status_pill(
-                                ui,
-                                if is_user_entry { "YOUR ITEM" } else { "SUGGESTED" },
-                                if is_user_entry {
-                                    StatusTone::Information
+                            ui.painter().text(
+                                mark_rect.center(),
+                                egui::Align2::CENTER_CENTER,
+                                if initials.is_empty() {
+                                    "•".to_owned()
                                 } else {
-                                    StatusTone::Neutral
+                                    initials
                                 },
-                                colors,
+                                egui::FontId::proportional(12.5),
+                                colors.accent.to_color32(),
                             );
+                            ui.add_space(10.0);
+                            ui.vertical(|ui| {
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&entry.name)
+                                            .size(13.0)
+                                            .strong()
+                                            .color(colors.text_primary.to_color32()),
+                                    )
+                                    .truncate(),
+                                );
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&entry.description)
+                                            .size(10.5)
+                                            .color(colors.text_secondary.to_color32()),
+                                    )
+                                    .truncate(),
+                                );
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                status_pill(
+                                    ui,
+                                    if is_user_entry {
+                                        "YOUR ITEM"
+                                    } else {
+                                        "SUGGESTED"
+                                    },
+                                    if is_user_entry {
+                                        StatusTone::Information
+                                    } else {
+                                        StatusTone::Neutral
+                                    },
+                                    colors,
+                                );
+                            });
                         });
                     });
+                    content_rect = content.response.rect;
                 });
-                content_rect = content.response.rect;
             });
-        });
 
         let response = ui.interact(
             content_rect,
@@ -497,11 +505,7 @@ impl SakuteiApp {
             egui::Sense::click(),
         );
         response.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::Role::Button,
-                true,
-                "Open program details",
-            )
+            egui::WidgetInfo::labeled(egui::Role::Button, true, "Open program details")
         });
         let clicked = response.clicked();
         if clicked {
@@ -517,7 +521,10 @@ impl SakuteiApp {
                 egui::CornerRadius::same(16),
                 Stroke::new(
                     if response.has_focus() { 1.25 } else { 0.9 },
-                    glass_color(colors.focus_ring, if response.has_focus() { 150 } else { 72 }),
+                    glass_color(
+                        colors.focus_ring,
+                        if response.has_focus() { 150 } else { 72 },
+                    ),
                 ),
                 egui::StrokeKind::Inside,
             );
@@ -536,7 +543,10 @@ fn category_filter_chip(
     let fill = if selected {
         glass_color(colors.accent, if colors.is_dark { 72 } else { 46 })
     } else {
-        glass_color(colors.surface_secondary, if colors.is_dark { 148 } else { 186 })
+        glass_color(
+            colors.surface_secondary,
+            if colors.is_dark { 148 } else { 186 },
+        )
     };
     let foreground = if selected {
         colors.text_primary
@@ -554,7 +564,11 @@ fn category_filter_chip(
         .stroke(Stroke::new(
             0.75,
             glass_color(
-                if selected { colors.focus_ring } else { colors.border_subtle },
+                if selected {
+                    colors.focus_ring
+                } else {
+                    colors.border_subtle
+                },
                 if selected { 128 } else { 90 },
             ),
         ))

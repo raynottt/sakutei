@@ -127,11 +127,7 @@ impl SakuteiApp {
                     )
                     .width(f32::INFINITY)
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(
-                            &mut self.new_item_category,
-                            None,
-                            "Uncategorized",
-                        );
+                        ui.selectable_value(&mut self.new_item_category, None, "Uncategorized");
                         for category in CategoryId::ALL {
                             ui.selectable_value(
                                 &mut self.new_item_category,

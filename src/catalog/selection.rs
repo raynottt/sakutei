@@ -57,7 +57,9 @@ impl CatalogSelectionKey {
             EntryOrigin::BundledSuggested => suggested,
             EntryOrigin::UserOwned => user_programs,
         };
-        source.iter().any(|entry| entry.id == self.id && entry.origin == self.origin)
+        source
+            .iter()
+            .any(|entry| entry.id == self.id && entry.origin == self.origin)
     }
 }
 
@@ -87,7 +89,7 @@ pub fn normalize_selection(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{CategoryId, CatalogEntry};
+    use crate::catalog::{CatalogEntry, CategoryId};
 
     fn entry(id: &str, name: &str, origin: EntryOrigin) -> CatalogEntry {
         CatalogEntry {
@@ -99,7 +101,6 @@ mod tests {
             origin,
         }
     }
-
 
     #[test]
     fn explicit_add_remove_prevents_duplicates_and_preserves_insertion_order() {
@@ -126,12 +127,7 @@ mod tests {
     #[test]
     fn selection_change_rejects_entries_beyond_the_safety_bound() {
         let current = (0..MAX_CATALOG_SELECTION)
-            .map(|index| {
-                CatalogSelectionKey::new(
-                    format!("key-{index}"),
-                    EntryOrigin::UserOwned,
-                )
-            })
+            .map(|index| CatalogSelectionKey::new(format!("key-{index}"), EntryOrigin::UserOwned))
             .collect::<Vec<_>>();
         let result = apply_selection_change(
             &current,
@@ -170,8 +166,7 @@ mod tests {
             "Same Display Name",
             EntryOrigin::UserOwned,
         )];
-        let suggested_key =
-            CatalogSelectionKey::new("shared-id", EntryOrigin::BundledSuggested);
+        let suggested_key = CatalogSelectionKey::new("shared-id", EntryOrigin::BundledSuggested);
         let user_key = CatalogSelectionKey::new("shared-id", EntryOrigin::UserOwned);
         assert_ne!(suggested_key, user_key);
         assert!(suggested_key.resolves_in(&suggested, &user));
@@ -219,9 +214,7 @@ mod tests {
             .collect::<Vec<_>>();
         let stored = suggested
             .iter()
-            .map(|entry| {
-                CatalogSelectionKey::new(entry.id.clone(), EntryOrigin::BundledSuggested)
-            })
+            .map(|entry| CatalogSelectionKey::new(entry.id.clone(), EntryOrigin::BundledSuggested))
             .collect::<Vec<_>>();
         assert_eq!(
             normalize_selection(&stored, &suggested, &[]).len(),

@@ -105,10 +105,7 @@ impl CatalogRepository<'_> {
     {
         let serialized = serde_json::to_string(value)?;
         let transaction = self.connection.unchecked_transaction()?;
-        let removed = transaction.execute(
-            "DELETE FROM user_programs WHERE id = ?1",
-            [id],
-        )?;
+        let removed = transaction.execute("DELETE FROM user_programs WHERE id = ?1", [id])?;
 
         if removed > 0 {
             transaction.execute(
