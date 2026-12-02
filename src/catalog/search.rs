@@ -29,11 +29,9 @@ impl SearchRecord {
                 .website
                 .as_deref()
                 .map_or_else(String::new, normalize_search_text),
-            category_label: entry
-                .category_id
-                .map_or_else(String::new, |category| {
-                    normalize_search_text(category.display_name())
-                }),
+            category_label: entry.category_id.map_or_else(String::new, |category| {
+                normalize_search_text(category.display_name())
+            }),
             category_id: entry.category_id,
         }
     }

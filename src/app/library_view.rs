@@ -359,7 +359,8 @@ impl SakuteiApp {
                     });
                     content_rect = content.response.rect;
                 });
-            });
+            },
+        );
 
         let response = ui.interact(
             content_rect,
@@ -411,8 +412,9 @@ impl SakuteiApp {
         } else {
             colors.surface
         };
-        crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(14, 10), fill)
-            .show(ui, |ui| {
+        crate::ui::card_frame_with_padding(colors, egui::Margin::symmetric(14, 10), fill).show(
+            ui,
+            |ui| {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
                 ui.set_min_height(46.0);
                 ui.horizontal(|ui| {
