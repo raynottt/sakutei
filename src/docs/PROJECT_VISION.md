@@ -11,7 +11,7 @@ The garden metaphor is intentional: SAKUTEI provides a curated set of tools; the
 ## 2. Product principles
 
 1. **User authorship.** Users explicitly choose every component. SAKUTEI never silently chooses between competing alternatives.
-2. **One continuous collection.** The primary experience is one searchable list. Curated starting points come from a bundled configuration; users can add their own entries. The left rail is Quick Access, not a category tree.
+2. **Four clear spaces.** Suggested, User Programs, Suggested Profiles, and My Profiles are the only top-level navigation destinations. Program names live in their pages, never in the sidebar.
 3. **Local-first.** Keep the catalog state, preferences, operation history, and resource metadata locally. Network access is only used when the user requests discovery, verification, or installation.
 4. **Native and focused.** A Windows desktop application built with Rust, egui, and the existing WGPU rendering path.
 5. **Safe by default.** Prefer official upstream releases and vendor sources, verify provenance where possible, explain changes, and preserve user data.
@@ -20,7 +20,7 @@ The garden metaphor is intentional: SAKUTEI provides a curated set of tools; the
 
 ## 3. Intended experience
 
-A user opens SAKUTEI and sees one continuous list of tools and resources. The left rail surfaces curated starting points and the user's own additions; selecting an entry opens its contextual inspector. When audited installation support is available, users can explicitly select items, review the exact operations, and start the queue. SAKUTEI checks whether each item is already present, explains dependencies and required privileges, performs only approved actions, then verifies the resulting state.
+A user opens SAKUTEI and chooses one of four spaces: curated programs, personal program entries, curated profiles, or profiles they created. Selecting a program opens its Inspector. A user can compose a profile from program IDs and save it locally. Installation and applying system changes remain explicit later capabilities, never implied by saving a profile. SAKUTEI checks whether each item is already present, explains dependencies and required privileges, performs only approved actions, then verifies the resulting state.
 
 Existing supported configurations should be discoverable and importable without overwriting them. Before changing a configuration, create a recoverable backup and explain what will change.
 
@@ -45,7 +45,7 @@ SAKUTEI is not:
 - an arbitrary script runner;
 - an automatic desktop-layout decision engine.
 
-A user-maintained list of app references is part of the product. Full desktop profiles and automatic configuration snapshots remain deferred until there is a concrete, recoverable data model for the Windows changes they represent.
+A user-maintained list of app references and saved program-composition profiles are part of the product. Applying a profile to Windows and automatic configuration snapshots remain deferred until there is a concrete, recoverable data model for the system changes they represent.
 
 ## 6. Success criteria
 

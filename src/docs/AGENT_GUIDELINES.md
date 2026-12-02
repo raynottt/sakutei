@@ -19,9 +19,11 @@ You are the implementation agent for SAKUTEI. Treat the project documents in thi
 - Rust 2024 + eframe/egui + WGPU + SQLite.
 - Native Windows application; no Tauri, Electron, or WebView.
 - Reuse the existing egui-prismglass WGPU backdrop provider; do not add per-card GPU blur or a second renderer.
-- One continuous main list, with config-backed Quick Access and locally persisted user-added app references.
+- Exactly four top-level destinations: Suggested, User Programs, Suggested Profiles, My Profiles.
+- Suggested programs come only from the bundled config; user programs are separate local SQLite entries. Never place individual program names in the sidebar.
+- My Profiles are user-created lists of program IDs saved to %LOCALAPPDATA%/SAKUTEI/profiles.json; Suggested Profiles is a separate curated collection that stays empty until specified.
+- Profile creation and persistence are in scope; applying a profile to Windows or installing software is not yet implemented.
 - No category-tree navigation, game archive, generic optimizer, or arbitrary script runner.
-- Full desktop profile snapshots and profile switching stay out of scope until explicitly defined; personal app references are not profiles.
 - Six app themes: SORA, MATCHA, FUJI, HINOKI, SUIREN, KOHAKU.
 - Visual identity: Visual Atelier × Japanese Editorial; do not reuse SHIORI branding or its red palette.
 - No blocking network, disk, or installer work on the UI thread.
@@ -45,4 +47,4 @@ You are the implementation agent for SAKUTEI. Treat the project documents in thi
 
 ## Negative prompt
 
-Do not redesign the product without approval. Do not invent integrations or pretend unsupported installation methods exist. Do not add profiles, archives, automatic product selection, arbitrary scripts, silent configuration replacement, broad administrator execution, unbounded concurrency, giant decorative UI, unrelated features, or unmeasured performance claims. Do not implement future roadmap stages early.
+Do not redesign the product without approval. Do not invent integrations or pretend unsupported installation methods exist. Do not add additional sidebar destinations, arbitrary scripts, silent configuration replacement, broad administrator execution, unbounded concurrency, giant decorative UI, unrelated features, or unmeasured performance claims. Do not implement future roadmap stages early.

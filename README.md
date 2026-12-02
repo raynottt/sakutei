@@ -42,18 +42,16 @@ SAKUTEI brings that philosophy to Windows personalization. It is a native Window
 
 **The user remains the designer.** SAKUTEI presents choices, explains what they do, detects supported existing installations, and performs only the operations the user explicitly selects.
 
-## One list. Your choices.
+## Four spaces. Your desktop.
 
-The current collection experience is one continuous, searchable list:
+SAKUTEI is organized around four explicit destinations:
 
-1. Browse curated starting points loaded from the bundled configuration.
-2. Add your own app references; they are stored locally in SQLite.
-3. Select an entry to inspect its description, source, and research status.
-4. Use Quick Access for suggested entries and your own additions.
+1. **Suggested** — programs curated by the SAKUTEI owner and loaded from the bundled configuration.
+2. **User Programs** — apps and tools added by the person using SAKUTEI; stored locally in SQLite.
+3. **Suggested Profiles** — a reserved space for curated desktop compositions, to be populated when that catalogue is defined.
+4. **My Profiles** — compositions the user creates from selected programs. Saved locally as %LOCALAPPDATA%/SAKUTEI/profiles.json.
 
-These entries are references, not installers. Official-source review, compatibility evidence, explicit install selection, operation queues, and verification will be implemented only as their later roadmap stages are completed.
-
-Initial research targets include **Seelen UI**, **Crest Dynamic Island**, **Oyenza Studio**, **Windhawk**, **Snowhush**, **uWidgets**, **Nilesoft Shell**, **Skydimo**, and **HyperHDR**, alongside wallpapers, cursors, and Windows themes. These are research targets, not a claim that every integration is implemented or supported.
+Program names are never navigation destinations. Suggested programs appear only inside Suggested; personal additions appear only inside User Programs. Profiles are separate from program bookmarks: they store a name, description, and list of program IDs. This first implementation saves and previews the composition; it does not yet install programs or apply system changes.
 
 ## Product principles
 

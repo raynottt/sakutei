@@ -31,8 +31,11 @@ This roadmap defines the approved implementation order. Complete and validate ea
 - Complete all semantic surface, text, border, accent, interaction, and status tokens for the six registered themes.
 - Implement immediate theme switching and persist stable theme IDs through the existing SQLite preference.
 - Establish reusable typography, button, input, navigation, card, status, divider, empty-state, and inspector styles.
-- Implement the responsive single-workspace shell, geometric brand mark, one continuous list, config-backed Quick Access, and contextual Inspector.
+- Implement the responsive shell with exactly four destinations: Suggested, User Programs, Suggested Profiles, and My Profiles.
+- Keep program names inside their pages, never in the sidebar; keep the sidebar footer anchored and content scrolling independent.
 - Keep list-row geometry stable: consistent height, baselines, and spacing independent of text wrapping.
+- Implement local user program entries and a JSON-backed My Profiles composition store.
+- Keep Suggested Profiles reserved for a later owner-curated catalogue.
 - Implement MATCHA as a distinct light botanical theme while preserving FUJI and KOHAKU.
 - Provide the development-only component showcase through `--design-preview`.
 - Validate text/status/focus contrast with actual token combinations; retain the Windows visual, DPI, and memory review as explicit acceptance gates.
@@ -41,8 +44,9 @@ This roadmap defines the approved implementation order. Complete and validate ea
 
 ## Stage 04 — Catalog Domain & SQLite Architecture
 - Define catalog entities, optional category metadata, official source references, compatibility metadata, selection state, and persistence boundaries.
-- Treat the main catalog as one continuous list; categories are metadata/filter facets, not left-rail navigation.
-- Keep bundled suggested entries in a versioned config file and user-created app references in local persistence.
+- Treat the main catalog as the Suggested and User Programs pages, not a top-level category tree.
+- Keep bundled suggestions in a versioned config file and user program entries in local persistence.
+- Keep user-created profiles in a separately versioned JSON config containing program IDs; do not merge profile data into app records.
 - Extend SQLite through explicit, transactional versioned migrations.
 - Add indexes and repositories only for measured query patterns and documented domain needs.
 - Keep large images, downloads, archives, and backup payloads in managed files rather than SQLite blobs.
@@ -51,7 +55,7 @@ This roadmap defines the approved implementation order. Complete and validate ea
 
 ## Stage 05 — Main Catalog UI
 - Implement the single-list catalog experience, search, item details, explicit checkboxes, and selection summary.
-- Keep Quick Access populated by bundled curated entries and user-added references; do not restore category navigation.
+- Keep the four-destination sidebar stable; do not restore individual app shortcuts or category navigation.
 - Label all unevaluated candidates as research targets and unknown compatibility as unknown.
 - Clearly label placeholders and unknown data; do not fabricate screenshots, metadata, or endorsements.
 - Preserve the approved design system and single-workspace product boundary.

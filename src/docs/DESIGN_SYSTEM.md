@@ -74,29 +74,31 @@ Use consistent weights and line spacing. Preserve readability at normal Windows 
 
 ## 6. Layout and density
 
-The main window is one workspace with:
-- compact brand and search header;
-- Quick Access navigation with bundled suggestions and user-added entries;
-- one continuous central list;
-- contextual inspector;
-- persistent selection / operation summary.
+The main window follows the Glisse Sidebar / Toolbar composition, translated to native egui:
+- a compact native toolbar with brand, global search, theme selector, and window controls;
+- one sidebar glass surface with exactly four destinations: Suggested, User Programs, Suggested Profiles, My Profiles;
+- one central content surface whose contents change with the selected destination;
+- a contextual Inspector;
+- a quiet, persistent workspace footer.
 
-The layout adapts below 1280 px and exposes navigation and inspector toggles at narrower widths. The minimum window size is 860 × 600 logical points. Avoid a fixed three-column layout that overflows at smaller sizes.
+The sidebar is navigation, never an app launcher or list of program shortcuts. Its header and footer are fixed; only the content area may scroll when needed. There is one selected destination at a time, marked by a quiet filled row and a clear active indicator. The central content scrolls independently. The footer remains anchored and must never overlap the navigation.
 
-Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep list rows consistent in height, align all row baselines, and use deliberate spacing instead of nested category containers. Quick Access contains "All tools", bundled suggested entries, and user-added entries. Main content remains one uninterrupted list; no category tree is shown.
+Use glass over the generated theme-specific ambient backdrop. Do not wrap controls in an additional glass card when the control itself already provides the material. Avoid nested outlined containers and stacks of heavy rims: use one parent surface per major region and softer fills for content rows. Let corner radius define the material silhouette; do not clip it with wrappers. The central page should not add a decorative statistics strip or hero block that pushes the actual collection down.
+
+Use a 4-point spacing rhythm: 4, 8, 12, 16, 24, and 32 px. Keep list rows consistent in height, align baselines, and use restrained corner radii. Program names are never sidebar navigation items.
 
 ## 7. Component language
 
-Reusable initial component styles are defined in `src/ui.rs`:
-- primary, secondary, ghost, destructive, and disabled buttons;
-- Quick Access item;
-- compact status pills for neutral, success, warning, error, and information;
-- section labels, headings, body and muted text;
-- standard, selected, and disabled card surfaces;
-- compact information rows and dividers;
-- geometric brand mark.
+Reusable native components follow Glisse's component roles:
+- Sidebar menu rows with one selected destination and keyboard/click focus;
+- Toolbar groups for identity, search, theme, and window actions;
+- filled primary actions and glass secondary actions;
+- context-aware Inspector surfaces;
+- independent scroll areas for program lists and profile selection;
+- concise empty states for not-yet-populated collections;
+- compact status labels.
 
-Focus, hover, pressed, selected, and disabled appearances must remain distinguishable. Essential states use both shape/border/label and color.
+Focus, hover, pressed, selected, and disabled appearances must remain distinguishable. Essential states use both shape/border/label and color. Primary actions use the filled treatment; secondary actions remain glass. Controls are not wrapped in duplicate Glass surfaces.
 
 ## 8. Brand mark
 
