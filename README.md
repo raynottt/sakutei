@@ -48,10 +48,8 @@ SAKUTEI is organized around four explicit destinations:
 
 1. **Suggested** — programs curated by the SAKUTEI owner and loaded from the bundled configuration.
 2. **User Programs** — apps and tools added by the person using SAKUTEI; stored locally in SQLite.
-3. **Suggested Profiles** — a reserved space for curated desktop compositions, to be populated when that catalogue is defined.
-4. **My Profiles** — compositions the user creates from selected programs. Saved locally as %LOCALAPPDATA%/SAKUTEI/profiles.json.
 
-Program names are never navigation destinations. Suggested programs appear only inside Suggested; personal additions appear only inside User Programs. Profiles are separate from program bookmarks: they store a name, description, and list of program IDs. This first implementation saves and previews the composition; it does not yet install programs or apply system changes.
+The application has exactly these two top-level navigation destinations. Program names are never navigation destinations. Suggested programs appear only inside Suggested; personal additions appear only inside User Programs. Desktop profile management is outside the approved product scope. Existing legacy profile files are left untouched and are not loaded by the application.
 
 ## Product principles
 

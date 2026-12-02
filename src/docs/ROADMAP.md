@@ -31,11 +31,9 @@ This roadmap defines the approved implementation order. Complete and validate ea
 - Complete all semantic surface, text, border, accent, interaction, and status tokens for the six registered themes.
 - Implement immediate theme switching and persist stable theme IDs through the existing SQLite preference.
 - Establish reusable typography, button, input, navigation, card, status, divider, empty-state, and inspector styles.
-- Implement the responsive shell with exactly four destinations: Suggested, User Programs, Suggested Profiles, and My Profiles.
+- Implement the responsive shell with exactly two destinations: Suggested and User Programs.
 - Keep program names inside their pages, never in the sidebar; keep the sidebar footer anchored and content scrolling independent.
 - Keep list-row geometry stable: consistent height, baselines, and spacing independent of text wrapping.
-- Implement local user program entries and a JSON-backed My Profiles composition store.
-- Keep Suggested Profiles reserved for a later owner-curated catalogue.
 - Implement MATCHA as a distinct light botanical theme while preserving FUJI and KOHAKU.
 - Provide the development-only component showcase through `--design-preview`.
 - Validate text/status/focus contrast with actual token combinations; retain the Windows visual, DPI, and memory review as explicit acceptance gates.
@@ -46,7 +44,6 @@ This roadmap defines the approved implementation order. Complete and validate ea
 - Define catalog entities, optional category metadata, official source references, compatibility metadata, selection state, and persistence boundaries.
 - Treat the main catalog as the Suggested and User Programs pages, not a top-level category tree.
 - Keep bundled suggestions in a versioned config file and user program entries in local persistence.
-- Keep user-created profiles in a separately versioned JSON config containing program IDs; do not merge profile data into app records.
 - Extend SQLite through explicit, transactional versioned migrations.
 - Add indexes and repositories only for measured query patterns and documented domain needs.
 - Keep large images, downloads, archives, and backup payloads in managed files rather than SQLite blobs.

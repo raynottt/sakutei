@@ -73,15 +73,11 @@ This list is a research scope, not a promise that every item will be supported. 
 
 ## 7. UI boundaries
 
-The left sidebar has exactly four top-level destinations:
+The left sidebar has exactly two top-level destinations:
 - **Suggested:** bundled programs curated by the SAKUTEI owner.
 - **User Programs:** programs personally added by the user.
-- **Suggested Profiles:** owner-curated desktop profiles; this collection remains empty until separately specified.
-- **My Profiles:** user-created compositions saved in %LOCALAPPDATA%/SAKUTEI/profiles.json.
 
-Individual program names must never become top-level navigation items. Suggested programs appear only in Suggested; user-added programs appear only in User Programs. The Inspector is contextual and reflects the selected program or profile.
-
-A user profile is a named composition of program IDs, not a Windows system snapshot. Creating, viewing, deleting, and persisting profiles are in scope. Applying a profile to Windows, installing programs, and modifying system configuration are separate future stages and must not be implied by the current UI.
+Individual program names must never become top-level navigation items. Suggested programs appear only in Suggested; user-added programs appear only in User Programs. The Inspector is contextual and reflects the selected program. Desktop profile management is outside the approved product scope. Legacy profile files, if present, are not loaded, modified, or deleted by the application.
 
 ## 8. Definition of done for an integration
 
