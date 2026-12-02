@@ -299,7 +299,6 @@ impl SakuteiApp {
                 );
             });
     }
-
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

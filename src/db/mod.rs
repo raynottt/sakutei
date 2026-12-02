@@ -488,5 +488,4 @@ mod tests {
             .expect("empty user program list should be readable");
         assert_eq!(restored, Some(Vec::new()));
     }
-
 }

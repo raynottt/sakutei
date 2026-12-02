@@ -66,5 +66,4 @@ mod tests {
         assert_eq!(encoded[0]["description"], "A locally added tool.");
         assert!(encoded[0]["website"].is_null());
     }
-
 }
