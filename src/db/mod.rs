@@ -9,7 +9,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{
     catalog::{
-        CatalogEntry, CategoryId, EntryOrigin,
+        CatalogEntry, CategoryId,
         validation::{ValidationError, validate_entry},
     },
     library::LibraryEntry,
@@ -423,7 +423,7 @@ mod tests {
     use serde::{Deserialize, Serialize};
 
     use crate::{
-        catalog::{CatalogEntry, CategoryId},
+        catalog::{CatalogEntry, CategoryId, EntryOrigin},
         theme::{ThemeId, resolve_theme_preference},
     };
 

@@ -13,7 +13,7 @@ impl SakuteiApp {
         });
         let is_user_program =
             selected_id.is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
-        let mut open_website: Option<String> = None;
+        let mut open_website: Option<(String, bool)> = None;
         let mut remove_program = false;
 
         egui::Panel::right("sakutei_inspector")
@@ -69,7 +69,14 @@ impl SakuteiApp {
                                 if styled_button(ui, "Open website", ButtonKind::Secondary, colors)
                                     .clicked()
                                 {
-                                    open_website = Some(website.to_owned());
+                                    open_website = Some((
+                                        if is_user_program {
+                                            entry.id.clone()
+                                        } else {
+                                            website.to_owned()
+                                        },
+                                        is_user_program,
+                                    ));
                                 }
                             } else {
                                 muted_text(ui, "No source supplied.", colors.text_muted);
@@ -144,10 +151,30 @@ impl SakuteiApp {
                 );
             });
 
-        if let Some(url) = open_website
-            && url.starts_with("https://")
-        {
-            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        if let Some((value, is_user_program)) = open_website {
+            let url = if is_user_program {
+                match self.database.catalog().get_user_program(&value) {
+                    Ok(Some(entry)) => entry.website,
+                    Ok(None) => {
+                        self.add_item_error =
+                            Some("This program no longer exists in your collection.".to_owned());
+                        None
+                    }
+                    Err(error) => {
+                        self.add_item_error =
+                            Some(format!("Could not retrieve this program: {error}"));
+                        None
+                    }
+                }
+            } else {
+                Some(value)
+            };
+
+            if let Some(url) = url
+                && url.starts_with("https://")
+            {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
         }
         if remove_program
             && let Some(id) = selected_id
