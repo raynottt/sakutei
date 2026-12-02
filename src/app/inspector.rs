@@ -149,16 +149,17 @@ impl SakuteiApp {
         {
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
-        if remove_program && let Some(id) = selected_id {
-            if let Some(index) = self.user_items.iter().position(|entry| entry.id == id) {
-                let removed = self.user_items.remove(index);
-                if let Err(error) = self.persist_user_items() {
-                    self.user_items.insert(index, removed);
-                    self.add_item_error = Some(error);
-                } else {
-                    self.selected_item_id = None;
-                    self.add_item_error = None;
-                }
+        if remove_program
+            && let Some(id) = selected_id
+            && let Some(index) = self.user_items.iter().position(|entry| entry.id == id)
+        {
+            let removed = self.user_items.remove(index);
+            if let Err(error) = self.persist_user_items() {
+                self.user_items.insert(index, removed);
+                self.add_item_error = Some(error);
+            } else {
+                self.selected_item_id = None;
+                self.add_item_error = None;
             }
         }
     }

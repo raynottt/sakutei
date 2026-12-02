@@ -169,10 +169,6 @@ impl Database {
     }
 }
 
-pub fn user_config_directory() -> DatabaseResult<PathBuf> {
-    user_data_directory()
-}
-
 fn user_data_directory() -> DatabaseResult<PathBuf> {
     #[cfg(target_os = "windows")]
     {
