@@ -3,6 +3,7 @@
 mod app;
 mod db;
 mod library;
+mod profiles;
 mod theme;
 mod ui;
 

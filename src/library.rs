@@ -21,6 +21,13 @@ mod tests {
     fn bundled_entries_have_unique_ids_and_nonempty_copy() {
         let entries = bundled_entries().expect("bundled tools config must be valid");
         assert!(!entries.is_empty());
+        assert!(
+            !entries.iter().any(|entry| {
+                entry.id == "microsoft-powertoys"
+                    || entry.name.to_ascii_lowercase().contains("powertoys")
+            }),
+            "PowerToys is intentionally excluded from SAKUTEI suggestions"
+        );
 
         let mut ids = std::collections::HashSet::new();
         for entry in entries {

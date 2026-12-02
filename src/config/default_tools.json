@@ -60,12 +60,6 @@
     "website": "https://www.rainmeter.net/"
   },
   {
-    "id": "microsoft-powertoys",
-    "name": "Microsoft PowerToys",
-    "description": "Microsoft's open-source utilities for window layouts, search, keyboard tools and everyday Windows workflows.",
-    "website": "https://learn.microsoft.com/en-us/windows/powertoys"
-  },
-  {
     "id": "lively-wallpaper",
     "name": "Lively Wallpaper",
     "description": "Free, open-source animated wallpapers with video, GIF and interactive desktop backgrounds.",

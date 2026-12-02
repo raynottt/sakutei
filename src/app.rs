@@ -2,11 +2,12 @@ use eframe::egui::{self, Align, Layout, Stroke};
 use egui_prismglass::{
     BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
 };
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use crate::{
     db::Database,
     library::{LibraryEntry, bundled_entries},
+    profiles::{UserProfile, load_profiles, profiles_path, save_profiles},
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
         ButtonKind, StatusTone, body_text, brand_mark, cached_text, card_frame, eyebrow,
@@ -36,14 +37,23 @@ pub struct SakuteiApp {
     preview_search: String,
     navigation_expanded: bool,
     inspector_expanded: bool,
+    active_section: WorkspaceSection,
     default_items: Vec<LibraryEntry>,
     user_items: Vec<LibraryEntry>,
+    saved_profiles: Vec<UserProfile>,
+    profiles_file: PathBuf,
     selected_item_id: Option<String>,
+    selected_profile_id: Option<String>,
     add_item_dialog_open: bool,
     new_item_name: String,
     new_item_description: String,
     new_item_website: String,
     add_item_error: Option<String>,
+    add_profile_dialog_open: bool,
+    new_profile_name: String,
+    new_profile_description: String,
+    new_profile_program_ids: Vec<String>,
+    profile_error: Option<String>,
     theme_save_failed: bool,
 }
 
@@ -69,6 +79,10 @@ impl SakuteiApp {
             .get_preference::<Vec<LibraryEntry>>("library_user_entries")
             .map_err(|error| format!("could not load your collection: {error}"))?
             .unwrap_or_default();
+        let config_directory =
+            crate::db::user_config_directory().map_err(|error| error.to_string())?;
+        let profiles_file = profiles_path(&config_directory);
+        let saved_profiles = load_profiles(&profiles_file)?;
 
         Ok(Self {
             database,
@@ -81,14 +95,23 @@ impl SakuteiApp {
             preview_search: String::new(),
             navigation_expanded: false,
             inspector_expanded: false,
+            active_section: WorkspaceSection::Suggested,
             default_items,
             user_items,
+            saved_profiles,
+            profiles_file,
             selected_item_id: None,
+            selected_profile_id: None,
             add_item_dialog_open: false,
             new_item_name: String::new(),
             new_item_description: String::new(),
             new_item_website: String::new(),
             add_item_error: None,
+            add_profile_dialog_open: false,
+            new_profile_name: String::new(),
+            new_profile_description: String::new(),
+            new_profile_program_ids: Vec::new(),
+            profile_error: None,
             theme_save_failed: false,
         })
     }
@@ -173,7 +196,7 @@ impl SakuteiApp {
                                 && ui
                                     .add_sized(
                                         [112.0, 34.0],
-                                        egui::Button::new("QUICK ACCESS")
+                                        egui::Button::new("SECTIONS")
                                             .corner_radius(egui::CornerRadius::same(8)),
                                     )
                                     .clicked()
@@ -334,137 +357,155 @@ impl SakuteiApp {
 
     fn draw_navigation(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
-        let width = if screen_width >= 1280.0 { 202.0 } else { 176.0 };
+        let width = if screen_width >= 1280.0 { 224.0 } else { 194.0 };
 
-        egui::Panel::left("sakutei_quick_access")
+        egui::Panel::left("sakutei_sidebar")
             .resizable(false)
             .exact_size(width)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(12, 14), colors.accent).show(
+                glass_panel_frame(colors, egui::Margin::symmetric(14, 16), colors.accent).show(
                     ui,
                     |ui| {
-                        egui::ScrollArea::vertical()
-                            .auto_shrink([false, false])
-                            .show(ui, |ui| {
-                                eyebrow(ui, "YOUR SPACE", colors.text_muted);
-                                ui.add_space(8.0);
-                                if quick_access_item(
-                                    ui,
-                                    "All tools",
-                                    self.selected_item_id.is_none(),
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    self.selected_item_id = None;
-                                }
+                        eyebrow(ui, "YOUR WORKSPACE", colors.text_muted);
+                        ui.add_space(8.0);
+                        let sections = [
+                            (WorkspaceSection::Suggested, "Suggested", "✦"),
+                            (WorkspaceSection::UserPrograms, "User Programs", "＋"),
+                            (WorkspaceSection::SuggestedProfiles, "Suggested Profiles", "◇"),
+                            (WorkspaceSection::MyProfiles, "My Profiles", "▧"),
+                        ];
+                        for (section, label, glyph) in sections {
+                            if section_nav_item(
+                                ui,
+                                label,
+                                glyph,
+                                self.active_section == section,
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                self.set_section(section);
+                            }
+                        }
 
-                                ui.add_space(16.0);
-                                eyebrow(ui, "SUGGESTED", colors.text_muted);
-                                ui.add_space(7.0);
-                                for entry in &self.default_items {
-                                    if quick_access_item(
-                                        ui,
-                                        &entry.name,
-                                        self.selected_item_id.as_deref() == Some(entry.id.as_str()),
-                                        colors,
-                                    )
-                                    .clicked()
-                                    {
-                                        self.selected_item_id = Some(entry.id.clone());
-                                    }
-                                }
-
-                                ui.add_space(13.0);
-                                ui.separator();
-                                ui.add_space(10.0);
-                                ui.horizontal(|ui| {
-                                    eyebrow(ui, "YOUR ITEMS", colors.text_muted);
-                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                        if ui
-                                            .small_button("+")
-                                            .on_hover_text("Add an app or tool")
-                                            .clicked()
-                                        {
-                                            self.add_item_dialog_open = true;
-                                            self.add_item_error = None;
-                                        }
-                                    });
-                                });
-                                ui.add_space(6.0);
-
-                                if self.user_items.is_empty() {
-                                    muted_text(
-                                        ui,
-                                        "Your own additions will appear here.",
-                                        colors.text_muted,
-                                    );
-                                } else {
-                                    for entry in &self.user_items {
-                                        if quick_access_item(
-                                            ui,
-                                            &entry.name,
-                                            self.selected_item_id.as_deref()
-                                                == Some(entry.id.as_str()),
-                                            colors,
-                                        )
-                                        .clicked()
-                                        {
-                                            self.selected_item_id = Some(entry.id.clone());
-                                        }
-                                    }
-                                }
-
-                                ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                                    ui.separator();
-                                    muted_text(
-                                        ui,
-                                        "Curated starting points and your own tools.",
-                                        colors.text_muted,
-                                    );
-                                    ui.add_space(5.0);
-                                    eyebrow(ui, "SAKUTEI / COLLECTION", colors.accent);
-                                });
-                            });
+                        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                            ui.separator();
+                            ui.add_space(7.0);
+                            muted_text(ui, "A PERSONAL DESKTOP ATELIER", colors.text_muted);
+                            ui.add_space(4.0);
+                            eyebrow(ui, "SAKUTEI  /  LIBRARY", colors.accent);
+                        });
                     },
                 );
             });
     }
 
+    fn set_section(&mut self, section: WorkspaceSection) {
+        if self.active_section != section {
+            self.active_section = section;
+            self.selected_item_id = None;
+            self.selected_profile_id = None;
+            self.add_item_error = None;
+            self.profile_error = None;
+        }
+    }
+
     fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
-        let width = if screen_width >= 1280.0 { 286.0 } else { 218.0 };
+        let width = if screen_width >= 1280.0 { 284.0 } else { 218.0 };
         let selected_id = self.selected_item_id.clone();
-        let selected_default = selected_id.as_deref().and_then(|id| {
+        let selected_profile_id = self.selected_profile_id.clone();
+        let selected_program = selected_id.as_deref().and_then(|id| {
             self.default_items
                 .iter()
+                .chain(self.user_items.iter())
                 .find(|entry| entry.id == id)
                 .cloned()
         });
-        let selected_user = selected_id
+        let is_user_program = selected_id
             .as_deref()
-            .and_then(|id| self.user_items.iter().find(|entry| entry.id == id).cloned());
-        let selected = selected_default.or_else(|| selected_user.clone());
-        let is_user_entry = selected_user.is_some();
+            .is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
+        let selected_profile = selected_profile_id.as_deref().and_then(|id| {
+            self.saved_profiles
+                .iter()
+                .find(|profile| profile.id == id)
+                .cloned()
+        });
         let mut open_website: Option<String> = None;
-        let mut remove_entry = false;
+        let mut remove_program = false;
+        let mut remove_profile = false;
 
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
             .exact_size(width)
             .frame(edge_safe_panel_frame(colors))
             .show(ui, |ui| {
-                glass_panel_frame(colors, egui::Margin::symmetric(15, 16), colors.accent).show(
+                glass_panel_frame(colors, egui::Margin::symmetric(16, 17), colors.accent).show(
                     ui,
                     |ui| {
                         eyebrow(ui, "INSPECTOR", colors.text_muted);
-                        ui.add_space(15.0);
+                        ui.add_space(14.0);
 
-                        if let Some(entry) = selected.as_ref() {
+                        if let Some(profile) = selected_profile.as_ref() {
+                            ui.label(
+                                egui::RichText::new(&profile.name)
+                                    .size(18.0)
+                                    .strong()
+                                    .color(colors.text_primary.to_color32()),
+                            );
+                            ui.add_space(7.0);
+                            ui.label(
+                                egui::RichText::new(if profile.description.is_empty() {
+                                    "A personal desktop profile saved on this device."
+                                } else {
+                                    &profile.description
+                                })
+                                .size(12.5)
+                                .color(colors.text_secondary.to_color32()),
+                            );
+                            ui.add_space(12.0);
+                            status_pill(ui, "MY PROFILE", StatusTone::Information, colors);
+                            ui.add_space(16.0);
+                            ui.separator();
+                            ui.add_space(10.0);
+                            eyebrow(ui, "INCLUDED PROGRAMS", colors.text_muted);
+                            ui.add_space(7.0);
+                            for program_id in &profile.program_ids {
+                                if let Some(program) = self
+                                    .default_items
+                                    .iter()
+                                    .chain(self.user_items.iter())
+                                    .find(|entry| entry.id == *program_id)
+                                {
+                                    ui.label(
+                                        egui::RichText::new(&program.name)
+                                            .size(11.5)
+                                            .color(colors.text_primary.to_color32()),
+                                    );
+                                }
+                            }
+                            ui.add_space(15.0);
+                            muted_text(
+                                ui,
+                                "Saved composition only. Applying system changes is a later feature.",
+                                colors.text_muted,
+                            );
+                            ui.add_space(12.0);
+                            if styled_button(
+                                ui,
+                                "Delete profile",
+                                ButtonKind::Destructive,
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                remove_profile = true;
+                            }
+                        } else if let Some(entry) = selected_program.as_ref() {
                             ui.label(
                                 egui::RichText::new(&entry.name)
-                                    .size(17.0)
+                                    .size(18.0)
                                     .strong()
                                     .color(colors.text_primary.to_color32()),
                             );
@@ -474,90 +515,125 @@ impl SakuteiApp {
                                     .size(12.5)
                                     .color(colors.text_secondary.to_color32()),
                             );
-                            ui.add_space(15.0);
+                            ui.add_space(13.0);
                             status_pill(
                                 ui,
-                                if is_user_entry { "ADDED BY YOU" } else { "SUGGESTED" },
-                                if is_user_entry { StatusTone::Information } else { StatusTone::Neutral },
+                                if is_user_program { "USER PROGRAM" } else { "SUGGESTED" },
+                                if is_user_program {
+                                    StatusTone::Information
+                                } else {
+                                    StatusTone::Neutral
+                                },
                                 colors,
                             );
-                            ui.add_space(17.0);
+                            ui.add_space(16.0);
                             ui.separator();
                             ui.add_space(12.0);
                             eyebrow(ui, "SOURCE", colors.text_muted);
-                            ui.add_space(6.0);
+                            ui.add_space(7.0);
                             if let Some(website) = entry.website.as_ref() {
                                 ui.label(
                                     egui::RichText::new(website)
                                         .size(10.0)
                                         .color(colors.text_secondary.to_color32()),
                                 );
-                                if ui.button("Open website").clicked() {
+                                if styled_button(
+                                    ui,
+                                    "Open website",
+                                    ButtonKind::Secondary,
+                                    colors,
+                                )
+                                .clicked()
+                                {
                                     open_website = Some(website.clone());
                                 }
                             } else {
-                                muted_text(
-                                    ui,
-                                    if is_user_entry {
-                                        "No website added."
-                                    } else {
-                                        "Official source has not yet been verified."
-                                    },
-                                    colors.text_muted,
-                                );
+                                muted_text(ui, "No source supplied.", colors.text_muted);
                             }
-                            ui.add_space(12.0);
+                            ui.add_space(14.0);
                             ui.separator();
                             ui.add_space(10.0);
                             inspector_meta_row(ui, "Version", "Not tracked", colors);
-                            inspector_meta_row(
-                                ui,
-                                "Compatibility",
-                                "Not assessed",
-                                colors,
-                            );
-                            if is_user_entry {
-                                ui.add_space(13.0);
-                                if ui.button("Remove from your items").clicked() {
-                                    remove_entry = true;
+                            inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
+                            if is_user_program {
+                                ui.add_space(10.0);
+                                if styled_button(
+                                    ui,
+                                    "Remove program",
+                                    ButtonKind::Destructive,
+                                    colors,
+                                )
+                                .clicked()
+                                {
+                                    remove_program = true;
                                 }
                             }
                         } else {
-                            section_title(ui, "Your workspace", colors.text_primary);
-                            ui.add_space(6.0);
-                            body_text(
-                                ui,
-                                "One collection for the tools that shape your Windows setup.",
-                                colors.text_secondary,
+                            let (title, description, badge) = match self.active_section {
+                                WorkspaceSection::Suggested => (
+                                    "Suggested",
+                                    "Owner-curated programs for your Windows environment.",
+                                    "CURATED PROGRAMS",
+                                ),
+                                WorkspaceSection::UserPrograms => (
+                                    "User Programs",
+                                    "Apps and tools you have added to your own collection.",
+                                    "PERSONAL LIBRARY",
+                                ),
+                                WorkspaceSection::SuggestedProfiles => (
+                                    "Suggested Profiles",
+                                    "Curated desktop compositions will appear here when ready.",
+                                    "COMING LATER",
+                                ),
+                                WorkspaceSection::MyProfiles => (
+                                    "My Profiles",
+                                    "Build and save your own combinations of programs.",
+                                    "LOCAL CONFIG",
+                                ),
+                            };
+                            ui.label(
+                                egui::RichText::new(title)
+                                    .size(17.0)
+                                    .strong()
+                                    .color(colors.text_primary.to_color32()),
                             );
+                            ui.add_space(7.0);
+                            ui.label(
+                                egui::RichText::new(description)
+                                    .size(12.5)
+                                    .color(colors.text_secondary.to_color32()),
+                            );
+                            ui.add_space(14.0);
+                            status_pill(ui, badge, StatusTone::Information, colors);
                             ui.add_space(17.0);
-                            status_pill(ui, "LOCAL COLLECTION", StatusTone::Information, colors);
-                            ui.add_space(18.0);
                             ui.separator();
-                            ui.add_space(12.0);
+                            ui.add_space(11.0);
                             inspector_meta_row(
                                 ui,
-                                "Curated starting points",
+                                "Suggested",
                                 &self.default_items.len().to_string(),
                                 colors,
                             );
                             inspector_meta_row(
                                 ui,
-                                "Your additions",
+                                "User Programs",
                                 &self.user_items.len().to_string(),
                                 colors,
                             );
-                            inspector_meta_row(ui, "Active theme", self.theme().name, colors);
-                            ui.add_space(12.0);
-                            muted_text(
+                            inspector_meta_row(
                                 ui,
-                                "Select any item to inspect its source and current research status.",
-                                colors.text_muted,
+                                "My Profiles",
+                                &self.saved_profiles.len().to_string(),
+                                colors,
                             );
                         }
 
                         if let Some(error) = self.add_item_error.as_deref() {
                             ui.add_space(10.0);
+                            ui.colored_label(colors.error.to_color32(), error);
+                        }
+                        if let Some(error) = self.profile_error.as_deref() {
+                            ui.add_space(8.0);
                             ui.colored_label(colors.error.to_color32(), error);
                         }
                     },
@@ -569,21 +645,28 @@ impl SakuteiApp {
         {
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
-        if remove_entry && let Some(id) = selected_id {
+        if remove_program && let Some(id) = selected_id {
             let previous_items = self.user_items.clone();
             let previous_selection = self.selected_item_id.clone();
-
             self.user_items.retain(|entry| entry.id != id);
-            if self.selected_item_id.as_deref() == Some(id.as_str()) {
-                self.selected_item_id = None;
-            }
-
             if let Err(error) = self.persist_user_items() {
                 self.user_items = previous_items;
                 self.selected_item_id = previous_selection;
                 self.add_item_error = Some(error);
             } else {
+                self.selected_item_id = None;
                 self.add_item_error = None;
+            }
+        }
+        if remove_profile && let Some(id) = selected_profile_id {
+            let previous = self.saved_profiles.clone();
+            self.saved_profiles.retain(|profile| profile.id != id);
+            if let Err(error) = save_profiles(&self.profiles_file, &self.saved_profiles) {
+                self.saved_profiles = previous;
+                self.profile_error = Some(error);
+            } else {
+                self.selected_profile_id = None;
+                self.profile_error = None;
             }
         }
     }
@@ -655,6 +738,8 @@ impl SakuteiApp {
             .set_preference("library_user_entries", &self.user_items)
         {
             Ok(()) => {
+                self.active_section = WorkspaceSection::UserPrograms;
+                self.selected_profile_id = None;
                 self.selected_item_id = Some(id);
                 self.new_item_name.clear();
                 self.new_item_description.clear();
@@ -666,6 +751,155 @@ impl SakuteiApp {
                 self.user_items.pop();
                 self.add_item_error = Some(format!("Could not save this item: {error}"));
             }
+        }
+    }
+
+    fn persist_profiles(&self) -> Result<(), String> {
+        save_profiles(&self.profiles_file, &self.saved_profiles)
+    }
+
+    fn commit_new_profile(&mut self) {
+        let name = self.new_profile_name.trim();
+        if name.is_empty() {
+            self.profile_error = Some("Enter a name for this profile.".to_owned());
+            return;
+        }
+        if name.chars().count() > 64 {
+            self.profile_error = Some("Profile names must be 64 characters or fewer.".to_owned());
+            return;
+        }
+        if self.new_profile_program_ids.is_empty() {
+            self.profile_error = Some("Choose at least one program for this profile.".to_owned());
+            return;
+        }
+
+        let slug = name
+            .chars()
+            .filter(|character| character.is_ascii_alphanumeric())
+            .collect::<String>()
+            .to_ascii_lowercase();
+        let base_id = if slug.is_empty() {
+            "profile".to_owned()
+        } else {
+            format!("profile-{slug}")
+        };
+        let mut id = base_id.clone();
+        let mut suffix = 2;
+        while self.saved_profiles.iter().any(|profile| profile.id == id) {
+            id = format!("{base_id}-{suffix}");
+            suffix += 1;
+        }
+
+        self.saved_profiles.push(UserProfile {
+            id: id.clone(),
+            name: name.to_owned(),
+            description: self.new_profile_description.trim().chars().take(180).collect(),
+            program_ids: self.new_profile_program_ids.clone(),
+        });
+        if let Err(error) = self.persist_profiles() {
+            self.saved_profiles.pop();
+            self.profile_error = Some(error);
+            return;
+        }
+
+        self.active_section = WorkspaceSection::MyProfiles;
+        self.selected_profile_id = Some(id);
+        self.selected_item_id = None;
+        self.new_profile_name.clear();
+        self.new_profile_description.clear();
+        self.new_profile_program_ids.clear();
+        self.profile_error = None;
+        self.add_profile_dialog_open = false;
+    }
+
+    fn draw_add_profile_dialog(&mut self, context: &egui::Context) {
+        if !self.add_profile_dialog_open {
+            return;
+        }
+
+        let colors = self.tokens();
+        let programs = self
+            .default_items
+            .iter()
+            .chain(self.user_items.iter())
+            .cloned()
+            .collect::<Vec<_>>();
+        let mut is_open = self.add_profile_dialog_open;
+        let mut create_requested = false;
+        let mut cancel_requested = false;
+
+        egui::Window::new("Create profile")
+            .id(egui::Id::new("sakutei_create_profile"))
+            .collapsible(false)
+            .resizable(true)
+            .open(&mut is_open)
+            .show(context, |ui| {
+                ui.set_min_width(390.0);
+                ui.label("Give this combination a name.");
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new("PROFILE NAME").size(9.5).strong());
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_profile_name)
+                        .hint_text("e.g. Creative workspace")
+                        .desired_width(f32::INFINITY),
+                );
+                ui.add_space(7.0);
+                ui.label(egui::RichText::new("DESCRIPTION").size(9.5).strong());
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_profile_description)
+                        .hint_text("Optional note")
+                        .desired_width(f32::INFINITY),
+                );
+                ui.add_space(12.0);
+                eyebrow(ui, "PROGRAMS IN THIS PROFILE", colors.text_muted);
+                ui.add_space(5.0);
+                egui::ScrollArea::vertical()
+                    .max_height(240.0)
+                    .show(ui, |ui| {
+                        for program in &programs {
+                            let mut selected =
+                                self.new_profile_program_ids.contains(&program.id);
+                            if ui.checkbox(&mut selected, &program.name).changed() {
+                                if selected {
+                                    self.new_profile_program_ids.push(program.id.clone());
+                                } else {
+                                    self.new_profile_program_ids
+                                        .retain(|id| id != &program.id);
+                                }
+                            }
+                        }
+                    });
+                ui.add_space(9.0);
+                muted_text(
+                    ui,
+                    if self.new_profile_program_ids.is_empty() {
+                        "No programs selected"
+                    } else {
+                        "Programs selected for this profile"
+                    },
+                    colors.text_muted,
+                );
+                if let Some(error) = self.profile_error.as_deref() {
+                    ui.add_space(6.0);
+                    ui.colored_label(colors.error.to_color32(), error);
+                }
+                ui.add_space(11.0);
+                ui.horizontal(|ui| {
+                    if styled_button(ui, "Create profile", ButtonKind::Primary, colors).clicked() {
+                        create_requested = true;
+                    }
+                    if styled_button(ui, "Cancel", ButtonKind::Secondary, colors).clicked() {
+                        cancel_requested = true;
+                    }
+                });
+            });
+
+        if cancel_requested {
+            is_open = false;
+        }
+        self.add_profile_dialog_open = is_open;
+        if create_requested {
+            self.commit_new_profile();
         }
     }
 
@@ -1752,6 +1986,7 @@ impl eframe::App for SakuteiApp {
 
         self.draw_workspace(ui);
         self.draw_add_item_dialog(&context);
+        self.draw_add_profile_dialog(&context);
 
         if !self.tokens().is_dark {
             ui.painter().rect_stroke(
@@ -1764,33 +1999,88 @@ impl eframe::App for SakuteiApp {
     }
 }
 
-fn quick_access_item(
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum WorkspaceSection {
+    Suggested,
+    UserPrograms,
+    SuggestedProfiles,
+    MyProfiles,
+}
+
+fn section_nav_item(
     ui: &mut egui::Ui,
     label: &str,
-    active: bool,
+    glyph: &str,
+    selected: bool,
     tokens: ThemeTokens,
 ) -> egui::Response {
-    let foreground = if active {
-        tokens.text_primary
-    } else {
-        tokens.text_secondary
-    };
-    let fill = if active {
-        glass_color(tokens.accent_subtle, if tokens.is_dark { 72 } else { 190 })
-    } else {
-        egui::Color32::TRANSPARENT
-    };
-    ui.add_sized(
-        [ui.available_width(), 32.0],
-        egui::Button::new(
-            egui::RichText::new(label)
-                .size(11.0)
-                .color(foreground.to_color32()),
-        )
-        .fill(fill)
-        .stroke(egui::Stroke::NONE)
-        .corner_radius(egui::CornerRadius::same(10)),
-    )
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 43.0), egui::Sense::click());
+    let painter = ui.painter();
+
+    if selected {
+        painter.rect_filled(
+            rect.shrink(0.5),
+            egui::CornerRadius::same(12),
+            glass_color(tokens.accent, if tokens.is_dark { 58 } else { 30 }),
+        );
+        painter.rect_stroke(
+            rect.shrink(0.5),
+            egui::CornerRadius::same(12),
+            Stroke::new(
+                0.8,
+                glass_color(tokens.focus_ring, if tokens.is_dark { 96 } else { 82 }),
+            ),
+            egui::StrokeKind::Inside,
+        );
+        painter.rect_filled(
+            egui::Rect::from_min_size(
+                egui::pos2(rect.left() + 1.0, rect.top() + 10.0),
+                egui::vec2(2.5, rect.height() - 20.0),
+            ),
+            egui::CornerRadius::same(2),
+            tokens.accent.to_color32(),
+        );
+    }
+
+    let icon_center = egui::pos2(rect.left() + 23.0, rect.center().y);
+    painter.circle_filled(
+        icon_center,
+        12.0,
+        glass_color(
+            tokens.accent,
+            if selected {
+                if tokens.is_dark { 72 } else { 55 }
+            } else if tokens.is_dark {
+                30
+            } else {
+                20
+            },
+        ),
+    );
+    painter.text(
+        icon_center,
+        egui::Align2::CENTER_CENTER,
+        glyph,
+        egui::FontId::proportional(14.0),
+        if selected {
+            tokens.text_primary.to_color32()
+        } else {
+            tokens.text_muted.to_color32()
+        },
+    );
+    painter.text(
+        egui::pos2(rect.left() + 45.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        label,
+        egui::FontId::proportional(12.5),
+        if selected {
+            tokens.text_primary.to_color32()
+        } else {
+            tokens.text_secondary.to_color32()
+        },
+    );
+    response
 }
 
 fn inspector_meta_row(ui: &mut egui::Ui, label: &str, value: &str, tokens: ThemeTokens) {
