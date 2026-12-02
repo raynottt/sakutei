@@ -477,7 +477,11 @@ mod tests {
         for definition in THEMES {
             let context = egui::Context::default();
             definition.apply(&context);
-            let style = context.style();
+            let egui_theme = match definition.mode {
+                ThemeMode::Dark => egui::Theme::Dark,
+                ThemeMode::Light => egui::Theme::Light,
+            };
+            let style = context.style_of(egui_theme);
 
             assert!(
                 !style.spacing.scroll.floating,

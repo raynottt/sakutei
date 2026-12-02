@@ -15,8 +15,7 @@ use crate::{
     library::LibraryEntry,
 };
 
-mod catalog;
-pub use catalog::CatalogRepository;
+pub(crate) mod catalog;
 
 #[derive(Debug)]
 pub enum DatabaseError {

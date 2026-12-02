@@ -6,12 +6,12 @@ use super::{Database, DatabaseError, DatabaseResult};
 
 type StoredProgram = (String, String, String, Option<String>, Option<String>);
 
-pub struct CatalogRepository<'connection> {
+pub(crate) struct CatalogRepository<'connection> {
     connection: &'connection Connection,
 }
 
 impl Database {
-    pub fn catalog(&self) -> CatalogRepository<'_> {
+    pub(crate) fn catalog(&self) -> CatalogRepository<'_> {
         CatalogRepository {
             connection: &self.connection,
         }
