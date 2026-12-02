@@ -12,8 +12,8 @@ mod navigation;
 mod shell;
 mod state;
 
-pub use state::SakuteiApp;
 use shell::{inspector_meta_row, section_nav_item};
+pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
@@ -31,7 +31,6 @@ fn edge_safe_panel_frame(_tokens: ThemeTokens) -> egui::Frame {
     egui::Frame::NONE
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
 impl SakuteiApp {
     pub fn new(
         creation_context: &eframe::CreationContext<'_>,
@@ -780,8 +779,6 @@ fn apply_prism_theme(context: &egui::Context, definition: &ThemeDefinition) {
     prism.apply(context);
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[derive(Clone, Copy)]
 #[cfg(test)]
 mod backdrop_tests {
     use super::*;

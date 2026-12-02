@@ -1,5 +1,6 @@
 use super::*;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct WorkspaceLayout {
     pub(super) sidebar_width: f32,
     pub(super) inspector_width: f32,
@@ -43,6 +44,7 @@ pub struct SakuteiApp {
     pub(super) theme_save_failed: bool,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum WorkspaceSection {
     Suggested,
     UserPrograms,
