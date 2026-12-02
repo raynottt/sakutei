@@ -230,30 +230,51 @@ impl SakuteiApp {
                             }
 
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                let maximized =
-                                    context.input(|input| input.viewport().maximized.unwrap_or(false));
+                                let maximized = context
+                                    .input(|input| input.viewport().maximized.unwrap_or(false));
 
-                                if window_control_button(ui, WindowControl::Close, maximized, colors)
-                                    .clicked()
+                                if window_control_button(
+                                    ui,
+                                    WindowControl::Close,
+                                    maximized,
+                                    colors,
+                                )
+                                .clicked()
                                 {
                                     context.send_viewport_cmd(egui::ViewportCommand::Close);
                                 }
-                                if window_control_button(ui, WindowControl::Maximize, maximized, colors)
-                                    .clicked()
+                                if window_control_button(
+                                    ui,
+                                    WindowControl::Maximize,
+                                    maximized,
+                                    colors,
+                                )
+                                .clicked()
                                 {
                                     context.send_viewport_cmd(egui::ViewportCommand::Maximized(
                                         !maximized,
                                     ));
                                 }
-                                if window_control_button(ui, WindowControl::Minimize, maximized, colors)
-                                    .clicked()
+                                if window_control_button(
+                                    ui,
+                                    WindowControl::Minimize,
+                                    maximized,
+                                    colors,
+                                )
+                                .clicked()
                                 {
-                                    context.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                                    context
+                                        .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                                 }
                                 ui.add_space(12.0);
 
                                 if self.design_preview {
-                                    status_pill(ui, "DESIGN PREVIEW", StatusTone::Information, colors);
+                                    status_pill(
+                                        ui,
+                                        "DESIGN PREVIEW",
+                                        StatusTone::Information,
+                                        colors,
+                                    );
                                     ui.add_space(10.0);
                                 }
 
@@ -265,7 +286,8 @@ impl SakuteiApp {
                                         widgets.inactive.bg_stroke = Stroke::NONE;
                                         widgets.hovered.bg_fill = glass_color(colors.accent, 20);
                                         widgets.hovered.bg_stroke = Stroke::NONE;
-                                        widgets.active.bg_fill = glass_color(colors.accent_pressed, 36);
+                                        widgets.active.bg_fill =
+                                            glass_color(colors.accent_pressed, 36);
                                         widgets.active.bg_stroke = Stroke::NONE;
                                     }
 
