@@ -1,8 +1,8 @@
 use super::*;
 
 pub(super) struct WorkspaceLayout {
-    sidebar_width: f32,
-    inspector_width: f32,
+    pub(super) sidebar_width: f32,
+    pub(super) inspector_width: f32,
 }
 
 impl WorkspaceLayout {
