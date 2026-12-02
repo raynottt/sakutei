@@ -20,7 +20,7 @@ const TYPEFACE_NOTE: &str = "System interface fonts with Windows Japanese fallba
 
 fn edge_safe_panel_frame(tokens: ThemeTokens) -> egui::Frame {
     if tokens.is_dark {
-        egui::Frame::NONE.inner_margin(egui::Margin::same(12))
+        egui::Frame::NONE.inner_margin(egui::Margin::same(16))
     } else {
         egui::Frame::NONE
     }
@@ -155,179 +155,164 @@ impl SakuteiApp {
                     },
                     colors.accent,
                 )
-                .show(
-                    ui,
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            let title_area = ui.scope(|ui| {
-                                ui.horizontal(|ui| {
-                                    brand_mark(ui, colors.accent);
-                                    ui.vertical(|ui| {
-                                        ui.horizontal(|ui| {
-                                            ui.label(cached_text(
-                                                "SAKUTEI",
-                                                15.0,
-                                                colors.text_primary,
-                                                true,
-                                            ));
-                                            ui.label(cached_text(
-                                                "作庭",
-                                                12.0,
-                                                colors.accent_hover,
-                                                false,
-                                            ));
-                                        });
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        let title_area = ui.scope(|ui| {
+                            ui.horizontal(|ui| {
+                                brand_mark(ui, colors.accent);
+                                ui.add_space(10.0);
+                                ui.vertical(|ui| {
+                                    ui.horizontal(|ui| {
                                         ui.label(cached_text(
-                                            "A PERSONAL DESKTOP ATELIER",
-                                            9.0,
-                                            colors.text_muted,
+                                            "SAKUTEI",
+                                            15.0,
+                                            colors.text_primary,
                                             true,
                                         ));
+                                        ui.label(cached_text(
+                                            "作庭",
+                                            12.0,
+                                            colors.accent_hover,
+                                            false,
+                                        ));
                                     });
+                                    ui.label(cached_text(
+                                        "A PERSONAL DESKTOP ATELIER",
+                                        9.0,
+                                        colors.text_muted,
+                                        true,
+                                    ));
                                 });
                             });
-                            let title_drag = ui.interact(
-                                title_area.response.rect,
-                                ui.scope_id().with("sakutei-window-title-drag"),
-                                egui::Sense::click_and_drag(),
-                            );
-                            if title_drag.drag_started() {
-                                context.send_viewport_cmd(egui::ViewportCommand::StartDrag);
-                            }
+                        });
+                        let title_drag = ui.interact(
+                            title_area.response.rect,
+                            ui.scope_id().with("sakutei-window-title-drag"),
+                            egui::Sense::click_and_drag(),
+                        );
+                        if title_drag.drag_started() {
+                            context.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                        }
 
+                        if screen_width < 1024.0
+                            && ui
+                                .add_sized(
+                                    [112.0, 34.0],
+                                    egui::Button::new("SECTIONS")
+                                        .corner_radius(egui::CornerRadius::same(9)),
+                                )
+                                .clicked()
+                        {
+                            self.navigation_expanded = !self.navigation_expanded;
+                        }
+
+                        if screen_width < 1160.0
+                            && ui
+                                .add_sized(
+                                    [76.0, 34.0],
+                                    egui::Button::new("DETAILS")
+                                        .corner_radius(egui::CornerRadius::same(9)),
+                                )
+                                .clicked()
+                        {
+                            self.inspector_expanded = !self.inspector_expanded;
+                        }
+
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            let maximized = context
+                                .input(|input| input.viewport().maximized.unwrap_or(false));
+
+                            if window_control_button(ui, WindowControl::Close, maximized, colors)
+                                .clicked()
+                            {
+                                context.send_viewport_cmd(egui::ViewportCommand::Close);
+                            }
+                            if window_control_button(
+                                ui,
+                                WindowControl::Maximize,
+                                maximized,
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                context.send_viewport_cmd(egui::ViewportCommand::Maximized(
+                                    !maximized,
+                                ));
+                            }
+                            if window_control_button(
+                                ui,
+                                WindowControl::Minimize,
+                                maximized,
+                                colors,
+                            )
+                            .clicked()
+                            {
+                                context.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                            }
                             ui.add_space(12.0);
-                            ui.separator();
-                            ui.add_space(6.0);
 
-                            if screen_width < 1024.0
-                                && ui
-                                    .add_sized(
-                                        [112.0, 34.0],
-                                        egui::Button::new("SECTIONS")
-                                            .corner_radius(egui::CornerRadius::same(8)),
-                                    )
-                                    .clicked()
-                            {
-                                self.navigation_expanded = !self.navigation_expanded;
+                            if self.design_preview {
+                                status_pill(
+                                    ui,
+                                    "DESIGN PREVIEW",
+                                    StatusTone::Information,
+                                    colors,
+                                );
+                                ui.add_space(10.0);
                             }
 
-                            if screen_width < 1160.0
-                                && ui
-                                    .add_sized(
-                                        [72.0, 34.0],
-                                        egui::Button::new("DETAILS")
-                                            .corner_radius(egui::CornerRadius::same(8)),
-                                    )
-                                    .clicked()
-                            {
-                                self.inspector_expanded = !self.inspector_expanded;
-                            }
-
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                let maximized = context
-                                    .input(|input| input.viewport().maximized.unwrap_or(false));
-                                if window_control_button(
-                                    ui,
-                                    WindowControl::Close,
-                                    maximized,
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    context.send_viewport_cmd(egui::ViewportCommand::Close);
-                                }
-                                if window_control_button(
-                                    ui,
-                                    WindowControl::Maximize,
-                                    maximized,
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    context.send_viewport_cmd(egui::ViewportCommand::Maximized(
-                                        !maximized,
-                                    ));
-                                }
-                                if window_control_button(
-                                    ui,
-                                    WindowControl::Minimize,
-                                    maximized,
-                                    colors,
-                                )
-                                .clicked()
-                                {
-                                    context
-                                        .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
-                                }
-                                ui.add_space(8.0);
-
-                                if self.design_preview {
-                                    status_pill(
-                                        ui,
-                                        "DESIGN PREVIEW",
-                                        StatusTone::Information,
-                                        colors,
+                            ui.scope(|ui| {
+                                if colors.is_dark {
+                                    let widgets = &mut ui.style_mut().visuals.widgets;
+                                    widgets.inactive.bg_fill =
+                                        glass_color(colors.surface_overlay, 210).to_color32();
+                                    widgets.inactive.bg_stroke = Stroke::new(
+                                        0.65,
+                                        glass_color(colors.border_subtle, 74),
                                     );
-                                    ui.add_space(8.0);
+                                    widgets.hovered.bg_fill =
+                                        glass_color(colors.accent, 24).to_color32();
+                                    widgets.hovered.bg_stroke = Stroke::new(
+                                        0.8,
+                                        glass_color(colors.focus_ring, 86),
+                                    );
+                                    widgets.active.bg_fill =
+                                        glass_color(colors.accent_pressed, 52).to_color32();
+                                    widgets.active.bg_stroke = Stroke::new(
+                                        0.8,
+                                        glass_color(colors.focus_ring, 104),
+                                    );
                                 }
 
-                                ui.horizontal(|ui| {
-                                    eyebrow(ui, "THEME", colors.text_muted);
-                                    ui.add_space(7.0);
-                                    ui.scope(|ui| {
-                                        let widgets = &mut ui.style_mut().visuals.widgets;
-                                        if colors.is_dark {
-                                            widgets.inactive.bg_fill =
-                                                glass_color(colors.background_secondary, 238)
-                                                    .to_color32();
-                                            widgets.inactive.bg_stroke = Stroke::new(
-                                                0.85,
-                                                glass_color(colors.border_subtle, 112),
-                                            );
-                                            widgets.hovered.bg_fill =
-                                                glass_color(colors.accent, 34).to_color32();
-                                            widgets.hovered.bg_stroke = Stroke::new(
-                                                1.0,
-                                                glass_color(colors.focus_ring, 118),
-                                            );
-                                            widgets.active.bg_fill =
-                                                glass_color(colors.accent_pressed, 74)
-                                                    .to_color32();
-                                            widgets.active.bg_stroke = Stroke::new(
-                                                1.0,
-                                                glass_color(colors.focus_ring, 150),
+                                egui::ComboBox::from_id_salt("sakutei-theme-selector")
+                                    .selected_text(format!(
+                                        "{}  {}",
+                                        active_theme.name, active_theme.japanese
+                                    ))
+                                    .width(if screen_width >= 1280.0 {
+                                        if colors.is_dark { 164.0 } else { 154.0 }
+                                    } else if colors.is_dark {
+                                        138.0
+                                    } else {
+                                        126.0
+                                    })
+                                    .show_ui(ui, |ui| {
+                                        ui.set_min_width(192.0);
+                                        for candidate in THEMES {
+                                            ui.selectable_value(
+                                                &mut selected_theme,
+                                                candidate.id,
+                                                format!(
+                                                    "{}    {}",
+                                                    candidate.name, candidate.japanese
+                                                ),
                                             );
                                         }
-                                        egui::ComboBox::from_id_salt("sakutei-theme-selector")
-                                            .selected_text(format!(
-                                                "{}  {}",
-                                                active_theme.name, active_theme.japanese
-                                            ))
-                                            .width(if screen_width >= 1280.0 {
-                                                if colors.is_dark { 168.0 } else { 154.0 }
-                                            } else if colors.is_dark {
-                                                140.0
-                                            } else {
-                                                126.0
-                                            })
-                                            .show_ui(ui, |ui| {
-                                                ui.set_min_width(192.0);
-                                                for candidate in THEMES {
-                                                    ui.selectable_value(
-                                                        &mut selected_theme,
-                                                        candidate.id,
-                                                        format!(
-                                                            "{}    {}",
-                                                            candidate.name, candidate.japanese
-                                                        ),
-                                                    );
-                                                }
-                                            });
                                     });
-                                });                            });
+                            });
                         });
-                    },
-                );
+                    });
+                });
             });
 
         if selected_theme != self.theme_id {
@@ -1032,7 +1017,7 @@ impl SakuteiApp {
     fn draw_workspace(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.inner_margin(if self.tokens().is_dark {
-                egui::Margin::symmetric(48, 40)
+                egui::Margin::symmetric(56, 46)
             } else {
                 egui::Margin::symmetric(32, 28)
             }))
@@ -1119,7 +1104,7 @@ impl SakuteiApp {
             if self.draw_library_row(ui, entry, user_programs) {
                 selected_after_render = Some(entry.id.clone());
             }
-            ui.add_space(if colors.is_dark { 15.0 } else { 9.0 });
+            ui.add_space(if colors.is_dark { 11.0 } else { 9.0 });
         }
 
         if let Some(id) = selected_after_render {
@@ -1363,35 +1348,30 @@ impl SakuteiApp {
         entry: &LibraryEntry,
         is_user_entry: bool,
     ) -> bool {
+        if self.tokens().is_dark {
+            return self.draw_dark_library_row(ui, entry);
+        }
+
         let colors = self.tokens();
         let selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
         let fill = if selected {
             colors.selection.to_color32()
-        } else if colors.is_dark {
-            glass_color(colors.surface_elevated, 176)
         } else {
             glass_color(colors.card_background, 238)
         };
         let stroke = if selected {
             Stroke::new(1.0, glass_color(colors.focus_ring, 150))
         } else {
-            Stroke::new(
-                0.75,
-                glass_color(colors.border_subtle, if colors.is_dark { 80 } else { 145 }),
-            )
+            Stroke::new(0.75, glass_color(colors.border_subtle, 145))
         };
         let row = egui::Frame::new()
             .fill(fill)
             .stroke(stroke)
-            .corner_radius(egui::CornerRadius::same(if colors.is_dark { 18 } else { 15 }))
-            .inner_margin(if colors.is_dark {
-                egui::Margin::symmetric(22, 15)
-            } else {
-                egui::Margin::symmetric(14, 10)
-            })
+            .corner_radius(egui::CornerRadius::same(15))
+            .inner_margin(egui::Margin::symmetric(14, 10))
             .show(ui, |ui| {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
-                ui.set_min_height(if colors.is_dark { 58.0 } else { 46.0 });
+                ui.set_min_height(46.0);
                 ui.horizontal(|ui| {
                     let initials = entry
                         .name
@@ -1400,28 +1380,17 @@ impl SakuteiApp {
                         .take(2)
                         .collect::<String>()
                         .to_uppercase();
-                    let mark_size = if colors.is_dark { 42.0 } else { 36.0 };
-                    let (mark_rect, _) = ui.allocate_exact_size(
-                        egui::vec2(mark_size, mark_size),
-                        egui::Sense::hover(),
+                    let (mark_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                    ui.painter().rect_filled(
+                        mark_rect,
+                        egui::CornerRadius::same(9),
+                        colors.accent_subtle.to_color32(),
                     );
-                    let mark_fill = if colors.is_dark {
-                        glass_color(colors.accent, 48)
-                    } else {
-                        colors.accent_subtle.to_color32()
-                    };
-                    ui.painter()
-                        .rect_filled(mark_rect, egui::CornerRadius::same(9), mark_fill);
                     ui.painter().rect_stroke(
                         mark_rect,
                         egui::CornerRadius::same(9),
-                        Stroke::new(
-                            0.75,
-                            glass_color(
-                                colors.border_subtle,
-                                if colors.is_dark { 96 } else { 190 },
-                            ),
-                        ),
+                        Stroke::new(0.75, glass_color(colors.border_subtle, 190)),
                         egui::StrokeKind::Inside,
                     );
                     ui.painter().text(
@@ -1435,12 +1404,12 @@ impl SakuteiApp {
                         egui::FontId::proportional(12.5),
                         colors.accent.to_color32(),
                     );
-                    ui.add_space(if colors.is_dark { 16.0 } else { 10.0 });
+                    ui.add_space(10.0);
                     ui.vertical(|ui| {
                         ui.add(
                             egui::Label::new(
                                 egui::RichText::new(&entry.name)
-                                    .size(if colors.is_dark { 14.0 } else { 13.0 })
+                                    .size(13.0)
                                     .strong()
                                     .color(colors.text_primary.to_color32()),
                             )
@@ -1449,7 +1418,7 @@ impl SakuteiApp {
                         ui.add(
                             egui::Label::new(
                                 egui::RichText::new(&entry.description)
-                                    .size(if colors.is_dark { 11.5 } else { 10.5 })
+                                    .size(10.5)
                                     .color(colors.text_secondary.to_color32()),
                             )
                             .truncate(),
@@ -1483,13 +1452,108 @@ impl SakuteiApp {
             ui.painter().rect_stroke(
                 row.response.rect.shrink(0.5),
                 egui::CornerRadius::same(15),
-                Stroke::new(
-                    0.9,
-                    glass_color(colors.focus_ring, if colors.is_dark { 70 } else { 90 }),
-                ),
+                Stroke::new(0.9, glass_color(colors.focus_ring, 90)),
                 egui::StrokeKind::Inside,
             );
         }
+        response.clicked()
+    }
+
+    fn draw_dark_library_row(
+        &self,
+        ui: &mut egui::Ui,
+        entry: &LibraryEntry,
+    ) -> bool {
+        let colors = self.tokens();
+        let selected = self.selected_item_id.as_deref() == Some(entry.id.as_str());
+        let row = egui::Frame::new()
+            .fill(if selected {
+                glass_color(colors.selection, 58)
+            } else {
+                egui::Color32::TRANSPARENT
+            })
+            .stroke(Stroke::NONE)
+            .corner_radius(egui::CornerRadius::same(20))
+            .inner_margin(egui::Margin::symmetric(28, 15))
+            .show(ui, |ui| {
+                ui.set_min_width((ui.available_width() - 1.0).max(1.0));
+                ui.set_min_height(54.0);
+                ui.horizontal(|ui| {
+                    let initials = entry
+                        .name
+                        .split_whitespace()
+                        .filter_map(|word| word.chars().next())
+                        .take(2)
+                        .collect::<String>()
+                        .to_uppercase();
+                    let (mark_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(42.0, 42.0), egui::Sense::hover());
+                    ui.painter().rect_filled(
+                        mark_rect,
+                        egui::CornerRadius::same(12),
+                        glass_color(colors.accent, 34),
+                    );
+                    ui.painter().text(
+                        mark_rect.center(),
+                        egui::Align2::CENTER_CENTER,
+                        if initials.is_empty() {
+                            "•".to_owned()
+                        } else {
+                            initials
+                        },
+                        egui::FontId::proportional(13.5),
+                        colors.accent.to_color32(),
+                    );
+                    ui.add_space(18.0);
+                    ui.vertical(|ui| {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(&entry.name)
+                                    .size(14.5)
+                                    .strong()
+                                    .color(colors.text_primary.to_color32()),
+                            )
+                            .truncate(),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(&entry.description)
+                                    .size(12.0)
+                                    .color(colors.text_secondary.to_color32()),
+                            )
+                            .truncate(),
+                        );
+                    });
+                });
+            });
+
+        let response = ui.interact(
+            row.response.rect,
+            ui.scope_id()
+                .with(("sakutei-library-entry", entry.id.as_str())),
+            egui::Sense::click(),
+        );
+
+        if response.hovered() && !selected {
+            ui.painter().rect_stroke(
+                row.response.rect.shrink(0.5),
+                egui::CornerRadius::same(20),
+                Stroke::new(0.55, glass_color(colors.focus_ring, 48)),
+                egui::StrokeKind::Inside,
+            );
+        }
+        if selected {
+            let indicator = egui::Rect::from_min_max(
+                egui::pos2(row.response.rect.left() + 2.0, row.response.rect.top() + 20.0),
+                egui::pos2(row.response.rect.left() + 4.5, row.response.rect.bottom() - 20.0),
+            );
+            ui.painter().rect_filled(
+                indicator,
+                egui::CornerRadius::same(2),
+                glass_color(colors.accent, 190),
+            );
+        }
+
         response.clicked()
     }
 
@@ -1710,52 +1774,52 @@ struct DarkGlassProfile {
 fn dark_glass_profile(theme_id: ThemeId) -> Option<DarkGlassProfile> {
     let profile = match theme_id {
         ThemeId::Sora => DarkGlassProfile {
-            tint_alpha: 82,
-            gradient_top_alpha: 86,
-            gradient_bottom_alpha: 48,
-            border_alpha: 74,
-            specular_alpha: 214,
-            accent_alpha: 86,
-            inner_glow_alpha: 72,
-            blur_tint_alpha: 0.40,
-            vibrancy: 1.22,
-            prism_intensity: 0.12,
+            tint_alpha: 74,
+            gradient_top_alpha: 38,
+            gradient_bottom_alpha: 30,
+            border_alpha: 54,
+            specular_alpha: 112,
+            accent_alpha: 48,
+            inner_glow_alpha: 36,
+            blur_tint_alpha: 0.32,
+            vibrancy: 1.12,
+            prism_intensity: 0.08,
             dispersion_scale: 0.78,
             refraction_scale: 0.92,
-            shadow_alpha: 86,
-            contact_shadow_alpha: 112,
+            shadow_alpha: 76,
+            contact_shadow_alpha: 100,
         },
         ThemeId::Hinoki => DarkGlassProfile {
-            tint_alpha: 82,
-            gradient_top_alpha: 88,
-            gradient_bottom_alpha: 54,
-            border_alpha: 72,
-            specular_alpha: 210,
-            accent_alpha: 82,
-            inner_glow_alpha: 70,
-            blur_tint_alpha: 0.42,
-            vibrancy: 1.16,
-            prism_intensity: 0.10,
+            tint_alpha: 76,
+            gradient_top_alpha: 40,
+            gradient_bottom_alpha: 32,
+            border_alpha: 52,
+            specular_alpha: 108,
+            accent_alpha: 45,
+            inner_glow_alpha: 34,
+            blur_tint_alpha: 0.34,
+            vibrancy: 1.10,
+            prism_intensity: 0.07,
             dispersion_scale: 0.56,
             refraction_scale: 0.82,
-            shadow_alpha: 92,
-            contact_shadow_alpha: 118,
+            shadow_alpha: 80,
+            contact_shadow_alpha: 104,
         },
         ThemeId::Suiren => DarkGlassProfile {
-            tint_alpha: 80,
-            gradient_top_alpha: 84,
-            gradient_bottom_alpha: 48,
-            border_alpha: 82,
-            specular_alpha: 220,
-            accent_alpha: 90,
-            inner_glow_alpha: 78,
-            blur_tint_alpha: 0.38,
-            vibrancy: 1.22,
-            prism_intensity: 0.13,
+            tint_alpha: 72,
+            gradient_top_alpha: 38,
+            gradient_bottom_alpha: 28,
+            border_alpha: 56,
+            specular_alpha: 116,
+            accent_alpha: 50,
+            inner_glow_alpha: 40,
+            blur_tint_alpha: 0.30,
+            vibrancy: 1.12,
+            prism_intensity: 0.08,
             dispersion_scale: 0.88,
             refraction_scale: 0.96,
-            shadow_alpha: 82,
-            contact_shadow_alpha: 108,
+            shadow_alpha: 72,
+            contact_shadow_alpha: 94,
         },
         ThemeId::Matcha | ThemeId::Fuji | ThemeId::Kohaku => return None,
     };
@@ -1802,17 +1866,17 @@ fn liquid_surface(
         let panel_mid = mix_color32(
             colors.surface.to_color32(),
             colors.background.to_color32(),
-            0.28,
+            0.18,
         );
         let panel_top = mix_color32(
             colors.surface_elevated.to_color32(),
             colors.accent_hover.to_color32(),
-            0.055,
+            0.025,
         );
         let panel_bottom = mix_color32(
             colors.background_secondary.to_color32(),
             colors.accent.to_color32(),
-            0.05,
+            0.02,
         );
         surface.tint = with_alpha(panel_mid, profile.tint_alpha);
         surface.gradient_top = with_alpha(panel_top, profile.gradient_top_alpha);
@@ -1992,19 +2056,19 @@ fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32
         ThemeId::Kohaku => ([0.76, 0.25], [0.20, 0.78], [0.48, 0.52]),
     };
 
-    let primary_strength = if is_dark { 0.23 } else { 0.15 };
-    let secondary_strength = if is_dark { 0.16 } else { 0.10 };
-    let tertiary_strength = if is_dark { 0.075 } else { 0.055 };
+    let primary_strength = if is_dark { 0.10 } else { 0.15 };
+    let secondary_strength = if is_dark { 0.065 } else { 0.10 };
+    let tertiary_strength = if is_dark { 0.025 } else { 0.055 };
 
     let (detail_center, detail_radius, detail_strength, soft_center, soft_radius, soft_strength) =
         match definition.id {
             ThemeId::Sora => (
                 [0.72, 0.62],
                 [0.30, 0.38],
-                0.14,
+                0.055,
                 [0.18, 0.26],
                 [0.34, 0.30],
-                0.09,
+                0.03,
             ),
             ThemeId::Matcha => (
                 [0.25, 0.68],
@@ -2017,18 +2081,18 @@ fn generate_theme_backdrop(definition: &ThemeDefinition, width: u32, height: u32
             ThemeId::Hinoki => (
                 [0.73, 0.72],
                 [0.32, 0.30],
-                0.13,
+                0.05,
                 [0.23, 0.22],
                 [0.30, 0.34],
-                0.08,
+                0.03,
             ),
             ThemeId::Suiren => (
                 [0.24, 0.27],
                 [0.30, 0.34],
-                0.15,
+                0.06,
                 [0.81, 0.76],
                 [0.34, 0.30],
-                0.10,
+                0.035,
             ),
             ThemeId::Fuji | ThemeId::Kohaku => {
                 ([0.5, 0.5], [0.3, 0.3], 0.0, [0.5, 0.5], [0.3, 0.3], 0.0)
@@ -2528,6 +2592,15 @@ mod backdrop_tests {
                 .len(),
             profiles.len(),
             "each dark theme must tint its glass differently"
+        );
+        assert!(
+            profiles.iter().all(|profile| {
+                profile.gradient_top_alpha <= 40
+                    && profile.gradient_bottom_alpha <= 32
+                    && profile.specular_alpha <= 116
+                    && profile.accent_alpha <= 50
+            }),
+            "dark glass gradients and highlights must remain restrained"
         );
     }
 
