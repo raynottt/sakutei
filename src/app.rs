@@ -1321,10 +1321,7 @@ impl SakuteiApp {
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(
-                            egui::RichText::new(format!(
-                                "{} PROGRAMS",
-                                profile.program_ids.len()
-                            ))
+                            egui::RichText::new(format!("{} PROGRAMS", profile.program_ids.len()))
                             .size(9.5)
                             .strong()
                             .color(colors.accent.to_color32()),
