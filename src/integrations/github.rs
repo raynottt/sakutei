@@ -187,6 +187,7 @@ fn validate_url(url: &Url) -> Result<(), IntegrationError> {
         || !url.username().is_empty()
         || url.password().is_some()
         || url.fragment().is_some()
+        || url.port_or_known_default() != Some(443)
         || !url.host_str().is_some_and(|host| ALLOWED_HOSTS.contains(&host))
     {
         return Err(IntegrationError::UnknownSource);
@@ -221,6 +222,14 @@ mod tests {
         assert!(validate_url(&Url::parse("http://api.github.com/repos/a/b").unwrap()).is_err());
         assert!(validate_url(&Url::parse("https://example.com/file").unwrap()).is_err());
         assert!(validate_url(&Url::parse("https://api.github.com.evil.invalid/file").unwrap()).is_err());
+    }
+
+    #[test]
+    fn nonstandard_https_ports_are_rejected() {
+        assert!(
+            validate_url(&Url::parse("https://api.github.com:8443/repos/a/b").unwrap())
+                .is_err()
+        );
     }
 
     #[test]

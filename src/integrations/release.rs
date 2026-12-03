@@ -241,10 +241,7 @@ pub fn select_package_candidate(
     let integrity = IntegrityMetadata {
         algorithm: "SHA-256".to_owned(),
         value: digest,
-        source_url: format!(
-            "https://api.github.com/repos/{}/{}/releases",
-            source.owner, source.repository
-        ),
+        source_url: source.release_endpoint.clone(),
         retrieved_at_epoch: release.retrieved_at_epoch,
         release_id: release.release_id,
         asset_name: asset.name.clone(),

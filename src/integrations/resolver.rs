@@ -436,4 +436,20 @@ mod tests {
         assert!(stale.release.is_some());
         assert!(stale.candidate.is_none());
     }
+    #[test]
+    fn offline_network_error_is_unavailable_without_package_candidate() {
+        let transport = FakeTransport::new(vec![
+            Err(IntegrationError::NetworkUnavailable),
+        ]);
+        let registry = IntegrationRegistry::load_embedded().unwrap();
+        let mut resolver = ReleaseResolver::new(transport, registry);
+        let result = resolver.resolve("rainmeter", PackageArchitecture::X64, true);
+
+        assert_eq!(result.status, ReleaseResolutionStatus::Unavailable);
+        assert_eq!(result.error, Some(IntegrationError::NetworkUnavailable));
+        assert!(result.release.is_none());
+        assert!(result.candidate.is_none());
+    }
+
+
 }
