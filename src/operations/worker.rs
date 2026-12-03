@@ -12,6 +12,7 @@ use std::{
 use serde::Deserialize;
 
 use crate::{
+    db::Database,
     catalog::{CatalogEntry, EntryOrigin},
     integrations::{
         github::{HttpTransport, HttpValidators, ReqwestTransport},
@@ -67,6 +68,10 @@ enum WorkerCommand {
         plan: super::model::OperationPlan,
         cancel: Arc<AtomicU8>,
     },
+    DiscardPlan {
+        operation_id: OperationId,
+        catalog_id: String,
+    },
 }
 
 pub struct OperationWorker {
@@ -77,6 +82,7 @@ pub struct OperationWorker {
     busy_catalogs: HashSet<String>,
     cancel_tokens: HashMap<OperationId, Arc<AtomicU8>>,
     download_catalogs: HashMap<OperationId, String>,
+    pending_discards: HashSet<OperationId>,
     pending_downloads: usize,
 }
 
@@ -84,9 +90,21 @@ impl OperationWorker {
     pub fn spawn() -> Result<Self, OperationError> {
         let (command_tx, command_rx) = mpsc::sync_channel::<WorkerCommand>(COMMAND_CAPACITY);
         let (result_tx, result_rx) = mpsc::sync_channel::<OperationWorkerMessage>(RESULT_CAPACITY);
+        let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<(), OperationError>>(1);
         thread::Builder::new()
             .name("sakutei-package-operations".to_owned())
             .spawn(move || {
+                let database = match Database::open_default() {
+                    Ok(database) => {
+                        let _ = ready_tx.send(Ok(()));
+                        database
+                    }
+                    Err(_) => {
+                        let _ = ready_tx.send(Err(OperationError::JournalFailure));
+                        return;
+                    }
+                };
+
                 while let Ok(command) = command_rx.recv() {
                     match command {
                         WorkerCommand::PreparePlan {
@@ -99,21 +117,187 @@ impl OperationWorker {
                                 &entry,
                                 architecture,
                                 OperationId::new(),
-                            );
+                            )
+                            .and_then(|plan| {
+                                database
+                                    .create_operation_journal(&plan)
+                                    .map_err(|_| OperationError::JournalFailure)?;
+                                if !plan.is_installable_candidate() {
+                                    database
+                                        .transition_operation_journal(
+                                            &plan.id,
+                                            OperationState::Blocked,
+                                            "SIGNER_POLICY_UNRESOLVED",
+                                            &OperationError::SignerIdentityUnresolved.to_string(),
+                                            Some("SIGNER_IDENTITY_UNRESOLVED"),
+                                        )
+                                        .map_err(|_| OperationError::JournalFailure)?;
+                                }
+                                Ok(plan)
+                            });
                             let _ = result_tx.send(OperationWorkerMessage::PlanReady {
                                 request_id,
                                 catalog_id,
                                 result,
                             });
                         }
+                        WorkerCommand::DiscardPlan {
+                            operation_id,
+                            catalog_id,
+                        } => {
+                            let detail = "The unconfirmed package review was discarded.";
+                            match database.transition_operation_journal(
+                                &operation_id,
+                                OperationState::Cancelled,
+                                "PLAN_DISCARDED",
+                                detail,
+                                None,
+                            ) {
+                                Ok(()) => {
+                                    let _ = result_tx.send(OperationWorkerMessage::StateChanged {
+                                        operation_id,
+                                        catalog_id,
+                                        state: OperationState::Cancelled,
+                                        detail: detail.to_owned(),
+                                    });
+                                }
+                                Err(_) => {
+                                    let _ = result_tx.send(OperationWorkerMessage::StateChanged {
+                                        operation_id,
+                                        catalog_id,
+                                        state: OperationState::Failed,
+                                        detail: OperationError::JournalFailure.to_string(),
+                                    });
+                                }
+                            }
+                        }
                         WorkerCommand::Download { plan, cancel } => {
-                            let result = execute_confirmed_download(&plan, &cancel, &result_tx);
-                            let _ = result_tx.send(OperationWorkerMessage::Completed(result));
+                            match database.confirm_operation_journal(&plan.id) {
+                                Ok(()) => {
+                                    send_state(
+                                        &result_tx,
+                                        &plan,
+                                        OperationState::Queued,
+                                        "Download & Verify confirmation durably recorded. No installation is authorized.",
+                                    );
+                                    let mut result =
+                                        execute_confirmed_download(&database, &plan, &cancel, &result_tx);
+                                    if let Some(package) = result.package.as_ref()
+                                        && result.error.is_none()
+                                    {
+                                        match database.record_verified_package_evidence(
+                                            &result.operation_id,
+                                            package,
+                                        ) {
+                                            Ok(()) => {
+                                                match database.transition_operation_journal(
+                                                    &result.operation_id,
+                                                    OperationState::ReadyForInstallation,
+                                                    "PACKAGE_VERIFIED",
+                                                    "All package bytes, publisher signatures, package identity, architecture and dependencies passed verification. No installation occurred.",
+                                                    None,
+                                                ) {
+                                                    Ok(()) => {
+                                                        result.state = OperationState::ReadyForInstallation;
+                                                        send_state(
+                                                            &result_tx,
+                                                            &plan,
+                                                            OperationState::ReadyForInstallation,
+                                                            "Package downloaded and verified. No installation has been performed.",
+                                                        );
+                                                    }
+                                                    Err(_) => {
+                                                        let cleanup_succeeded = package
+                                                            .artifacts
+                                                            .first()
+                                                            .and_then(|artifact| artifact.path.parent())
+                                                            .map(cleanup_staging_directory)
+                                                            .unwrap_or(false);
+                                                        result.state = OperationState::Failed;
+                                                        result.error = Some(OperationError::JournalFailure);
+                                                        result.package = None;
+                                                        result.cleanup_succeeded = cleanup_succeeded;
+                                                        let _ = database.transition_operation_journal(
+                                                            &result.operation_id,
+                                                            OperationState::Failed,
+                                                            "JOURNAL_FAILURE",
+                                                            "The READY transition could not be durably committed; staged files were removed.",
+                                                            Some("JOURNAL_FAILURE"),
+                                                        );
+                                                        send_state(&result_tx, &plan, OperationState::Failed, &OperationError::JournalFailure.to_string());
+                                                    }
+                                                }
+                                            }
+                                            Err(_) => {
+                                                let cleanup_succeeded = package
+                                                    .artifacts
+                                                    .first()
+                                                    .and_then(|artifact| artifact.path.parent())
+                                                    .map(cleanup_staging_directory)
+                                                    .unwrap_or(false);
+                                                result.state = OperationState::Failed;
+                                                result.error = Some(OperationError::JournalFailure);
+                                                result.package = None;
+                                                result.cleanup_succeeded = cleanup_succeeded;
+                                                let _ = database.transition_operation_journal(
+                                                    &result.operation_id,
+                                                    OperationState::Failed,
+                                                    "VERIFICATION_EVIDENCE_FAILURE",
+                                                    "Verification evidence could not be stored; staged files were removed.",
+                                                    Some("JOURNAL_FAILURE"),
+                                                );
+                                                send_state(&result_tx, &plan, OperationState::Failed, &OperationError::JournalFailure.to_string());
+                                            }
+                                        }
+                                    } else {
+                                        let detail = result.error.as_ref().map_or_else(
+                                            || result.state.label().to_owned(),
+                                            ToString::to_string,
+                                        );
+                                        let code = result.error.as_ref().map(error_code);
+                                        let _ = database.transition_operation_journal(
+                                            &result.operation_id,
+                                            result.state,
+                                            result.state.as_str(),
+                                            &detail,
+                                            code,
+                                        );
+                                        send_state(&result_tx, &plan, result.state, &detail);
+                                    }
+                                    let _ = database.set_operation_cleanup_result(
+                                        &result.operation_id,
+                                        result.cleanup_succeeded,
+                                    );
+                                    let _ = result_tx.send(OperationWorkerMessage::Completed(result));
+                                }
+                                Err(_) => {
+                                    let detail = OperationError::JournalFailure.to_string();
+                                    let _ = database.transition_operation_journal(
+                                        &plan.id,
+                                        OperationState::Blocked,
+                                        "CONSENT_JOURNAL_FAILURE",
+                                        &detail,
+                                        Some("JOURNAL_FAILURE"),
+                                    );
+                                    send_state(&result_tx, &plan, OperationState::Blocked, &detail);
+                                    let _ = result_tx.send(OperationWorkerMessage::Completed(OperationResult {
+                                        operation_id: plan.id.clone(),
+                                        catalog_id: plan.catalog_id.clone(),
+                                        state: OperationState::Blocked,
+                                        error: Some(OperationError::JournalFailure),
+                                        package: None,
+                                        cleanup_succeeded: true,
+                                    }));
+                                }
+                            }
                         }
                     }
                 }
             })
             .map_err(|_| OperationError::DownloadUnavailable)?;
+        ready_rx
+            .recv()
+            .map_err(|_| OperationError::JournalFailure)??;
 
         Ok(Self {
             commands: command_tx,
@@ -123,6 +307,7 @@ impl OperationWorker {
             busy_catalogs: HashSet::new(),
             cancel_tokens: HashMap::new(),
             download_catalogs: HashMap::new(),
+            pending_discards: HashSet::new(),
             pending_downloads: 0,
         })
     }
@@ -203,6 +388,29 @@ impl OperationWorker {
             .is_some_and(|token| token.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_ok())
     }
 
+    pub fn discard_plan(
+        &mut self,
+        operation_id: OperationId,
+        catalog_id: String,
+    ) -> Result<(), OperationError> {
+        if self.pending_discards.contains(&operation_id)
+            || self.download_catalogs.contains_key(&operation_id)
+        {
+            return Err(OperationError::DuplicateOperation);
+        }
+        self.commands
+            .try_send(WorkerCommand::DiscardPlan {
+                operation_id: operation_id.clone(),
+                catalog_id,
+            })
+            .map_err(|error| match error {
+                TrySendError::Full(_) => OperationError::OperationQueueFull,
+                TrySendError::Disconnected(_) => OperationError::DownloadUnavailable,
+            })?;
+        self.pending_discards.insert(operation_id);
+        Ok(())
+    }
+
     pub fn discard_unconfirmed_plan(&mut self, catalog_id: &str) {
         let has_download = self
             .download_catalogs
@@ -231,6 +439,17 @@ impl OperationWorker {
                         self.busy_catalogs.remove(catalog_id);
                     }
                 }
+                OperationWorkerMessage::StateChanged {
+                    operation_id,
+                    catalog_id,
+                    state: OperationState::Cancelled,
+                    ..
+                } => {
+                    self.pending_discards.remove(&operation_id);
+                    if !self.download_catalogs.contains_key(&operation_id) {
+                        self.busy_catalogs.remove(&catalog_id);
+                    }
+                }
                 OperationWorkerMessage::Completed(result) => {
                     self.busy_catalogs.remove(&result.catalog_id);
                     self.cancel_tokens.remove(&result.operation_id);
@@ -246,7 +465,9 @@ impl OperationWorker {
     }
 
     pub fn has_pending_work(&self) -> bool {
-        !self.plan_requests.is_empty() || !self.cancel_tokens.is_empty()
+        !self.plan_requests.is_empty()
+            || !self.cancel_tokens.is_empty()
+            || !self.pending_discards.is_empty()
     }
 
     pub fn is_busy(&self, catalog_id: &str) -> bool {
@@ -402,6 +623,7 @@ fn valid_sha256(value: &str) -> bool {
 }
 
 fn execute_confirmed_download(
+    database: &Database,
     reviewed_plan: &super::model::OperationPlan,
     cancel: &AtomicU8,
     result_tx: &SyncSender<OperationWorkerMessage>,
@@ -413,7 +635,7 @@ fn execute_confirmed_download(
 
     let result = (|| {
         send_state(result_tx, reviewed_plan, state, "Explicit download confirmation received.");
-        transition(result_tx, reviewed_plan, &mut state, OperationState::ResolvingSource, "Force-refreshing official source and dependencies.")?;
+        transition(database, result_tx, reviewed_plan, &mut state, OperationState::ResolvingSource, "Force-refreshing official source and dependencies.")?;
         if cancel.load(Ordering::Acquire) == 1 {
             return Err(OperationError::DownloadCancelled);
         }
@@ -444,7 +666,7 @@ fn execute_confirmed_download(
             return Err(OperationError::DownloadTooLarge);
         }
 
-        transition(result_tx, reviewed_plan, &mut state, OperationState::Downloading, "Downloading only the reviewed official package assets.")?;
+        transition(database, result_tx, reviewed_plan, &mut state, OperationState::Downloading, "Downloading only the reviewed official package assets.")?;
         let already_staged = super::download::staged_bytes()?;
         if already_staged
             .checked_add(total_bytes)
@@ -490,7 +712,7 @@ fn execute_confirmed_download(
             downloads.push(download);
         }
 
-        transition(result_tx, reviewed_plan, &mut state, OperationState::VerifyingDigest, "Comparing every staged file with its expected SHA-256.")?;
+        transition(database, result_tx, reviewed_plan, &mut state, OperationState::VerifyingDigest, "Comparing every staged file with its expected SHA-256.")?;
         for download in &mut downloads {
             if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
@@ -498,7 +720,7 @@ fn execute_confirmed_download(
             verify_download_digest(download)?;
         }
 
-        transition(result_tx, reviewed_plan, &mut state, OperationState::VerifyingSignature, "Verifying Windows signatures and certificate-chain revocation.")?;
+        transition(database, result_tx, reviewed_plan, &mut state, OperationState::VerifyingSignature, "Verifying Windows signatures and certificate-chain revocation.")?;
         for (asset, download) in assets.iter().zip(downloads.iter()) {
             if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
@@ -510,7 +732,7 @@ fn execute_confirmed_download(
             signatures.push(signature);
         }
 
-        transition(result_tx, reviewed_plan, &mut state, OperationState::VerifyingPackageIdentity, "Verifying MSIX identities, publishers, versions, architecture and bundle contents.")?;
+        transition(database, result_tx, reviewed_plan, &mut state, OperationState::VerifyingPackageIdentity, "Verifying MSIX identities, publishers, versions, architecture and bundle contents.")?;
         for (asset, download) in assets.iter().zip(downloads.iter()) {
             if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
@@ -535,7 +757,6 @@ fn execute_confirmed_download(
         {
             return Err(OperationError::DownloadCancelled);
         }
-        transition(result_tx, reviewed_plan, &mut state, OperationState::ReadyForInstallation, "All acquisition and preflight checks passed. No installer was executed.")?;
 
         let package = VerifiedPackage {
             catalog_id: fresh_plan.catalog_id.clone(),
@@ -579,7 +800,6 @@ fn execute_confirmed_download(
             } else if state.can_transition_to(OperationState::Failed) {
                 let _ = state.transition(OperationState::Failed);
             }
-            send_state(result_tx, reviewed_plan, state, &error.to_string());
             let cleanup_succeeded = staging_directory
                 .as_deref()
                 .map(cleanup_staging_directory)
@@ -597,15 +817,54 @@ fn execute_confirmed_download(
 }
 
 fn transition(
+    database: &Database,
     result_tx: &SyncSender<OperationWorkerMessage>,
     plan: &super::model::OperationPlan,
     state: &mut OperationState,
     next: OperationState,
     detail: &str,
 ) -> Result<(), OperationError> {
-    state.transition(next)?;
-    send_state(result_tx, plan, *state, detail);
+    let mut next_state = *state;
+    next_state.transition(next)?;
+    database
+        .transition_operation_journal(
+            &plan.id,
+            next,
+            next.as_str(),
+            detail,
+            matches!(next, OperationState::Blocked | OperationState::Failed)
+                .then_some(next.as_str()),
+        )
+        .map_err(|_| OperationError::JournalFailure)?;
+    *state = next_state;
+    send_state(result_tx, plan, next, detail);
     Ok(())
+}
+
+fn error_code(error: &OperationError) -> &'static str {
+    match error {
+        OperationError::DownloadCancelled => "DOWNLOAD_CANCELLED",
+        OperationError::SourceChanged => "SOURCE_CHANGED",
+        OperationError::StaleReleaseMetadata => "STALE_RELEASE_METADATA",
+        OperationError::DownloadTooLarge => "DOWNLOAD_TOO_LARGE",
+        OperationError::UnexpectedRedirect => "UNEXPECTED_REDIRECT",
+        OperationError::UnexpectedContentLength => "UNEXPECTED_CONTENT_LENGTH",
+        OperationError::DownloadIncomplete => "DOWNLOAD_INCOMPLETE",
+        OperationError::DigestMissing => "DIGEST_MISSING",
+        OperationError::DigestMismatch => "DIGEST_MISMATCH",
+        OperationError::SignatureMissing => "SIGNATURE_MISSING",
+        OperationError::SignatureInvalid => "SIGNATURE_INVALID",
+        OperationError::SignerMismatch => "SIGNER_MISMATCH",
+        OperationError::SignerIdentityUnresolved => "SIGNER_IDENTITY_UNRESOLVED",
+        OperationError::RevocationCheckFailed => "REVOCATION_CHECK_FAILED",
+        OperationError::PackageIdentityMismatch => "PACKAGE_IDENTITY_MISMATCH",
+        OperationError::DependencyVerificationFailed => "DEPENDENCY_VERIFICATION_FAILED",
+        OperationError::ArchitectureMismatch => "ARCHITECTURE_MISMATCH",
+        OperationError::StagingFailure => "STAGING_FAILURE",
+        OperationError::JournalFailure => "JOURNAL_FAILURE",
+        OperationError::RateLimited => "RATE_LIMITED",
+        _ => "OPERATION_FAILED",
+    }
 }
 
 fn send_state(
