@@ -444,9 +444,9 @@ impl OperationWorker {
                     catalog_id,
                     state,
                     ..
-                } if self.pending_discards.remove(&operation_id) => {
-                    if state.is_terminal() && !self.download_catalogs.contains_key(&operation_id) {
-                        self.busy_catalogs.remove(&catalog_id);
+                } if self.pending_discards.remove(operation_id) => {
+                    if state.is_terminal() && !self.download_catalogs.contains_key(operation_id) {
+                        self.busy_catalogs.remove(catalog_id);
                     }
                 }
                 OperationWorkerMessage::Completed(result) => {

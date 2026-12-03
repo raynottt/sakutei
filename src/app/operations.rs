@@ -146,11 +146,15 @@ impl SakuteiApp {
                                 key.id == catalog_id && key.origin == EntryOrigin::BundledSuggested
                             });
                             if !still_selected {
-                                if let Err(error) = self.operation_worker.discard_plan(
-                                    plan.id.clone(),
-                                    catalog_id.clone(),
-                                ) {
-                                    self.operation_details.insert(catalog_id, error.to_string());
+                                if plan.is_installable_candidate() {
+                                    if let Err(error) = self.operation_worker.discard_plan(
+                                        plan.id.clone(),
+                                        catalog_id.clone(),
+                                    ) {
+                                        self.operation_details.insert(catalog_id, error.to_string());
+                                    }
+                                } else {
+                                    self.operation_worker.discard_unconfirmed_plan(&catalog_id);
                                 }
                                 continue;
                             }
@@ -213,7 +217,7 @@ impl SakuteiApp {
                     }
                 }
                 OperationWorkerMessage::StateChanged {
-                    operation_id,
+                    operation_id: _,
                     catalog_id,
                     state,
                     detail,
