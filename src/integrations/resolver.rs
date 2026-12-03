@@ -5,7 +5,7 @@ use serde::Deserialize;
 use super::{
     cache::{CacheKey, CachedRelease, ReleaseCache},
     error::IntegrationError,
-    github::{HttpResponse, HttpTransport, HttpValidators},
+    github::{HttpTransport, HttpValidators},
     model::{
         IntegrationClassification, PackageArchitecture, ReleaseChannel, ReleaseResolution,
         ReleaseResolutionStatus,

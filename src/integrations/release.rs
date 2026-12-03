@@ -291,7 +291,7 @@ pub fn parse_appinstaller_feed(
     if name != feed.package_name || publisher != feed.publisher {
         return Err(IntegrationError::InvalidReleaseMetadata);
     }
-    if !same_major_minor(version, &release.version) {
+    if !same_major_minor(&version, &release.version) {
         return Err(IntegrationError::InvalidReleaseMetadata);
     }
     if !package_uri.starts_with("https://github.com/TranslucentTB/TranslucentTB/releases/download/")

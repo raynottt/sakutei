@@ -9,15 +9,15 @@ impl SakuteiApp {
     pub(super) fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
         let colors = self.tokens();
         let width = WorkspaceLayout::for_screen_width(screen_width).inspector_width;
-        let selected_id = self.selected_item_id.as_deref();
-        let selected_program = selected_id.and_then(|id| {
+        let selected_id = self.selected_item_id.clone();
+        let selected_program = selected_id.as_deref().and_then(|id| {
             self.default_items
                 .iter()
                 .chain(self.user_items.iter())
                 .find(|entry| entry.id == id)
         });
         let is_user_program =
-            selected_id.is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
+            selected_id.as_deref().is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
         let mut open_website: Option<(String, bool)> = None;
         let mut remove_program = false;
         let mut request_release_refresh: Option<String> = None;
@@ -214,7 +214,7 @@ impl SakuteiApp {
             }
         }
         if remove_program
-            && let Some(id) = selected_id
+            && let Some(id) = selected_id.as_deref()
             && let Some(index) = self.user_items.iter().position(|entry| entry.id == id)
         {
             let user_key = CatalogSelectionKey::new(id, EntryOrigin::UserOwned);
@@ -309,6 +309,12 @@ fn draw_release_discovery(
         if let Some(release) = result.release.as_ref() {
             inspector_meta_row(ui, "Latest stable", &release.version, colors);
             inspector_meta_row(ui, "Release tag", &release.tag, colors);
+            inspector_meta_row(
+                ui,
+                "Metadata retrieved",
+                &format_epoch_utc(release.retrieved_at_epoch),
+                colors,
+            );
             inspector_meta_row(ui, "Published", &release.published_at, colors);
             inspector_meta_row(ui, "Created", &release.created_at, colors);
             inspector_meta_row(ui, "Updated", &release.updated_at, colors);
@@ -355,7 +361,7 @@ fn draw_release_discovery(
             muted_text(ui, error.safe_message(), colors.error);
         }
         if let Some(checked) = result.last_checked_at {
-            inspector_meta_row(ui, "Metadata checked", &format_epoch_utc(checked), colors);
+            inspector_meta_row(ui, "Last check attempt", &format_epoch_utc(checked), colors);
         }
         if result.status == ReleaseResolutionStatus::Stale {
             muted_text(
@@ -367,9 +373,13 @@ fn draw_release_discovery(
     } else if in_flight {
         status_pill(ui, "CHECKING", StatusTone::Information, colors);
         muted_text(ui, "Checking the official repository and stable release metadata…", colors.text_muted);
-    } else if let Some(error) = architecture_error {
+    } else if architecture_error.is_some() {
         status_pill(ui, "ARCHITECTURE UNKNOWN", StatusTone::Error, colors);
-        muted_text(ui, error, colors.error);
+        muted_text(
+            ui,
+            "Native Windows architecture could not be detected.",
+            colors.error,
+        );
     } else {
         status_pill(ui, "NOT CHECKED", StatusTone::Neutral, colors);
     }

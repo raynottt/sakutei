@@ -583,7 +583,7 @@ fn draw_selection_checkbox(
     colors: ThemeTokens,
 ) -> egui::Response {
     let (rect, response) =
-        ui.allocate_exact_size(egui::vec2(30.0, 36.0), egui::Sense::click());
+        ui.allocate_exact_size(egui::vec2(22.0, 36.0), egui::Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::selected(
             egui::Role::CheckBox,

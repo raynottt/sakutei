@@ -26,7 +26,7 @@ use crate::{
     },
     db::Database,
     integrations::{
-        PackageArchitecture, ReleaseDiscoveryWorker, ReleaseResolution, detect_native_architecture,
+        ReleaseDiscoveryWorker, ReleaseResolution, detect_native_architecture,
     },
     library::bundled_entries,
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},

@@ -8,11 +8,7 @@ pub mod worker;
 mod cache;
 
 pub use error::IntegrationError;
-pub use model::{
-    IntegrationClassification, PackageArchitecture, PackageCandidate, PackageFormat,
-    ReleaseMetadata, ReleaseResolution, ReleaseResolutionStatus,
-};
-pub use registry::IntegrationRegistry;
+pub use model::{PackageArchitecture, ReleaseResolution, ReleaseResolutionStatus};
 pub use worker::ReleaseDiscoveryWorker;
 
 pub fn detect_native_architecture() -> Result<PackageArchitecture, IntegrationError> {
@@ -22,7 +18,7 @@ pub fn detect_native_architecture() -> Result<PackageArchitecture, IntegrationEr
             .ok()
             .or_else(|| std::env::var("PROCESSOR_ARCHITECTURE").ok())
             .ok_or(IntegrationError::UnknownArchitecture)?;
-        return architecture_from_name(&native);
+        architecture_from_name(&native)
     }
 
     #[cfg(not(windows))]

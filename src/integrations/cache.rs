@@ -67,6 +67,10 @@ impl ReleaseCache {
         self.entries.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     #[cfg(test)]
     pub fn keys(&self) -> impl Iterator<Item = &CacheKey> {
         self.entries.keys()
