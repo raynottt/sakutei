@@ -152,6 +152,7 @@ impl SakuteiApp {
         if let Some(key) = remove_key {
             self.operation_worker.discard_unconfirmed_plan(&key.id);
             self.operation_plans.remove(&key.id);
+            self.operation_items.remove(&key.id);
             self.operation_states.remove(&key.id);
             self.operation_progress.retain(|_, progress| progress.operation_id.0.as_str() != key.id.as_str());
             self.set_program_selected(key, false);

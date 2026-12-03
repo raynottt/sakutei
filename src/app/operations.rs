@@ -73,6 +73,10 @@ impl SakuteiApp {
         match self.operation_worker.confirm_download(plan.clone()) {
             Ok(()) => {
                 self.operation_states.insert(catalog_id.to_owned(), OperationState::Queued);
+                if let Some(item) = self.operation_items.get_mut(catalog_id) {
+                    item.state = OperationState::Queued;
+                    item.detail = "Download & Verify confirmed.".to_owned();
+                }
                 self.operation_details.insert(
                     catalog_id.to_owned(),
                     "Download & Verify confirmed. No installer execution is authorized.".to_owned(),
@@ -88,6 +92,10 @@ impl SakuteiApp {
                     Some("QUEUE_FAILED"),
                 );
                 self.operation_states.insert(catalog_id.to_owned(), OperationState::Failed);
+                if let Some(item) = self.operation_items.get_mut(catalog_id) {
+                    item.state = OperationState::Failed;
+                    item.detail = detail.clone();
+                }
                 self.operation_details.insert(catalog_id.to_owned(), detail);
             }
         }
@@ -137,7 +145,26 @@ impl SakuteiApp {
                                 self.operation_worker.discard_unconfirmed_plan(&catalog_id);
                                 continue;
                             }
-                            self.operation_plans.insert(catalog_id.clone(), plan);
+                            self.operation_plans.insert(catalog_id.clone(), plan.clone());
+                            let initial_state = if installable {
+                                OperationState::AwaitingDownloadConfirmation
+                            } else {
+                                OperationState::Blocked
+                            };
+                            self.operation_items.insert(
+                                catalog_id.clone(),
+                                crate::operations::model::OperationItem {
+                                    operation_id: operation_id.clone(),
+                                    catalog_id: catalog_id.clone(),
+                                    operation_type: plan.operation_type,
+                                    state: initial_state,
+                                    detail: if installable {
+                                        "Review every source and package field. No download has started.".to_owned()
+                                    } else {
+                                        OperationError::SignerIdentityUnresolved.to_string()
+                                    },
+                                },
+                            );
                             if installable {
                                 self.operation_states.insert(
                                     catalog_id.clone(),
@@ -214,6 +241,10 @@ impl SakuteiApp {
                         }
                     }
                     self.operation_states.insert(catalog_id.clone(), state);
+                    if let Some(item) = self.operation_items.get_mut(&catalog_id) {
+                        item.state = state;
+                        item.detail = detail.clone();
+                    }
                     self.operation_details.insert(catalog_id, detail);
                 }
                 OperationWorkerMessage::Progress(progress) => {
@@ -280,6 +311,10 @@ impl SakuteiApp {
                         result.cleanup_succeeded,
                     );
                     self.operation_states.insert(result.catalog_id.clone(), final_state);
+                    if let Some(item) = self.operation_items.get_mut(&result.catalog_id) {
+                        item.state = final_state;
+                        item.detail = final_detail.clone();
+                    }
                     self.operation_details.insert(result.catalog_id.clone(), final_detail);
                     self.operation_progress.remove(&result.operation_id.0);
                 }

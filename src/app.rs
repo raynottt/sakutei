@@ -21,7 +21,7 @@ pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
-    operations::{model::{OperationPlan, OperationProgress, OperationState}, worker::OperationWorker},
+    operations::{model::{OperationItem, OperationPlan, OperationProgress, OperationState}, worker::OperationWorker},
     catalog::{
         CATALOG_SELECTION_PREFERENCE, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter,
         EntryOrigin, MAX_CATALOG_SELECTION, normalize_selection,
@@ -162,6 +162,7 @@ impl SakuteiApp {
             architecture_error,
             operation_worker,
             operation_plans: HashMap::<String, OperationPlan>::new(),
+            operation_items: HashMap::<String, OperationItem>::new(),
             operation_states: HashMap::<String, OperationState>::new(),
             operation_progress: HashMap::<String, OperationProgress>::new(),
             operation_details: HashMap::<String, String>::new(),

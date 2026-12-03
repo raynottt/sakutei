@@ -8,7 +8,7 @@ use crate::{
     theme::ThemeId,
     integrations::{PackageArchitecture, ReleaseDiscoveryWorker, ReleaseResolution},
     operations::{
-        model::{OperationPlan, OperationProgress, OperationState},
+        model::{OperationItem, OperationPlan, OperationProgress, OperationState},
         worker::OperationWorker,
     },
 };
@@ -72,6 +72,7 @@ pub struct SakuteiApp {
     pub(super) architecture_error: Option<String>,
     pub(super) operation_worker: OperationWorker,
     pub(super) operation_plans: HashMap<String, OperationPlan>,
+    pub(super) operation_items: HashMap<String, OperationItem>,
     pub(super) operation_states: HashMap<String, OperationState>,
     pub(super) operation_progress: HashMap<String, OperationProgress>,
     pub(super) operation_details: HashMap<String, String>,

@@ -351,16 +351,6 @@ pub struct VerifiedPackage {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct InstalledPackageIdentity {
-    pub package_name: String,
-    pub publisher: String,
-    pub version: String,
-    pub architecture: PackageArchitecture,
-    pub install_path: PathBuf,
-    pub evidence: Vec<String>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct OperationResult {
     pub operation_id: OperationId,
     pub catalog_id: String,

@@ -32,11 +32,11 @@ use super::{
         OperationType, PlannedAsset, SignatureVerification, VerifiedPackage,
     },
     plan::{build_install_plan, ResolvedDependencyAsset},
-    queue::{MAX_QUEUED_OPERATIONS},
     verification::{verify_package_identity_asset, verify_signature_file},
 };
 
 const COMMAND_CAPACITY: usize = 8;
+const MAX_QUEUED_OPERATIONS: usize = 8;
 const RESULT_CAPACITY: usize = 32;
 const MAX_PENDING_DOWNLOADS: usize = MAX_QUEUED_OPERATIONS + 1;
 
