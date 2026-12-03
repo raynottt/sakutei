@@ -196,7 +196,7 @@ pub fn download_to_part(
         .open(&part_path)
         .map_err(|_| OperationError::StagingFailure)?;
 
-    let result = stream_body(
+    let downloaded_bytes = match stream_body(
         &mut response,
         &mut output,
         asset,
@@ -204,18 +204,18 @@ pub fn download_to_part(
         total_before_asset,
         total_bytes,
         &mut report_progress,
-    );
-    if result.is_err() {
-        drop(output);
-        let _ = fs::remove_file(&part_path);
-        return result.map(|_| unreachable!());
-    }
+    ) {
+        Ok(downloaded) => downloaded,
+        Err(error) => {
+            drop(output);
+            let _ = fs::remove_file(&part_path);
+            return Err(error);
+        }
+    };
 
     output.flush().map_err(|_| OperationError::StagingFailure)?;
     output.sync_all().map_err(|_| OperationError::StagingFailure)?;
     drop(output);
-
-    let downloaded_bytes = result?;
     if downloaded_bytes != asset.size_bytes {
         let _ = fs::remove_file(&part_path);
         return Err(OperationError::DownloadIncomplete);
