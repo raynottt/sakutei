@@ -93,7 +93,7 @@ jobs:
         run: cargo test --locked --target x86_64-pc-windows-msvc
 
       - name: Clippy
-        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+        run: cargo clippy --locked --all-targets --all-features --target x86_64-pc-windows-msvc -- -D warnings
 
       - name: Release build
         shell: pwsh

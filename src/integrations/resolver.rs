@@ -410,7 +410,7 @@ mod tests {
             Ok(HttpResponse { status: 304, body: Vec::new(), validators: HttpValidators::default() }),
         ]);
         let registry = IntegrationRegistry::load_embedded().unwrap();
-        let mut resolver = ReleaseResolver::new(transport, registry);
+        let mut resolver = ReleaseResolver::new(transport.clone(), registry);
         let first = resolver.resolve("rainmeter", PackageArchitecture::X64, true);
         let second = resolver.resolve("rainmeter", PackageArchitecture::X64, true);
         assert_eq!(first.status, ReleaseResolutionStatus::Fresh);
