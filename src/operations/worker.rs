@@ -76,6 +76,7 @@ pub struct OperationWorker {
     plan_requests: HashMap<u64, String>,
     busy_catalogs: HashSet<String>,
     cancel_tokens: HashMap<OperationId, Arc<AtomicBool>>,
+    download_catalogs: HashMap<OperationId, String>,
     pending_downloads: usize,
 }
 
@@ -121,6 +122,7 @@ impl OperationWorker {
             plan_requests: HashMap::new(),
             busy_catalogs: HashSet::new(),
             cancel_tokens: HashMap::new(),
+            download_catalogs: HashMap::new(),
             pending_downloads: 0,
         })
     }
@@ -173,6 +175,9 @@ impl OperationWorker {
         if self.cancel_tokens.contains_key(&plan.id) {
             return Err(OperationError::DuplicateOperation);
         }
+        if !plan.is_installable_candidate() {
+            return Err(OperationError::SignerIdentityUnresolved);
+        }
         if self.pending_downloads >= MAX_PENDING_DOWNLOADS {
             return Err(OperationError::OperationQueueFull);
         }
@@ -186,6 +191,7 @@ impl OperationWorker {
                 TrySendError::Full(_) => OperationError::OperationQueueFull,
                 TrySendError::Disconnected(_) => OperationError::DownloadUnavailable,
             })?;
+        self.download_catalogs.insert(plan.id.clone(), plan.catalog_id.clone());
         self.cancel_tokens.insert(plan.id, cancel);
         self.pending_downloads += 1;
         Ok(())
@@ -202,9 +208,9 @@ impl OperationWorker {
 
     pub fn discard_unconfirmed_plan(&mut self, catalog_id: &str) {
         let has_download = self
-            .cancel_tokens
-            .keys()
-            .any(|operation_id| operation_id.0.starts_with(catalog_id));
+            .download_catalogs
+            .values()
+            .any(|active_catalog_id| active_catalog_id == catalog_id);
         if !has_download {
             self.busy_catalogs.remove(catalog_id);
         }
@@ -227,6 +233,7 @@ impl OperationWorker {
                 OperationWorkerMessage::Completed(result) => {
                     self.busy_catalogs.remove(&result.catalog_id);
                     self.cancel_tokens.remove(&result.operation_id);
+                    self.download_catalogs.remove(&result.operation_id);
                     self.pending_downloads = self.pending_downloads.saturating_sub(1);
                 }
                 OperationWorkerMessage::StateChanged { .. }
