@@ -1,6 +1,9 @@
 use super::*;
 
-use crate::catalog::{CatalogSelectionKey, EntryOrigin};
+use crate::catalog::{CatalogEntry, CatalogSelectionKey, EntryOrigin};
+use crate::integrations::{
+    PackageArchitecture, ReleaseResolution, ReleaseResolutionStatus, format_epoch_utc,
+};
 
 impl SakuteiApp {
     pub(super) fn draw_inspector(&mut self, ui: &mut egui::Ui, screen_width: f32) {
@@ -17,6 +20,13 @@ impl SakuteiApp {
             selected_id.is_some_and(|id| self.user_items.iter().any(|entry| entry.id == id));
         let mut open_website: Option<(String, bool)> = None;
         let mut remove_program = false;
+        let mut request_release_refresh: Option<String> = None;
+        let native_architecture = self.native_architecture;
+        let architecture_error = self.architecture_error.as_deref();
+        let release_results = &self.release_results;
+        let release_in_flight = selected_id
+            .zip(native_architecture)
+            .is_some_and(|(id, architecture)| self.release_worker.is_in_flight(id, architecture));
 
         egui::Panel::right("sakutei_inspector")
             .resizable(false)
@@ -62,7 +72,7 @@ impl SakuteiApp {
                             } else {
                                 inspector_meta_row(ui, "Category", "Uncategorized", colors);
                             }
-                            inspector_meta_row(ui, "Installation", "Not implemented", colors);
+                            inspector_meta_row(ui, "Installation", "Not implemented in Stage 07", colors);
                             ui.add_space(16.0);
                             ui.separator();
                             ui.add_space(12.0);
@@ -92,8 +102,22 @@ impl SakuteiApp {
                             ui.add_space(14.0);
                             ui.separator();
                             ui.add_space(10.0);
-                            inspector_meta_row(ui, "Version", "Not tracked", colors);
-                            inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
+                            if is_user_program {
+                                inspector_meta_row(ui, "Version", "Not tracked", colors);
+                                inspector_meta_row(ui, "Compatibility", "Not assessed", colors);
+                                ui.add_space(8.0);
+                                muted_text(ui, "Release discovery is disabled for User Programs.", colors.text_muted);
+                            } else {
+                                request_release_refresh = draw_release_discovery(
+                                    ui,
+                                    entry,
+                                    release_results,
+                                    native_architecture,
+                                    architecture_error,
+                                    release_in_flight,
+                                    colors,
+                                );
+                            }
                             if is_user_program {
                                 ui.add_space(10.0);
                                 if styled_button(
@@ -158,6 +182,11 @@ impl SakuteiApp {
                     },
                 );
             });
+
+        if let Some(catalog_id) = request_release_refresh {
+            let _ = self.request_release_check(&catalog_id, true);
+            ui.ctx().request_repaint();
+        }
 
         if let Some((value, is_user_program)) = open_website {
             let url = if is_user_program {
@@ -224,5 +253,137 @@ impl SakuteiApp {
                 }
             }
         }
+    }
+}
+
+
+fn draw_release_discovery(
+    ui: &mut egui::Ui,
+    entry: &CatalogEntry,
+    results: &std::collections::HashMap<String, ReleaseResolution>,
+    architecture: Option<PackageArchitecture>,
+    architecture_error: Option<&str>,
+    in_flight: bool,
+    colors: ThemeTokens,
+) -> Option<String> {
+    ui.add_space(4.0);
+    ui.separator();
+    ui.add_space(10.0);
+    eyebrow(ui, "RELEASE DISCOVERY", colors.text_muted);
+    ui.add_space(7.0);
+
+    let eligible = matches!(
+        entry.id.as_str(),
+        "rainmeter" | "translucenttb" | "windynamicdesktop"
+    );
+    if !eligible {
+        status_pill(ui, "INTEGRATION PENDING REVIEW", StatusTone::Information, colors);
+        inspector_meta_row(ui, "Version", "Pending source review", colors);
+        inspector_meta_row(ui, "Installation", "Unavailable", colors);
+        muted_text(
+            ui,
+            "No release resolver or package candidate is enabled for this integration.",
+            colors.text_muted,
+        );
+        return None;
+    }
+
+    let (repository, classification) = match entry.id.as_str() {
+        "rainmeter" => ("rainmeter/rainmeter", "Automatic setup requires elevation"),
+        "translucenttb" => ("TranslucentTB/TranslucentTB", "Per-user MSIX path reviewed"),
+        "windynamicdesktop" => ("t1m0thyj/WinDynamicDesktop", "Per-user setup path reviewed"),
+        _ => unreachable!(),
+    };
+    inspector_meta_row(ui, "Source", repository, colors);
+    inspector_meta_row(ui, "Path", classification, colors);
+
+    let result = results.get(&entry.id);
+    if let Some(result) = result {
+        let tone = match result.status {
+            ReleaseResolutionStatus::Fresh | ReleaseResolutionStatus::Cached => StatusTone::Success,
+            ReleaseResolutionStatus::Stale => StatusTone::Warning,
+            ReleaseResolutionStatus::Unavailable | ReleaseResolutionStatus::Error => StatusTone::Error,
+            ReleaseResolutionStatus::HoldForReview => StatusTone::Information,
+        };
+        status_pill(ui, result.status.label(), tone, colors);
+        if let Some(release) = result.release.as_ref() {
+            inspector_meta_row(ui, "Latest stable", &release.version, colors);
+            inspector_meta_row(ui, "Release tag", &release.tag, colors);
+            inspector_meta_row(ui, "Published", &release.published_at, colors);
+            inspector_meta_row(ui, "Created", &release.created_at, colors);
+            inspector_meta_row(ui, "Updated", &release.updated_at, colors);
+            if let Some(candidate) = result.candidate.as_ref() {
+                inspector_meta_row(
+                    ui,
+                    "Architecture",
+                    candidate.architecture.display_name(),
+                    colors,
+                );
+                inspector_meta_row(ui, "Package", &candidate.asset.name, colors);
+                inspector_meta_row(ui, "Format", candidate.format.display_name(), colors);
+                inspector_meta_row(
+                    ui,
+                    "Expected SHA-256",
+                    &candidate.integrity.value,
+                    colors,
+                );
+            } else {
+                inspector_meta_row(ui, "Package", "Not resolved", colors);
+            }
+            if let Some(identity) = result
+                .appinstaller
+                .as_ref()
+                .map(|feed| &feed.identity)
+            {
+                inspector_meta_row(ui, "MSIX identity", &identity.name, colors);
+                inspector_meta_row(ui, "Publisher", &identity.publisher, colors);
+                inspector_meta_row(ui, "MSIX version", &identity.version, colors);
+                if result
+                    .appinstaller
+                    .as_ref()
+                    .is_some_and(|feed| feed.force_update_from_any_version)
+                {
+                    muted_text(
+                        ui,
+                        "Publisher feed allows any-version updates; SAKUTEI does not apply or inherit that downgrade policy.",
+                        colors.text_muted,
+                    );
+                }
+            }
+            inspector_meta_row(ui, "Release source", &release.release_url, colors);
+        } else if let Some(error) = result.error.as_ref() {
+            muted_text(ui, error.safe_message(), colors.error);
+        }
+        if let Some(checked) = result.last_checked_at {
+            inspector_meta_row(ui, "Metadata checked", &format_epoch_utc(checked), colors);
+        }
+        if result.status == ReleaseResolutionStatus::Stale {
+            muted_text(
+                ui,
+                "Cached release details are stale and cannot authorize an installation.",
+                colors.warning,
+            );
+        }
+    } else if in_flight {
+        status_pill(ui, "CHECKING", StatusTone::Information, colors);
+        muted_text(ui, "Checking the official repository and stable release metadata…", colors.text_muted);
+    } else if let Some(error) = architecture_error {
+        status_pill(ui, "ARCHITECTURE UNKNOWN", StatusTone::Error, colors);
+        muted_text(ui, error, colors.error);
+    } else {
+        status_pill(ui, "NOT CHECKED", StatusTone::Neutral, colors);
+    }
+
+    if let Some(architecture) = architecture {
+        inspector_meta_row(ui, "Native architecture", architecture.display_name(), colors);
+    }
+    if in_flight {
+        muted_text(ui, "A refresh for this integration is already running.", colors.text_muted);
+        None
+    } else {
+        ui.add_space(7.0);
+        styled_button(ui, "Check for updates", ButtonKind::Secondary, colors)
+            .clicked()
+            .then(|| entry.id.clone())
     }
 }

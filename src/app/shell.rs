@@ -2,6 +2,7 @@ use super::*;
 
 impl eframe::App for SakuteiApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.poll_release_results(ui.ctx());
         handle_window_resize(ui);
         let screen_width = ui.max_rect().width();
         let context = ui.ctx().clone();

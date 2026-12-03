@@ -281,10 +281,11 @@ impl SakuteiApp {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
                 ui.set_min_height(46.0);
                 ui.horizontal(|ui| {
-                    let checkbox = ui.checkbox(&mut selected_for_install, "");
-                    selection_changed = checkbox.changed().then_some(selected_for_install);
+                    let previous_selection = selected_for_install;
+                    let checkbox = draw_selection_checkbox(ui, &mut selected_for_install, colors);
+                    selection_changed =
+                        (previous_selection != selected_for_install).then_some(selected_for_install);
                     checkbox.on_hover_text("Add or remove this program from your selection");
-                    ui.add_space(8.0);
 
                     let content = ui.scope(|ui| {
                         ui.horizontal(|ui| {
@@ -321,6 +322,7 @@ impl SakuteiApp {
                             );
                             ui.add_space(10.0);
                             ui.vertical(|ui| {
+                                ui.add_space(4.0);
                                 ui.add(
                                     egui::Label::new(
                                         egui::RichText::new(&entry.name)
@@ -417,18 +419,11 @@ impl SakuteiApp {
                 ui.set_min_width((ui.available_width() - 1.0).max(1.0));
                 ui.set_min_height(46.0);
                 ui.horizontal(|ui| {
-                    let checkbox = ui.checkbox(&mut selected_for_install, "");
-                    selection_changed = checkbox.changed().then_some(selected_for_install);
-                    checkbox.widget_info(|| {
-                        egui::WidgetInfo::selected(
-                            egui::Role::CheckBox,
-                            true,
-                            selected_for_install,
-                            "Select program",
-                        )
-                    });
+                    let previous_selection = selected_for_install;
+                    let checkbox = draw_selection_checkbox(ui, &mut selected_for_install, colors);
+                    selection_changed =
+                        (previous_selection != selected_for_install).then_some(selected_for_install);
                     checkbox.on_hover_text("Add or remove this program from your selection");
-                    ui.add_space(8.0);
 
                     let content = ui.scope(|ui| {
                         ui.horizontal(|ui| {
@@ -459,6 +454,7 @@ impl SakuteiApp {
                             );
                             ui.add_space(10.0);
                             ui.vertical(|ui| {
+                                ui.add_space(4.0);
                                 ui.add(
                                     egui::Label::new(
                                         egui::RichText::new(&entry.name)
@@ -578,4 +574,64 @@ fn category_filter_chip(
         .min_size(egui::vec2(42.0, 28.0)),
     );
     response.on_hover_text(tooltip).clicked()
+}
+
+
+fn draw_selection_checkbox(
+    ui: &mut egui::Ui,
+    selected: &mut bool,
+    colors: ThemeTokens,
+) -> egui::Response {
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(30.0, 36.0), egui::Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(
+            egui::Role::CheckBox,
+            true,
+            *selected,
+            "Select program",
+        )
+    });
+
+    if response.clicked() {
+        *selected = !*selected;
+        response.request_focus();
+    }
+    let keyboard_activate = response.has_focus()
+        && ui.input(|input| {
+            input.key_pressed(egui::Key::Space) || input.key_pressed(egui::Key::Enter)
+        });
+    if keyboard_activate {
+        *selected = !*selected;
+    }
+
+    let box_rect = egui::Rect::from_center_size(rect.center(), egui::vec2(20.0, 20.0));
+    let fill = if *selected {
+        glass_color(colors.accent, if colors.is_dark { 214 } else { 232 })
+    } else {
+        glass_color(colors.surface_secondary, if colors.is_dark { 176 } else { 220 })
+    };
+    let border = if response.has_focus() || response.hovered() {
+        colors.focus_ring.to_color32()
+    } else {
+        colors.border_strong.to_color32()
+    };
+    let painter = ui.painter();
+    painter.rect_filled(box_rect, egui::CornerRadius::same(5), fill);
+    painter.rect_stroke(
+        box_rect,
+        egui::CornerRadius::same(5),
+        Stroke::new(if response.has_focus() { 1.6 } else { 1.1 }, border),
+        egui::StrokeKind::Inside,
+    );
+    if *selected {
+        let a = box_rect.left_top() + egui::vec2(4.5, 10.5);
+        let b = box_rect.left_top() + egui::vec2(8.5, 14.0);
+        let c = box_rect.left_top() + egui::vec2(15.5, 5.5);
+        let check = egui::Stroke::new(2.0, colors.text_on_accent.to_color32());
+        painter.line_segment([a, b], check);
+        painter.line_segment([b, c], check);
+    }
+
+    response
 }

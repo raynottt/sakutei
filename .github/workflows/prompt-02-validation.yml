@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - stage-03-final-glass
+      - stage-07-5-release-discovery
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
@@ -39,6 +40,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+
+      - name: Generate temporary lockfile for branch validation
+        run: cargo generate-lockfile
 
       - name: Verify committed Cargo.lock
         shell: pwsh

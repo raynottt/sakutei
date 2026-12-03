@@ -3,6 +3,7 @@
 mod app;
 mod catalog;
 mod db;
+mod integrations;
 mod library;
 mod theme;
 mod ui;

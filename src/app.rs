@@ -1,3 +1,5 @@
+use std::{collections::HashMap, time::Duration};
+
 use eframe::egui::{self, Align, Layout, Stroke};
 use egui_prismglass::{
     BackdropScene, GlassSurfaceTokens, PrismTheme, SurfaceStyle, paint_prism_backdrop_ui,
@@ -23,6 +25,9 @@ use crate::{
         EntryOrigin, MAX_CATALOG_SELECTION, normalize_selection,
     },
     db::Database,
+    integrations::{
+        PackageArchitecture, ReleaseDiscoveryWorker, ReleaseResolution, detect_native_architecture,
+    },
     library::bundled_entries,
     theme::{self, THEMES, ThemeDefinition, ThemeId, ThemeTokens},
     ui::{
@@ -105,6 +110,19 @@ impl SakuteiApp {
             format!("{}/{} PROGRAMS", visible_keys.len(), default_items.len());
         let selection_count_label = format!("{} SELECTED", selected_programs.len());
 
+        let native_architecture = detect_native_architecture().ok();
+        let architecture_error = native_architecture.is_none().then(|| {
+            "Native Windows architecture could not be detected.".to_owned()
+        });
+        let mut release_worker = ReleaseDiscoveryWorker::spawn();
+        if !design_preview {
+            if let Some(architecture) = native_architecture {
+                for catalog_id in ["rainmeter", "translucenttb", "windynamicdesktop"] {
+                    let _ = release_worker.request(catalog_id, architecture, false);
+                }
+            }
+        }
+
         Ok(Self {
             database,
             blur_provider,
@@ -136,7 +154,32 @@ impl SakuteiApp {
             new_item_category: None,
             add_item_error: None,
             theme_save_failed: false,
+            release_worker,
+            release_results: HashMap::<String, ReleaseResolution>::new(),
+            native_architecture,
+            architecture_error,
         })
+    }
+
+    pub(super) fn request_release_check(&mut self, catalog_id: &str, force_refresh: bool) -> bool {
+        if !matches!(catalog_id, "rainmeter" | "translucenttb" | "windynamicdesktop") {
+            return false;
+        }
+        let Some(architecture) = self.native_architecture else {
+            return false;
+        };
+        self.release_worker
+            .request(catalog_id, architecture, force_refresh)
+    }
+
+    pub(super) fn poll_release_results(&mut self, context: &egui::Context) {
+        for resolution in self.release_worker.poll() {
+            self.release_results
+                .insert(resolution.catalog_id.clone(), resolution);
+        }
+        if self.release_worker.has_pending() {
+            context.request_repaint_after(Duration::from_millis(250));
+        }
     }
 
     fn theme(&self) -> &'static ThemeDefinition {

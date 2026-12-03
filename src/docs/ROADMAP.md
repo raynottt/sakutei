@@ -79,29 +79,31 @@ This roadmap defines the approved implementation order. Complete and validate ea
 
 **Exit:** all 13 current bundled entries have a complete evidence-backed source association or are explicitly unresolved; every entry has an automated feasibility assessment, exact path or lack-of-path evidence, integrity/privilege policy, post-install detection, update/uninstall and configuration/backup notes, classification and open questions. Incomplete items remain unavailable as fully supported integrations. No installer adapter is implemented in this stage.
 
-## Stage 07 — GitHub-First Release Discovery & Package Identity
-- Implement a resolver over previously audited canonical source associations. Never authorize an executable by display-name match or arbitrary search result.
-- Resolve GitHub repositories by audited immutable numeric ID; validate owner/name and any explicitly reviewed aliases. Stop on unreviewed rename, transfer or identity mismatch.
-- Query the official Releases API; select only non-draft, non-prerelease stable releases by default. Record tag, version, published_at, created_at, updated_at and metadata retrieval time separately.
-- Select only exact allowlisted package assets for the current Windows architecture and supported OS. Reject source archives, unknown assets, preview builds, missing/ambiguous architecture and stale versions.
-- Prefer direct download from the exact official GitHub release asset URL. Validate HTTPS, every redirect, final host, expected content, response size and package format.
-- Compute SHA-256 locally and compare to the audited GitHub API digest or publisher checksum. Validate Authenticode/MSIX signature and expected publisher where available before execution. Missing or mismatched integrity evidence fails closed unless an exact owner-reviewed exception exists.
-- Use official publisher website/feed only when GitHub has no viable documented path. Use WinGet/other package managers only as a verified fallback/corroborating source, with exact package ID, URL, version, architecture, hash, signer and documented arguments.
-- Cache bounded metadata with expiry and invalidation; stale cache data does not authorize a new package by default.
+## Stage 07 — Audited GitHub-First Release Discovery
 
-**Exit:** every AUTO entry resolves a verified stable package from its audited official source, with exact publisher/repository/package identity, architecture, redirect and integrity checks. HOLD/UNSUPPORTED entries cannot be installed.
+- Maintain a versioned, strict source registry containing exactly the 13 bundled catalog IDs. Validate schema, completeness, duplicate/unknown IDs, immutable repository identity, endpoint shape, exact asset policy and classification consistency at startup.
+- Only Rainmeter, TranslucentTB and WinDynamicDesktop are eligible for read-only release resolution. Keep the other ten integrations in HOLD_FOR_REVIEW; do not resolve their releases or offer package candidates.
+- Verify GitHub repository numeric ID, canonical owner, repository name and full name before calling the release endpoint. Stop on any mismatch; do not follow unreviewed renames or transfers.
+- Query only the official GitHub Releases API. Retain stable non-draft/non-prerelease releases with valid numeric version and valid created/published/updated timestamps. Record metadata retrieval time separately.
+- Select exact release assets by the detected native Windows architecture. Rainmeter uses its documented installer naming rule; TranslucentTB uses the exact \`bundle.msixbundle\` plus its reviewed AppInstaller feed; WinDynamicDesktop accepts only the exact x86/x64/arm64 Setup assets, never Portable builds.
+- Parse GitHub SHA-256 release asset digests as expected integrity metadata. Validate the official TranslucentTB feed's package name, Publisher, version, package URL and dependency identities/architectures. Preserve \`ForceUpdateFromAnyVersion\` as publisher metadata only; it never overrides SAKUTEI's version policy.
+- Keep the bounded blocking HTTP client on a dedicated worker thread. Restrict HTTPS to the approved GitHub API/raw hosts; validate redirects, response limits and timeouts; support ETag/Last-Modified, 304, rate limiting, bounded retry and offline errors. Never make network requests from an egui frame callback.
+- Cache release metadata only, with architecture/repository/channel-aware keys, six-hour TTL, 16-entry bound and LRU eviction. Distinguish fresh/cached/stale/unavailable. Expired data may be displayed as stale but cannot yield an installable candidate.
+- Integrate read-only metadata and a Check for updates action into Inspector for the three eligible entries. Show latest version/tag, release dates, native architecture, exact asset/format, canonical repository, expected digest availability, retrieval time and freshness. Show pending review for the other ten.
+- Keep User Programs outside the resolver entirely. Do not send user-provided names, URLs, paths, database values or personal data to external hosts.
+- Do not download packages, compute local file hashes, verify Authenticode/MSIX signatures, execute installers, mutate Windows state, elevate or change SQLite in Stage 07.
+
+**Exit:** the running application asynchronously discovers and displays validated stable release metadata for exactly the three approved integrations; ten HOLD entries and all User Programs remain excluded from release resolution. Deterministic registry, resolver, asset, integrity-metadata, feed, cache, worker and UI-state tests pass. The Windows UI/runtime still requires real Windows validation.
 
 ## Stage 08 — Reviewable Automated Operations
-- Implement one serialized operation queue for install, update and uninstall with duplicate/conflicting resource rejection.
-- Model real states: resolving, downloading, verifying, awaiting user approval, installing/updating/uninstalling, verifying installed state, succeeded, failed, cancelled, needs-restart and unverified/partial.
-- Resolve the exact publisher, release, version, asset, architecture, digest, signer, install scope, fixed arguments, privileges, dependencies, planned system changes and configuration backup before confirmation.
-- Require explicit user review and confirmation after the full plan is resolved. Any package/source/argument change after confirmation invalidates it and requires a new review.
-- Stream meaningful progress and bounded logs; distinguish download bytes, integrity result, installer process state and post-install verification.
-- Support cancellation only at a safe documented boundary. Report whether cancellation actually stopped the operation; never claim success or cancellation while a child installer may still be mutating.
-- Persist interrupted-operation state and per-item results. Crash/close must not convert incomplete work to success.
-- Keep all operations outside the UI frame loop and bound concurrency, retries, output, downloads and timeouts.
 
-**Exit:** operations can be planned, reviewed, confirmed, monitored, cancelled where safe, and audited with truthful per-item results; nothing executes before the user approves the exact operation.
+- Plan and confirm install, update and uninstall operations from the exact Stage 07 release metadata and audited package candidate.
+- Download packages only after explicit user confirmation. Verify local SHA-256 against the expected release digest and perform the approved Authenticode/MSIX signer and package-identity checks before execution.
+- Model resolving, downloading, verifying, awaiting approval, installing/updating/uninstalling, post-install verification, succeeded, failed, cancelled, needs-restart and partial states.
+- Keep operations serialized, bounded, cancellable at safe documented boundaries, auditable and outside the UI frame loop.
+- Report truthful per-item progress and outcomes. An expired cache, missing digest, identity mismatch, publisher change or signature mismatch blocks execution.
+
+**Exit:** users can review and confirm an exact package plan before any binary is downloaded or executed; operation state and results are auditable.
 
 ## Stage 09 — Automated Installation & Update Adapters
 - Implement adapters only for AUTO_INSTALL_SUPPORTED and AUTO_INSTALL_WITH_ELEVATION entries with a verified source, package, integrity, exact documented procedure, privilege plan and post-install identity.

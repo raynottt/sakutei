@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use egui_prismglass::blur_wgpu::WgpuBlurProvider;
 
@@ -6,6 +6,7 @@ use crate::{
     catalog::{CatalogEntry, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter, CategoryId},
     db::Database,
     theme::ThemeId,
+    integrations::{PackageArchitecture, ReleaseDiscoveryWorker, ReleaseResolution},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -61,6 +62,10 @@ pub struct SakuteiApp {
     pub(super) new_item_category: Option<CategoryId>,
     pub(super) add_item_error: Option<String>,
     pub(super) theme_save_failed: bool,
+    pub(super) release_worker: ReleaseDiscoveryWorker,
+    pub(super) release_results: HashMap<String, ReleaseResolution>,
+    pub(super) native_architecture: Option<PackageArchitecture>,
+    pub(super) architecture_error: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
