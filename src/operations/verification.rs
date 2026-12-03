@@ -251,12 +251,28 @@ fn read_identity(xml: &str) -> Result<PackageIdentity, OperationError> {
     })
 }
 
+fn count_zip_entry(
+    archive: &mut ZipArchive<File>,
+    expected_name: &str,
+) -> Result<usize, OperationError> {
+    let mut matches = 0usize;
+    for index in 0..archive.len() {
+        let entry = archive
+            .by_index(index)
+            .map_err(|_| OperationError::PackageIdentityMismatch)?;
+        if entry.name() == expected_name {
+            matches += 1;
+        }
+    }
+    Ok(matches)
+}
+
 fn read_zip_entry(archive_path: &Path, name: &str) -> Result<Vec<u8>, OperationError> {
     let file = File::open(archive_path).map_err(|_| OperationError::PackageIdentityMismatch)?;
     let mut archive =
         ZipArchive::new(file).map_err(|_| OperationError::PackageIdentityMismatch)?;
     if archive.len() > MAX_ARCHIVE_ENTRIES
-        || archive.file_names().filter(|entry| *entry == name).count() != 1
+        || count_zip_entry(&mut archive, name)? != 1
     {
         return Err(OperationError::PackageIdentityMismatch);
     }
@@ -287,7 +303,7 @@ fn extract_archive_entry(
     let mut archive =
         ZipArchive::new(file).map_err(|_| OperationError::PackageIdentityMismatch)?;
     if archive.len() > MAX_ARCHIVE_ENTRIES
-        || archive.file_names().filter(|entry| *entry == entry_name).count() != 1
+        || count_zip_entry(&mut archive, entry_name)? != 1
     {
         return Err(OperationError::PackageIdentityMismatch);
     }

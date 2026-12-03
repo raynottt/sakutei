@@ -258,7 +258,7 @@ impl OperationPlan {
             add(&mut hasher, dependency.asset.digest_source.as_bytes());
             add_signer(&mut hasher, &dependency.asset.expected_signer);
         }
-        format!("{:x}", hasher.finalize())
+        hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
     }
 
     pub fn is_installable_candidate(&self) -> bool {
