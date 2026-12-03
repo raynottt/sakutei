@@ -111,3 +111,18 @@ BEGIN
         LIMIT -1 OFFSET 512
     );
 END;
+
+
+CREATE TABLE operation_signatures (
+    operation_id TEXT NOT NULL REFERENCES operations(operation_id) ON DELETE CASCADE,
+    signature_index INTEGER NOT NULL CHECK (signature_index BETWEEN 0 AND 8),
+    artifact_role TEXT NOT NULL CHECK (artifact_role IN ('PRIMARY', 'DEPENDENCY', 'BUNDLE_INNER')),
+    common_name TEXT NOT NULL CHECK (length(common_name) <= 256),
+    organization TEXT NOT NULL CHECK (length(organization) <= 256),
+    country TEXT NOT NULL CHECK (length(country) <= 16),
+    sha256_thumbprint TEXT NOT NULL CHECK (length(sha256_thumbprint) <= 128),
+    revocation_checked INTEGER NOT NULL CHECK (revocation_checked IN (0, 1)),
+    signature_verified INTEGER NOT NULL CHECK (signature_verified IN (0, 1)),
+    verification_detail TEXT NOT NULL CHECK (length(verification_detail) <= 512),
+    PRIMARY KEY (operation_id, signature_index)
+) STRICT;

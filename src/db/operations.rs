@@ -122,7 +122,7 @@ impl Database {
                 "operation verification metadata is invalid".to_owned(),
             ));
         }
-        self.connection.execute(
+        let changed = self.connection.execute(
             "UPDATE operations
              SET actual_sha256 = ?2,
                  artifact_reference = ?3,
@@ -140,6 +140,9 @@ impl Database {
                 revocation_checked
             ],
         )?;
+        if changed != 1 {
+            return Err(DatabaseError::LegacyMigration("operation record was not found".to_owned()));
+        }
         Ok(())
     }
 
@@ -156,7 +159,7 @@ impl Database {
                 "dependency verification metadata is invalid".to_owned(),
             ));
         }
-        self.connection.execute(
+        let changed = self.connection.execute(
             "UPDATE operation_dependencies
              SET actual_sha256 = ?3,
                  artifact_reference = ?4,
@@ -171,6 +174,54 @@ impl Database {
                 signer_thumbprint
             ],
         )?;
+        if changed != 1 {
+            return Err(DatabaseError::LegacyMigration("operation dependency record was not found".to_owned()));
+        }
+        Ok(())
+    }
+
+    pub fn record_operation_signature(
+        &self,
+        operation_id: &OperationId,
+        signature_index: usize,
+        artifact_role: &str,
+        common_name: &str,
+        organization: &str,
+        country: &str,
+        sha256_thumbprint: &str,
+        revocation_checked: bool,
+        detail: &str,
+    ) -> DatabaseResult<()> {
+        if signature_index > 8
+            || !matches!(artifact_role, "PRIMARY" | "DEPENDENCY" | "BUNDLE_INNER")
+            || common_name.len() > 256
+            || organization.len() > 256
+            || country.len() > 16
+            || sha256_thumbprint.len() > 128
+            || detail.len() > 512
+        {
+            return Err(DatabaseError::LegacyMigration("signature evidence exceeds its storage limits".to_owned()));
+        }
+        let changed = self.connection.execute(
+            "INSERT INTO operation_signatures (
+                operation_id, signature_index, artifact_role, common_name, organization,
+                country, sha256_thumbprint, revocation_checked, signature_verified, verification_detail
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, ?9)",
+            params![
+                operation_id.as_str(),
+                signature_index as i64,
+                artifact_role,
+                common_name,
+                organization,
+                country,
+                sha256_thumbprint,
+                revocation_checked,
+                detail
+            ],
+        )?;
+        if changed != 1 {
+            return Err(DatabaseError::LegacyMigration("signature evidence could not be recorded".to_owned()));
+        }
         Ok(())
     }
 
