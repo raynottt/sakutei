@@ -98,3 +98,16 @@ BEGIN
           LIMIT 128
       );
 END;
+
+
+CREATE TRIGGER operations_retain_512
+AFTER INSERT ON operations
+BEGIN
+    DELETE FROM operations
+    WHERE operation_id IN (
+        SELECT operation_id FROM operations
+        WHERE state IN ('READY_FOR_INSTALLATION', 'CANCELLED', 'FAILED', 'INTERRUPTED', 'BLOCKED')
+        ORDER BY updated_at DESC, operation_id DESC
+        LIMIT -1 OFFSET 512
+    );
+END;

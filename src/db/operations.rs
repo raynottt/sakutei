@@ -4,33 +4,41 @@ use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::operations::{
     error::OperationError,
-    model::{
-        ExpectedSignerPolicy, OperationId, OperationPlan, OperationState, OperationType,
-    },
+    model::{ExpectedSignerPolicy, OperationId, OperationPlan, OperationState},
 };
 
 use super::{Database, DatabaseError, DatabaseResult};
 
 pub(super) fn recover_incomplete(connection: &mut rusqlite::Connection) -> DatabaseResult<()> {
     let transaction = connection.transaction()?;
-    transaction.execute(
-        "UPDATE operations
-         SET state = 'INTERRUPTED',
-             error_code = 'INTERRUPTED',
-             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         WHERE state NOT IN ('CANCELLED', 'FAILED', 'INTERRUPTED', 'BLOCKED')",
-        [],
-    )?;
-    transaction.execute(
-        "INSERT INTO operation_events (operation_id, state, event_code, message)
-         SELECT operation_id, 'INTERRUPTED', 'RECOVERY',
-                'The previous session ended before this operation could be trusted. Review and confirm a new attempt.'
-         FROM operations
-         WHERE state = 'INTERRUPTED'
-           AND error_code = 'INTERRUPTED'
-           AND updated_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 seconds')",
-        [],
-    )?;
+    let interrupted = {
+        let mut statement = transaction.prepare(
+            "SELECT operation_id FROM operations
+             WHERE state NOT IN ('CANCELLED', 'FAILED', 'INTERRUPTED', 'BLOCKED')",
+        )?;
+        statement
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?
+    };
+
+    for operation_id in interrupted {
+        transaction.execute(
+            "UPDATE operations
+             SET state = 'INTERRUPTED',
+                 error_code = 'INTERRUPTED',
+                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE operation_id = ?1",
+            [&operation_id],
+        )?;
+        insert_event(
+            &transaction,
+            &operation_id,
+            OperationState::Interrupted,
+            "RECOVERY",
+            "The previous session ended before this operation could be trusted. Review and confirm a new attempt.",
+        )?;
+    }
+
     transaction.commit()?;
     Ok(())
 }
@@ -40,7 +48,7 @@ impl Database {
         &self,
         plan: &OperationPlan,
     ) -> DatabaseResult<()> {
-        let transaction = self.connection.transaction()?;
+        let transaction = self.connection.unchecked_transaction()?;
         insert_operation_plan(&transaction, plan)?;
         insert_event(
             &transaction,
