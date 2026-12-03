@@ -149,6 +149,7 @@ mod tests {
 
     #[test]
     fn queue_is_bounded_to_eight_pending_operations() {
+        assert_eq!(MAX_ACTIVE_OPERATIONS, 1);
         let mut queue = OperationQueue::default();
         for index in 0..MAX_QUEUED_OPERATIONS {
             queue.enqueue(plan(&format!("program-{index}"), OperationType::Install)).unwrap();
