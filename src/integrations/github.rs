@@ -143,11 +143,9 @@ impl HttpTransport for ReqwestTransport {
                     validators: next_validators,
                 });
             }
-            if status.is_server_error() {
-                if attempt + 1 < MAX_ATTEMPTS {
-                    thread::sleep(Duration::from_millis(250));
-                    continue;
-                }
+            if status.is_server_error() && attempt + 1 < MAX_ATTEMPTS {
+                thread::sleep(Duration::from_millis(250));
+                continue;
             }
             classify_http_status(status)?;
 

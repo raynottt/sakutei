@@ -118,20 +118,19 @@ impl IntegrationRegistry {
             .ok_or(IntegrationError::UnknownIntegration)
     }
 
+    #[cfg(test)]
     pub fn eligible(&self) -> impl Iterator<Item = &IntegrationSource> {
         self.entries.values().filter(|entry| {
             entry.classification != IntegrationClassification::HoldForReview
         })
     }
 
+    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
-    }
-
+    #[cfg(test)]
     pub fn ids(&self) -> HashSet<&str> {
         self.entries.keys().map(String::as_str).collect()
     }

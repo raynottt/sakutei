@@ -153,10 +153,6 @@ impl GitHubSource {
     }
 }
 
-fn matches_architectures(values: &[String], expected: &[&str]) -> bool {
-    values.iter().map(String::as_str).eq(expected.iter().copied())
-}
-
 fn valid_segment(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 100

@@ -1,6 +1,6 @@
 use std::{
     collections::HashSet,
-    sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
+    sync::mpsc::{self, Receiver, SyncSender, TrySendError},
     thread,
 };
 
@@ -111,15 +111,12 @@ impl ReleaseDiscoveryWorker {
 
     pub fn poll(&mut self) -> Vec<ReleaseResolution> {
         let mut resolutions = Vec::new();
-        loop {
-            match self.results.try_recv() {
-                Ok(resolution) => {
-                    self.in_flight
-                        .remove(&(resolution.catalog_id.clone(), resolution.architecture.unwrap_or(PackageArchitecture::X64)));
-                    resolutions.push(resolution);
-                }
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
-            }
+        while let Ok(resolution) = self.results.try_recv() {
+            self.in_flight.remove(&(
+                resolution.catalog_id.clone(),
+                resolution.architecture.unwrap_or(PackageArchitecture::X64),
+            ));
+            resolutions.push(resolution);
         }
         resolutions
     }

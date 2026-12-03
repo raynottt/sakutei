@@ -45,15 +45,15 @@ impl ReleaseCache {
     pub fn insert(&mut self, key: CacheKey, mut entry: CachedRelease) {
         self.tick = self.tick.wrapping_add(1);
         entry.last_used = self.tick;
-        if !self.entries.contains_key(&key) && self.entries.len() >= MAX_CACHE_ENTRIES {
-            if let Some(oldest_key) = self
+        if !self.entries.contains_key(&key)
+            && self.entries.len() >= MAX_CACHE_ENTRIES
+            && let Some(oldest_key) = self
                 .entries
                 .iter()
                 .min_by_key(|(_, value)| value.last_used)
                 .map(|(key, _)| key.clone())
-            {
-                self.entries.remove(&oldest_key);
-            }
+        {
+            self.entries.remove(&oldest_key);
         }
         self.entries.insert(key, entry);
     }
@@ -63,12 +63,9 @@ impl ReleaseCache {
             .is_ok_and(|age| age < CACHE_TTL)
     }
 
+    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.entries.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
     }
 
     #[cfg(test)]

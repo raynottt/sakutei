@@ -37,13 +37,6 @@ struct GitHubAssetRecord {
     digest: Option<String>,
 }
 
-#[derive(Clone, Debug, Default)]
-pub struct ValidatedFeed {
-    pub metadata: Option<AppInstallerMetadata>,
-    pub etag: Option<String>,
-    pub last_modified: Option<String>,
-}
-
 pub fn parse_release_list(
     response: &HttpResponse,
     source: &GitHubSource,

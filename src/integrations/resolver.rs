@@ -42,10 +42,6 @@ impl<T: HttpTransport> ReleaseResolver<T> {
         }
     }
 
-    pub fn cache_len(&self) -> usize {
-        self.cache.len()
-    }
-
     pub fn resolve(
         &mut self,
         catalog_id: &str,

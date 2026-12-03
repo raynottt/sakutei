@@ -115,11 +115,9 @@ impl SakuteiApp {
             "Native Windows architecture could not be detected.".to_owned()
         });
         let mut release_worker = ReleaseDiscoveryWorker::spawn();
-        if !design_preview {
-            if let Some(architecture) = native_architecture {
-                for catalog_id in ["rainmeter", "translucenttb", "windynamicdesktop"] {
-                    let _ = release_worker.request(catalog_id, architecture, false);
-                }
+        if !design_preview && let Some(architecture) = native_architecture {
+            for catalog_id in ["rainmeter", "translucenttb", "windynamicdesktop"] {
+                let _ = release_worker.request(catalog_id, architecture, false);
             }
         }
 
