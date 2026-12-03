@@ -260,7 +260,7 @@ fn count_zip_entry(
         let entry = archive
             .by_index(index)
             .map_err(|_| OperationError::PackageIdentityMismatch)?;
-        if entry.name() == expected_name {
+        if entry.name().map_err(|_| OperationError::PackageIdentityMismatch)? == expected_name {
             matches += 1;
         }
     }
