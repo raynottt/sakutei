@@ -126,3 +126,17 @@ CREATE TABLE operation_signatures (
     verification_detail TEXT NOT NULL CHECK (length(verification_detail) <= 512),
     PRIMARY KEY (operation_id, signature_index)
 ) STRICT;
+
+
+CREATE TRIGGER operations_retain_512_after_state_change
+AFTER UPDATE OF state ON operations
+WHEN NEW.state IN ('READY_FOR_INSTALLATION', 'CANCELLED', 'FAILED', 'INTERRUPTED', 'BLOCKED')
+BEGIN
+    DELETE FROM operations
+    WHERE operation_id IN (
+        SELECT operation_id FROM operations
+        WHERE state IN ('READY_FOR_INSTALLATION', 'CANCELLED', 'FAILED', 'INTERRUPTED', 'BLOCKED')
+        ORDER BY updated_at DESC, operation_id DESC
+        LIMIT -1 OFFSET 512
+    );
+END;

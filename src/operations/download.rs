@@ -274,7 +274,7 @@ fn stream_body(
     response: &mut Response,
     output: &mut File,
     asset: &PlannedAsset,
-    cancel: &AtomicBool,
+    cancel: &AtomicU8,
     total_before_asset: u64,
     total_bytes: u64,
     report_progress: &mut impl FnMut(u64, u64, &str),
@@ -472,7 +472,7 @@ mod tests {
     use super::*;
     use std::{
         fs,
-        sync::atomic::AtomicBool,
+        sync::atomic::AtomicU8,
     };
 
     #[test]
@@ -508,13 +508,13 @@ mod tests {
 
     #[test]
     fn cancellation_is_observed_by_the_streaming_loop_before_another_read() {
-        let flag = AtomicBool::new(true);
+        let flag = AtomicU8::new(1);
         let result = stream_body_fixture(&flag);
         assert_eq!(result.unwrap_err(), OperationError::DownloadCancelled);
     }
 
-    fn stream_body_fixture(cancel: &AtomicBool) -> Result<u64, OperationError> {
-        if cancel.load(std::sync::atomic::Ordering::Acquire) {
+    fn stream_body_fixture(cancel: &AtomicU8) -> Result<u64, OperationError> {
+        if cancel.load(std::sync::atomic::Ordering::Acquire) == 1 {
             Err(OperationError::DownloadCancelled)
         } else {
             Ok(0)

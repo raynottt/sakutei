@@ -464,7 +464,7 @@ fn execute_confirmed_download(
         );
         let mut total_before = 0_u64;
         for asset in &assets {
-            if cancel.load(Ordering::Acquire) {
+            if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
             }
             let download = download_to_part(
@@ -492,7 +492,7 @@ fn execute_confirmed_download(
 
         transition(result_tx, reviewed_plan, &mut state, OperationState::VerifyingDigest, "Comparing every staged file with its expected SHA-256.")?;
         for download in &mut downloads {
-            if cancel.load(Ordering::Acquire) {
+            if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
             }
             verify_download_digest(download)?;
@@ -500,7 +500,7 @@ fn execute_confirmed_download(
 
         transition(result_tx, reviewed_plan, &mut state, OperationState::VerifyingSignature, "Verifying Windows signatures and certificate-chain revocation.")?;
         for (asset, download) in assets.iter().zip(downloads.iter()) {
-            if cancel.load(Ordering::Acquire) {
+            if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
             }
             let signature = verify_signature_file(
@@ -512,7 +512,7 @@ fn execute_confirmed_download(
 
         transition(result_tx, reviewed_plan, &mut state, OperationState::VerifyingPackageIdentity, "Verifying MSIX identities, publishers, versions, architecture and bundle contents.")?;
         for (asset, download) in assets.iter().zip(downloads.iter()) {
-            if cancel.load(Ordering::Acquire) {
+            if cancel.load(Ordering::Acquire) == 1 {
                 return Err(OperationError::DownloadCancelled);
             }
             if let Some(inner_signature) = verify_package_identity_asset(
@@ -525,7 +525,7 @@ fn execute_confirmed_download(
             }
         }
 
-        if cancel.load(Ordering::Acquire) {
+        if cancel.load(Ordering::Acquire) == 1 {
             return Err(OperationError::DownloadCancelled);
         }
         let artifacts = finalize_downloads(&mut downloads)?;

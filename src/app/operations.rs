@@ -275,6 +275,7 @@ impl SakuteiApp {
                         || result.state.label().to_owned(),
                         |error| error.to_string(),
                     );
+                    let mut cleanup_succeeded = result.cleanup_succeeded;
                     if result.state == OperationState::ReadyForInstallation {
                         let persisted = result
                             .package
@@ -291,7 +292,7 @@ impl SakuteiApp {
                                 if let Some(package) = result.package.as_ref()
                                     && let Some(parent) = package.artifacts.first().and_then(|artifact| artifact.path.parent())
                                 {
-                                    let _ = crate::operations::download::cleanup_staging_directory(parent);
+                                    cleanup_succeeded = crate::operations::download::cleanup_staging_directory(parent);
                                 }
                                 let _ = self.database.transition_operation_journal(
                                     &result.operation_id,
@@ -309,7 +310,7 @@ impl SakuteiApp {
                             if let Some(package) = result.package.as_ref()
                                 && let Some(parent) = package.artifacts.first().and_then(|artifact| artifact.path.parent())
                             {
-                                let _ = crate::operations::download::cleanup_staging_directory(parent);
+                                cleanup_succeeded = crate::operations::download::cleanup_staging_directory(parent);
                             }
                             let _ = self.database.transition_operation_journal(
                                 &result.operation_id,
@@ -324,7 +325,7 @@ impl SakuteiApp {
                     }
                     let _ = self.database.set_operation_cleanup_result(
                         &result.operation_id,
-                        result.cleanup_succeeded,
+                        cleanup_succeeded,
                     );
                     self.operation_states.insert(result.catalog_id.clone(), final_state);
                     if let Some(item) = self.operation_items.get_mut(&result.catalog_id) {
