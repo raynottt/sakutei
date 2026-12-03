@@ -335,6 +335,10 @@ pub fn parse_appinstaller_feed(
         });
     }
 
+    if required_architectures.len() != 6 {
+        return Err(IntegrationError::InvalidReleaseMetadata);
+    }
+
     for name in [
         "Microsoft.VCLibs.140.00.UWPDesktop",
         "Microsoft.VCLibs.140.00",

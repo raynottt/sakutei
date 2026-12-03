@@ -183,6 +183,22 @@ mod tests {
     }
 
     #[test]
+    fn malformed_endpoints_and_architecture_allowlists_are_rejected() {
+        let raw = valid_registry();
+        let malformed_endpoint = raw.replace(
+            "https://api.github.com/repos/rainmeter/rainmeter/releases?per_page=100",
+            "https://example.invalid/repos/rainmeter/rainmeter/releases?per_page=100",
+        );
+        assert!(IntegrationRegistry::parse(&malformed_endpoint).is_err());
+
+        let malformed_allowlist = raw.replace(
+            "\"supported_architectures\":[\"x86\",\"x64\"]",
+            "\"supported_architectures\":[\"x86\",\"arm64\"]",
+        );
+        assert!(IntegrationRegistry::parse(&malformed_allowlist).is_err());
+    }
+
+    #[test]
     fn unknown_registry_fields_are_rejected() {
         let raw = valid_registry().replace(
             "\"schema_version\": 1,",

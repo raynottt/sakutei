@@ -171,6 +171,19 @@ impl HttpTransport for ReqwestTransport {
     }
 }
 
+fn classify_http_status(status: StatusCode) -> Result<(), IntegrationError> {
+    if status == StatusCode::FORBIDDEN || status == StatusCode::TOO_MANY_REQUESTS {
+        return Err(IntegrationError::RateLimited);
+    }
+    if status == StatusCode::NOT_FOUND {
+        return Err(IntegrationError::ReleaseNotFound);
+    }
+    if status == StatusCode::OK || status == StatusCode::NOT_MODIFIED {
+        return Ok(());
+    }
+    Err(IntegrationError::HttpError)
+}
+
 fn validate_url(url: &Url) -> Result<(), IntegrationError> {
     if url.scheme() != "https"
         || !url.username().is_empty()
@@ -221,4 +234,26 @@ mod tests {
             validate_url(&Url::parse("https://api.github.com/repos/a/b#fragment").unwrap()).is_err()
         );
     }
+    #[test]
+    fn forbidden_and_too_many_requests_are_rate_limited() {
+        assert_eq!(
+            classify_http_status(StatusCode::FORBIDDEN),
+            Err(IntegrationError::RateLimited)
+        );
+        assert_eq!(
+            classify_http_status(StatusCode::TOO_MANY_REQUESTS),
+            Err(IntegrationError::RateLimited)
+        );
+        assert_eq!(
+            classify_http_status(StatusCode::NOT_FOUND),
+            Err(IntegrationError::ReleaseNotFound)
+        );
+        assert_eq!(
+            classify_http_status(StatusCode::SERVICE_UNAVAILABLE),
+            Err(IntegrationError::HttpError)
+        );
+        assert_eq!(classify_http_status(StatusCode::NOT_MODIFIED), Ok(()));
+    }
+
+
 }
