@@ -201,6 +201,7 @@ pub fn build_install_plan(
         repository_name: repository.to_owned(),
         repository_id: expected_repo_id,
         release_tag: release.tag.clone(),
+        release_id: release.release_id,
         version: release.version.clone(),
         release_published_at: release.published_at.clone(),
         metadata_retrieved_at: release.retrieved_at_epoch,

@@ -181,6 +181,7 @@ pub struct OperationPlan {
     pub repository_name: String,
     pub repository_id: u64,
     pub release_tag: String,
+    pub release_id: u64,
     pub version: String,
     pub release_published_at: String,
     pub metadata_retrieved_at: u64,
@@ -214,7 +215,7 @@ impl OperationPlan {
         add(&mut hasher, self.release_tag.as_bytes());
         add(&mut hasher, self.version.as_bytes());
         add(&mut hasher, self.release_published_at.as_bytes());
-        add(&mut hasher, &self.metadata_retrieved_at.to_le_bytes());
+        add(&mut hasher, &self.release_id.to_le_bytes());
         add(&mut hasher, self.native_architecture.display_name().as_bytes());
         add(&mut hasher, self.package_format.display_name().as_bytes());
         add(&mut hasher, self.primary_asset.asset_name.as_bytes());

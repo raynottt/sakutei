@@ -94,6 +94,7 @@ mod tests {
             repository_name: String::new(),
             repository_id: 1,
             release_tag: String::new(),
+            release_id: 1,
             version: String::new(),
             release_published_at: String::new(),
             metadata_retrieved_at: 0,

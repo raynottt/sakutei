@@ -18,39 +18,65 @@ use super::{
 const MAX_MANIFEST_BYTES: u64 = 128 * 1024;
 const MAX_ARCHIVE_ENTRIES: usize = 8_192;
 
+pub fn verify_signature_file(
+    path: &Path,
+    expected_signer: &ExpectedSignerPolicy,
+) -> Result<SignatureVerification, OperationError> {
+    if !path_is_safe_file(path) {
+        return Err(OperationError::StagingFailure);
+    }
+    let signature = verify_authenticode(path)?;
+    verify_expected_signer(&signature, expected_signer)?;
+    Ok(signature)
+}
+
+pub fn verify_package_identity_asset(
+    path: &Path,
+    asset: &PlannedAsset,
+    staging_directory: &Path,
+    operation_id: &OperationId,
+) -> Result<Option<SignatureVerification>, OperationError> {
+    let Some(expected_identity) = asset.package_identity.as_ref() else {
+        if asset.asset_name.ends_with(".exe") {
+            return Ok(None);
+        }
+        return Err(OperationError::PackageIdentityMismatch);
+    };
+
+    if asset.asset_name.ends_with(".msixbundle") {
+        let inner_signature = verify_bundle_contents(
+            path,
+            expected_identity,
+            asset.architecture,
+            &asset.expected_signer,
+            staging_directory,
+            operation_id,
+        )?;
+        return Ok(Some(inner_signature));
+    }
+
+    if asset.asset_name.ends_with(".appx") || asset.asset_name.ends_with(".msix") {
+        let (actual, architecture) = read_msix_identity(path)?;
+        ensure_identity(&actual, expected_identity, architecture, asset.architecture)
+            .map_err(|_| OperationError::DependencyVerificationFailed)?;
+        return Ok(None);
+    }
+
+    Err(OperationError::PackageIdentityMismatch)
+}
+
 pub fn verify_package_asset(
     path: &Path,
     asset: &PlannedAsset,
     staging_directory: &Path,
     operation_id: &OperationId,
 ) -> Result<Vec<SignatureVerification>, OperationError> {
-    if !path_is_safe_file(path) {
-        return Err(OperationError::StagingFailure);
-    }
-    let primary = verify_authenticode(path)?;
-    verify_expected_signer(&primary, &asset.expected_signer)?;
-    let mut signatures = vec![primary];
-
-    if let Some(expected) = asset.package_identity.as_ref() {
-        if asset.asset_name.ends_with(".msixbundle") {
-            let inner = verify_bundle_contents(
-                path,
-                expected,
-                asset.architecture,
-                &asset.expected_signer,
-                staging_directory,
-                operation_id,
-            )?;
-            signatures.push(inner);
-        } else if asset.asset_name.ends_with(".appx") || asset.asset_name.ends_with(".msix") {
-            let (actual, architecture) = read_msix_identity(path)?;
-            ensure_identity(&actual, expected, architecture, asset.architecture)
-                .map_err(|_| OperationError::PackageIdentityMismatch)?;
-        } else {
-            return Err(OperationError::PackageIdentityMismatch);
-        }
-    } else if !asset.asset_name.ends_with(".exe") {
-        return Err(OperationError::PackageIdentityMismatch);
+    let signature = verify_signature_file(path, &asset.expected_signer)?;
+    let mut signatures = vec![signature];
+    if let Some(inner) =
+        verify_package_identity_asset(path, asset, staging_directory, operation_id)?
+    {
+        signatures.push(inner);
     }
     Ok(signatures)
 }
@@ -164,7 +190,10 @@ fn verify_bundle_contents(
     if nested_path.exists() {
         return Err(OperationError::StagingFailure);
     }
-    extract_archive_entry(bundle_path, &filename, &nested_path)?;
+    if let Err(error) = extract_archive_entry(bundle_path, &filename, &nested_path) {
+        let _ = fs::remove_file(&nested_path);
+        return Err(error);
+    }
 
     let nested_result = (|| {
         if !path_is_safe_file(&nested_path) {
