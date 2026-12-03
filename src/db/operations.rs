@@ -504,7 +504,7 @@ mod tests {
             ).unwrap();
         }
         let count: i64 = connection.query_row(
-            "SELECT COUNT(*) FROM operation_events WHERE operation_id='fixture'",
+            "SELECT COUNT(*) FROM operation_events WHERE operation_id='event-op'",
             [],
             |row| row.get(0),
         ).unwrap();

@@ -529,7 +529,7 @@ mod tests {
         let path = TestDatabasePath::new();
         {
             let database = Database::open(path.as_path()).expect("first open should succeed");
-            assert_eq!(database.schema_version(), 2);
+            assert_eq!(database.schema_version(), 3);
         }
 
         let database = Database::open(path.as_path()).expect("second open should succeed");
@@ -570,7 +570,7 @@ mod tests {
             .get_preference::<ExamplePreference>("example")
             .expect("preference should be read");
         assert_eq!(actual, Some(expected));
-        assert_eq!(database.schema_version(), 2);
+        assert_eq!(database.schema_version(), 3);
     }
 
     #[test]
@@ -603,7 +603,7 @@ mod tests {
 
         let database = Database::open(path.as_path()).expect("database should migrate");
         assert!(database.catalog().list_user_programs().unwrap().is_empty());
-        assert_eq!(database.schema_version(), 2);
+        assert_eq!(database.schema_version(), 3);
         let legacy_key_count = database
             .connection
             .query_row(
