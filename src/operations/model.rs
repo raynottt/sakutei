@@ -106,6 +106,25 @@ impl OperationState {
         }
     }
 
+    pub fn from_str(value: &str) -> Option<Self> {
+        Some(match value {
+            "PENDING_REVIEW" => Self::PendingReview,
+            "AWAITING_DOWNLOAD_CONFIRMATION" => Self::AwaitingDownloadConfirmation,
+            "QUEUED" => Self::Queued,
+            "RESOLVING_SOURCE" => Self::ResolvingSource,
+            "DOWNLOADING" => Self::Downloading,
+            "VERIFYING_DIGEST" => Self::VerifyingDigest,
+            "VERIFYING_SIGNATURE" => Self::VerifyingSignature,
+            "VERIFYING_PACKAGE_IDENTITY" => Self::VerifyingPackageIdentity,
+            "READY_FOR_INSTALLATION" => Self::ReadyForInstallation,
+            "CANCELLED" => Self::Cancelled,
+            "FAILED" => Self::Failed,
+            "INTERRUPTED" => Self::Interrupted,
+            "BLOCKED" => Self::Blocked,
+            _ => return None,
+        })
+    }
+
     pub fn is_terminal(self) -> bool {
         matches!(
             self,

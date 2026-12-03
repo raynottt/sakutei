@@ -16,6 +16,7 @@ use crate::{
 };
 
 pub(crate) mod catalog;
+pub(crate) mod operations;
 
 #[derive(Debug)]
 pub enum DatabaseError {
@@ -126,6 +127,10 @@ const MIGRATIONS: &[Migration] = &[
         version: 2,
         sql: include_str!("migrations/0002_catalog.sql"),
     },
+    Migration {
+        version: 3,
+        sql: include_str!("migrations/0003_operations.sql"),
+    },
 ];
 
 pub struct Database {
@@ -155,6 +160,7 @@ impl Database {
         connection.pragma_update(None, "foreign_keys", true)?;
 
         apply_migrations(&mut connection)?;
+        operations::recover_incomplete(&mut connection)?;
         check_integrity(&connection)?;
 
         Ok(Self {
@@ -493,7 +499,7 @@ mod tests {
         let path = TestDatabasePath::new();
         let database = Database::open(path.as_path()).expect("database should initialize");
 
-        assert_eq!(database.schema_version(), 2);
+        assert_eq!(database.schema_version(), 3);
         let table_count = database
             .connection
             .query_row(
@@ -985,7 +991,7 @@ mod tests {
             Database::open(path.as_path()),
             Err(DatabaseError::UnsupportedSchemaVersion {
                 found: 99,
-                supported: 2
+                supported: 3
             })
         ));
     }
