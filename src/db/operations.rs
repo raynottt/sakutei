@@ -1,10 +1,9 @@
-use std::path::Path;
-
-use rusqlite::{OptionalExtension, Transaction, params};
+use reqwest::Url;
+use rusqlite::{Transaction, params};
 
 use crate::operations::{
     error::OperationError,
-    model::{ExpectedSignerPolicy, OperationId, OperationPlan, OperationState},
+    model::{ExpectedSignerPolicy, OperationId, OperationPlan, OperationState, VerifiedPackage},
 };
 
 use super::{Database, DatabaseError, DatabaseResult};
@@ -65,7 +64,7 @@ impl Database {
         &self,
         operation_id: &OperationId,
     ) -> DatabaseResult<()> {
-        let transaction = self.connection.transaction()?;
+        let transaction = self.connection.unchecked_transaction()?;
         transition_in_transaction(
             &transaction,
             operation_id,
@@ -92,7 +91,7 @@ impl Database {
         message: &str,
         error_code: Option<&str>,
     ) -> DatabaseResult<()> {
-        let transaction = self.connection.transaction()?;
+        let transaction = self.connection.unchecked_transaction()?;
         transition_in_transaction(
             &transaction,
             operation_id,
