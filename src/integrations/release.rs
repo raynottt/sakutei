@@ -7,8 +7,8 @@ use super::{
     github::{HttpResponse, HttpValidators},
     model::{
         AppInstallerFeed, AppInstallerMetadata, AssetPolicy, GitHubSource, IntegrityMetadata,
-        PackageArchitecture, PackageCandidate, PackageFormat, PackageIdentity, ReleaseAsset,
-        ReleaseMetadata,
+        PackageArchitecture, PackageCandidate, PackageDependency, PackageFormat, PackageIdentity,
+        ReleaseAsset, ReleaseMetadata,
     },
 };
 
@@ -318,10 +318,12 @@ pub fn parse_appinstaller_feed(
         if required_architectures.insert(key, true).is_some() {
             return Err(IntegrationError::InvalidReleaseMetadata);
         }
-        dependencies.push(PackageIdentity {
+        dependencies.push(PackageDependency {
             name: dependency_name,
             publisher: dependency_publisher,
             version: dependency_version,
+            processor_architecture: dependency_arch,
+            package_uri: dependency_uri,
         });
     }
 

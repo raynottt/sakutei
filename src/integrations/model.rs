@@ -201,11 +201,20 @@ pub struct PackageIdentity {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PackageDependency {
+    pub name: String,
+    pub publisher: String,
+    pub version: String,
+    pub processor_architecture: String,
+    pub package_uri: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppInstallerMetadata {
     pub manifest_uri: String,
     pub package_uri: String,
     pub identity: PackageIdentity,
-    pub dependencies: Vec<PackageIdentity>,
+    pub dependencies: Vec<PackageDependency>,
     pub force_update_from_any_version: bool,
 }
 
@@ -217,7 +226,7 @@ pub struct PackageCandidate {
     pub asset_architecture: PackageArchitecture,
     pub identity: Option<PackageIdentity>,
     pub integrity: IntegrityMetadata,
-    pub dependencies: Vec<PackageIdentity>,
+    pub dependencies: Vec<PackageDependency>,
     pub force_update_from_any_version: bool,
 }
 

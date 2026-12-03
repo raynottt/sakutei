@@ -4,6 +4,7 @@ mod app;
 mod catalog;
 mod db;
 mod integrations;
+mod operations;
 mod library;
 mod theme;
 mod ui;
