@@ -482,10 +482,6 @@ mod tests {
         connection.execute_batch(include_str!("migrations/0003_operations.sql")).unwrap();
         connection.pragma_update(None, "user_version", 3_i64).unwrap();
         connection.execute(
-            "INSERT INTO app_metadata (key, value) VALUES ('schema_version','3')",
-            [],
-        ).unwrap();
-        connection.execute(
             "INSERT INTO operations (
                 operation_id, operation_type, catalog_id, state, publisher, canonical_source,
                 repository_owner, repository_name, repository_id, release_tag, release_id, version,
