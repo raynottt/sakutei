@@ -1,12 +1,10 @@
-use std::path::Path;
-
 use eframe::egui;
 
 use crate::{
     catalog::{CatalogSelectionKey, EntryOrigin},
     operations::{
         error::OperationError,
-        model::{ExpectedSignerPolicy, OperationPlan, OperationState, SignatureVerification},
+        model::{ExpectedSignerPolicy, OperationPlan, OperationState},
         worker::OperationWorkerMessage,
     },
 };
@@ -62,35 +60,15 @@ impl SakuteiApp {
             return;
         }
 
-        if let Err(error) = self.database.confirm_operation_journal(&plan.id) {
-            self.operation_details.insert(
-                catalog_id.to_owned(),
-                format!("Could not persist download confirmation: {error}"),
-            );
-            return;
-        }
-
         match self.operation_worker.confirm_download(plan.clone()) {
             Ok(()) => {
-                self.operation_states.insert(catalog_id.to_owned(), OperationState::Queued);
-                if let Some(item) = self.operation_items.get_mut(catalog_id) {
-                    item.state = OperationState::Queued;
-                    item.detail = "Download & Verify confirmed.".to_owned();
-                }
                 self.operation_details.insert(
                     catalog_id.to_owned(),
-                    "Download & Verify confirmed. No installer execution is authorized.".to_owned(),
+                    "Download confirmation submitted. Waiting for the worker to record consent before starting network access.".to_owned(),
                 );
             }
             Err(error) => {
                 let detail = format!("The confirmed operation could not be queued: {error}");
-                let _ = self.database.transition_operation_journal(
-                    &plan.id,
-                    OperationState::Failed,
-                    "QUEUE_FAILED",
-                    &detail,
-                    Some("QUEUE_FAILED"),
-                );
                 self.operation_states.insert(catalog_id.to_owned(), OperationState::Failed);
                 if let Some(item) = self.operation_items.get_mut(catalog_id) {
                     item.state = OperationState::Failed;
@@ -129,11 +107,23 @@ impl SakuteiApp {
                 catalog_id.to_owned(),
                 "The safe cancellation window has closed; verified artifacts are being finalized.".to_owned(),
             );
+        } else if self.operation_states.get(catalog_id) == Some(&OperationState::AwaitingDownloadConfirmation) {
+            match self.operation_worker.discard_plan(plan.id.clone(), catalog_id.to_owned()) {
+                Ok(()) => {
+                    self.operation_details.insert(
+                        catalog_id.to_owned(),
+                        "Discarding the unconfirmed review plan…".to_owned(),
+                    );
+                }
+                Err(error) => {
+                    self.operation_details.insert(catalog_id.to_owned(), error.to_string());
+                }
+            }
         } else {
             self.operation_worker.discard_unconfirmed_plan(catalog_id);
             self.operation_details.insert(
                 catalog_id.to_owned(),
-                "The unconfirmed plan was discarded.".to_owned(),
+                "The review plan was discarded from this session.".to_owned(),
             );
         }
     }
@@ -152,13 +142,16 @@ impl SakuteiApp {
                         Ok(plan) => {
                             let installable = plan.is_installable_candidate();
                             let operation_id = plan.id.clone();
-                            if let Err(error) = self.database.create_operation_journal(&plan) {
-                                self.operation_states.insert(catalog_id.clone(), OperationState::Failed);
-                                self.operation_details.insert(
+                            let still_selected = self.selected_programs.iter().any(|key| {
+                                key.id == catalog_id && key.origin == EntryOrigin::BundledSuggested
+                            });
+                            if !still_selected {
+                                if let Err(error) = self.operation_worker.discard_plan(
+                                    plan.id.clone(),
                                     catalog_id.clone(),
-                                    format!("The operation journal could not be created: {error}"),
-                                );
-                                self.operation_worker.discard_unconfirmed_plan(&catalog_id);
+                                ) {
+                                    self.operation_details.insert(catalog_id, error.to_string());
+                                }
                                 continue;
                             }
                             self.operation_plans.insert(catalog_id.clone(), plan.clone());
@@ -192,13 +185,6 @@ impl SakuteiApp {
                                 );
                             } else {
                                 let detail = OperationError::SignerIdentityUnresolved.to_string();
-                                let _ = self.database.transition_operation_journal(
-                                    &operation_id,
-                                    OperationState::Blocked,
-                                    "SIGNER_POLICY_UNRESOLVED",
-                                    &detail,
-                                    Some("SIGNER_IDENTITY_UNRESOLVED"),
-                                );
                                 self.operation_states.insert(catalog_id.clone(), OperationState::Blocked);
                                 self.operation_details.insert(
                                     catalog_id,
@@ -232,30 +218,6 @@ impl SakuteiApp {
                     state,
                     detail,
                 } => {
-                    let current = self.database.operation_state(&operation_id).ok().flatten();
-                    if state == OperationState::ReadyForInstallation {
-                        // READY is persisted only after the Completed message has
-                        // successfully committed every digest and signature record.
-                        continue;
-                    }
-                    if current.is_some_and(|current| current != state) {
-                        let event_code = state.as_str();
-                        let error_code = matches!(state, OperationState::Failed | OperationState::Blocked)
-                            .then_some(event_code);
-                        if let Err(error) = self.database.transition_operation_journal(
-                            &operation_id,
-                            state,
-                            event_code,
-                            &detail,
-                            error_code,
-                        ) {
-                            self.operation_details.insert(
-                                catalog_id.clone(),
-                                format!("Operation journal update failed: {error}"),
-                            );
-                            let _ = self.operation_worker.cancel_operation(&operation_id);
-                        }
-                    }
                     self.operation_states.insert(catalog_id.clone(), state);
                     if let Some(item) = self.operation_items.get_mut(&catalog_id) {
                         item.state = state;
@@ -270,63 +232,15 @@ impl SakuteiApp {
                     );
                 }
                 OperationWorkerMessage::Completed(result) => {
-                    let mut final_state = result.state;
-                    let mut final_detail = result.error.as_ref().map_or_else(
-                        || result.state.label().to_owned(),
-                        |error| error.to_string(),
-                    );
-                    let mut cleanup_succeeded = result.cleanup_succeeded;
-                    if result.state == OperationState::ReadyForInstallation {
-                        let persisted = result
-                            .package
-                            .as_ref()
-                            .is_some_and(|package| self.persist_verification_result(&result.operation_id, package));
-                        if persisted {
-                            if let Err(error) = self.database.transition_operation_journal(
-                                &result.operation_id,
-                                OperationState::ReadyForInstallation,
-                                "PACKAGE_VERIFIED",
-                                "All package bytes, publisher signatures, package identity and dependencies passed verification. No installation occurred.",
-                                None,
-                            ) {
-                                if let Some(package) = result.package.as_ref()
-                                    && let Some(parent) = package.artifacts.first().and_then(|artifact| artifact.path.parent())
-                                {
-                                    cleanup_succeeded = crate::operations::download::cleanup_staging_directory(parent);
-                                }
-                                let _ = self.database.transition_operation_journal(
-                                    &result.operation_id,
-                                    OperationState::Failed,
-                                    "JOURNAL_FAILURE",
-                                    "Verification evidence could not be durably recorded; staged artifacts were discarded.",
-                                    Some("JOURNAL_FAILURE"),
-                                );
-                                final_state = OperationState::Failed;
-                                final_detail = format!("Operation journal failure: {error}");
-                            } else {
-                                final_detail = "Package downloaded and verified. No installation has been performed.".to_owned();
-                            }
-                        } else {
-                            if let Some(package) = result.package.as_ref()
-                                && let Some(parent) = package.artifacts.first().and_then(|artifact| artifact.path.parent())
-                            {
-                                cleanup_succeeded = crate::operations::download::cleanup_staging_directory(parent);
-                            }
-                            let _ = self.database.transition_operation_journal(
-                                &result.operation_id,
-                                OperationState::Failed,
-                                "VERIFICATION_EVIDENCE_FAILURE",
-                                "Not all verification evidence could be stored. The staged package was discarded.",
-                                Some("JOURNAL_FAILURE"),
-                            );
-                            final_state = OperationState::Failed;
-                            final_detail = "Verification evidence could not be saved. Package discarded.".to_owned();
-                        }
-                    }
-                    let _ = self.database.set_operation_cleanup_result(
-                        &result.operation_id,
-                        cleanup_succeeded,
-                    );
+                    let final_state = result.state;
+                    let final_detail = if final_state == OperationState::ReadyForInstallation {
+                        "Package downloaded and verified. No installation has been performed.".to_owned()
+                    } else {
+                        result.error.map_or_else(
+                            || final_state.label().to_owned(),
+                            |error| error.to_string(),
+                        )
+                    };
                     self.operation_states.insert(result.catalog_id.clone(), final_state);
                     if let Some(item) = self.operation_items.get_mut(&result.catalog_id) {
                         item.state = final_state;
@@ -340,74 +254,6 @@ impl SakuteiApp {
         if self.operation_worker.has_pending_work() {
             context.request_repaint_after(std::time::Duration::from_millis(200));
         }
-    }
-
-    fn persist_verification_result(
-        &self,
-        operation_id: &crate::operations::model::OperationId,
-        package: &crate::operations::model::VerifiedPackage,
-    ) -> bool {
-        let Some(primary) = package.artifacts.first() else {
-            return false;
-        };
-        if package.signatures.len() < package.artifacts.len() {
-            return false;
-        }
-        let Some(primary_signature) = package.signatures.first() else {
-            return false;
-        };
-        let subject = signature_subject(primary_signature);
-        let thumbprint = primary_signature.sha256_thumbprint.as_deref().unwrap_or_default();
-        if self.database.record_operation_verification(
-            operation_id,
-            primary.actual_sha256.as_deref().unwrap_or_default(),
-            &primary.path,
-            &subject,
-            thumbprint,
-            primary_signature.revocation_checked,
-        ).is_err() {
-            return false;
-        }
-
-        for (index, artifact) in package.artifacts.iter().skip(1).enumerate() {
-            let Some(signature) = package.signatures.get(index + 1) else {
-                return false;
-            };
-            if self.database.record_dependency_verification(
-                operation_id,
-                index,
-                artifact.actual_sha256.as_deref().unwrap_or_default(),
-                &artifact.path,
-                signature.sha256_thumbprint.as_deref().unwrap_or_default(),
-            ).is_err() {
-                return false;
-            }
-        }
-
-        let dependency_count = package.artifacts.len().saturating_sub(1);
-        for (index, signature) in package.signatures.iter().enumerate() {
-            let role = if index == 0 {
-                "PRIMARY"
-            } else if index <= dependency_count {
-                "DEPENDENCY"
-            } else {
-                "BUNDLE_INNER"
-            };
-            if self.database.record_operation_signature(
-                operation_id,
-                index,
-                role,
-                signature.common_name.as_deref().unwrap_or_default(),
-                signature.organization.as_deref().unwrap_or_default(),
-                signature.country.as_deref().unwrap_or_default(),
-                signature.sha256_thumbprint.as_deref().unwrap_or_default(),
-                signature.revocation_checked,
-                &signature.detail,
-            ).is_err() {
-                return false;
-            }
-        }
-        true
     }
 
     pub(super) fn draw_operation_actions(
@@ -586,15 +432,6 @@ fn operation_row(
     ui.label(egui::RichText::new(label).small().color(colors.text_muted.to_color32()));
     ui.label(egui::RichText::new(value).small().color(colors.text_primary.to_color32()));
     ui.end_row();
-}
-
-fn signature_subject(signature: &SignatureVerification) -> String {
-    format!(
-        "CN={}; O={}; C={}",
-        signature.common_name.as_deref().unwrap_or("unknown"),
-        signature.organization.as_deref().unwrap_or("unknown"),
-        signature.country.as_deref().unwrap_or("unknown")
-    )
 }
 
 fn format_bytes(bytes: u64) -> String {

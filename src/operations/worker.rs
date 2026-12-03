@@ -442,11 +442,10 @@ impl OperationWorker {
                 OperationWorkerMessage::StateChanged {
                     operation_id,
                     catalog_id,
-                    state: OperationState::Cancelled,
+                    state,
                     ..
-                } => {
-                    self.pending_discards.remove(&operation_id);
-                    if !self.download_catalogs.contains_key(&operation_id) {
+                } if self.pending_discards.remove(&operation_id) => {
+                    if state.is_terminal() && !self.download_catalogs.contains_key(&operation_id) {
                         self.busy_catalogs.remove(&catalog_id);
                     }
                 }
