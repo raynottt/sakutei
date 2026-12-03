@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Deserialize;
 
 use super::{
-    cache::{CACHE_TTL, CacheKey, CachedRelease, ReleaseCache},
+    cache::{CacheKey, CachedRelease, ReleaseCache},
     error::IntegrationError,
     github::{HttpResponse, HttpTransport, HttpValidators},
     model::{

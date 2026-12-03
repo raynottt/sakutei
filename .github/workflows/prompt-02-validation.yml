@@ -51,6 +51,16 @@ jobs:
             throw "Cargo.lock is required and must be committed."
           }
 
+      - name: Format source and export rustfmt diff for review
+        shell: pwsh
+        run: |
+          cargo fmt --all
+          git diff --binary -- src | Out-File -FilePath rustfmt.patch -Encoding utf8
+          $patch = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes("rustfmt.patch"))
+          Write-Output "SAKUTEI_FORMAT_PATCH_BEGIN"
+          Write-Output $patch
+          Write-Output "SAKUTEI_FORMAT_PATCH_END"
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 

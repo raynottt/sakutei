@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use super::{
     error::IntegrationError,
-    github::{HttpResponse, HttpTransport, HttpValidators},
+    github::{HttpResponse, HttpValidators},
     model::{
         AppInstallerFeed, AppInstallerMetadata, AssetPolicy, GitHubSource, IntegrityMetadata,
         PackageArchitecture, PackageCandidate, PackageFormat, PackageIdentity, ReleaseAsset,

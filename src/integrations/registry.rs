@@ -167,10 +167,7 @@ mod tests {
     #[test]
     fn missing_source_identity_and_invalid_repository_ids_fail_closed() {
         let raw = valid_registry();
-        let missing = raw.replace(
-            "\"source\": {",
-            "\"source\": null,",
-        );
+        let missing = raw.replace("\"owner\":\"rainmeter\",", "");
         assert!(IntegrationRegistry::parse(&missing).is_err());
 
         let invalid_id = raw.replace("\"repository_id\": 3887375", "\"repository_id\": 0");
@@ -189,8 +186,8 @@ mod tests {
     #[test]
     fn classifications_and_sources_must_be_consistent() {
         let raw = valid_registry().replace(
-            "\"classification\": \"AUTO_INSTALL_SUPPORTED\"",
-            "\"classification\": \"HOLD_FOR_REVIEW\"",
+            "\"classification\":\"AUTO_INSTALL_SUPPORTED\"",
+            "\"classification\":\"HOLD_FOR_REVIEW\"",
         );
         assert!(IntegrationRegistry::parse(&raw).is_err());
     }
