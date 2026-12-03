@@ -774,7 +774,13 @@ mod tests {
     #[test]
     fn version_two_database_migrates_journal_without_changing_user_preferences_or_programs() {
         let path = TestDatabasePath::new();
-        let original_program = test_entry("user-kept", "Preserved Program");
+        let original_program = CatalogEntry::user_owned(
+            "user-kept".to_owned(),
+            "Preserved Program".to_owned(),
+            "A user-maintained application reference.".to_owned(),
+            Some("https://example.com/tool".to_owned()),
+            None,
+        );
         let preference = ExamplePreference {
             compact_mode: true,
             selected_count: 7,
