@@ -39,6 +39,8 @@ CREATE TABLE operations (
     confirmed_at TEXT NULL,
     actual_sha256 TEXT NULL CHECK (actual_sha256 IS NULL OR length(actual_sha256) = 64),
     artifact_reference TEXT NULL CHECK (artifact_reference IS NULL OR length(artifact_reference) <= 1024),
+    final_asset_url TEXT NULL CHECK (final_asset_url IS NULL OR length(final_asset_url) <= 2048),
+    redirect_chain_json TEXT NOT NULL DEFAULT '[]' CHECK (length(redirect_chain_json) <= 8192),
     signer_thumbprint TEXT NULL CHECK (signer_thumbprint IS NULL OR length(signer_thumbprint) <= 128),
     signer_subject TEXT NULL CHECK (signer_subject IS NULL OR length(signer_subject) <= 1024),
     revocation_checked INTEGER NOT NULL DEFAULT 0 CHECK (revocation_checked IN (0, 1)),
@@ -65,6 +67,8 @@ CREATE TABLE operation_dependencies (
     digest_source TEXT NOT NULL CHECK (length(digest_source) <= 1024),
     actual_sha256 TEXT NULL CHECK (actual_sha256 IS NULL OR length(actual_sha256) = 64),
     artifact_reference TEXT NULL CHECK (artifact_reference IS NULL OR length(artifact_reference) <= 1024),
+    final_asset_url TEXT NULL CHECK (final_asset_url IS NULL OR length(final_asset_url) <= 2048),
+    redirect_chain_json TEXT NOT NULL DEFAULT '[]' CHECK (length(redirect_chain_json) <= 8192),
     signer_thumbprint TEXT NULL CHECK (signer_thumbprint IS NULL OR length(signer_thumbprint) <= 128),
     signature_verified INTEGER NOT NULL DEFAULT 0 CHECK (signature_verified IN (0, 1)),
     PRIMARY KEY (operation_id, dependency_index)

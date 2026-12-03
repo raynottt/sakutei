@@ -105,123 +105,153 @@ impl Database {
         Ok(())
     }
 
-    pub fn record_operation_verification(
+    pub fn record_verified_package_evidence(
         &self,
         operation_id: &OperationId,
-        actual_sha256: &str,
-        artifact_reference: &Path,
-        signer_subject: &str,
-        signer_thumbprint: &str,
-        revocation_checked: bool,
+        package: &VerifiedPackage,
     ) -> DatabaseResult<()> {
-        if !valid_sha256(actual_sha256)
-            || signer_subject.len() > 1024
-            || signer_thumbprint.len() > 128
+        if package.artifacts.is_empty()
+            || package.artifacts.len() > 4
+            || package.signatures.len() < package.artifacts.len()
+            || package.signatures.len() > 8
         {
-            return Err(DatabaseError::LegacyMigration(
-                "operation verification metadata is invalid".to_owned(),
-            ));
+            return Err(DatabaseError::LegacyMigration("package verification evidence is incomplete".to_owned()));
         }
-        let changed = self.connection.execute(
+
+        let transaction = self.connection.unchecked_transaction()?;
+        let dependency_count: i64 = transaction.query_row(
+            "SELECT COUNT(*) FROM operation_dependencies WHERE operation_id = ?1",
+            [operation_id.as_str()],
+            |row| row.get(0),
+        )?;
+        if dependency_count as usize != package.artifacts.len().saturating_sub(1) {
+            return Err(DatabaseError::LegacyMigration("package dependency evidence does not match the reviewed plan".to_owned()));
+        }
+
+        for (index, artifact) in package.artifacts.iter().enumerate() {
+            let digest = artifact.actual_sha256.as_deref().ok_or_else(|| {
+                DatabaseError::LegacyMigration("artifact SHA-256 evidence is missing".to_owned())
+            })?;
+            if !valid_sha256(digest)
+                || artifact.downloaded_bytes == 0
+                || artifact.redirect_chain.is_empty()
+                || artifact.redirect_chain.len() > 4
+                || artifact.final_url.len() > 2048
+                || artifact.path.to_string_lossy().len() > 1024
+            {
+                return Err(DatabaseError::LegacyMigration("artifact evidence exceeds its bounds".to_owned()));
+            }
+            let chain_json = bounded_redirect_chain(
+                &artifact.redirect_chain,
+                &artifact.final_url,
+            )?;
+            if index == 0 {
+                let changed = transaction.execute(
+                    "UPDATE operations
+                     SET actual_sha256 = ?2,
+                         artifact_reference = ?3,
+                         final_asset_url = ?4,
+                         redirect_chain_json = ?5,
+                         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                     WHERE operation_id = ?1",
+                    params![
+                        operation_id.as_str(),
+                        digest.to_ascii_lowercase(),
+                        artifact.path.to_string_lossy().to_string(),
+                        artifact.final_url,
+                        chain_json
+                    ],
+                )?;
+                if changed != 1 {
+                    return Err(DatabaseError::LegacyMigration("operation record was not found".to_owned()));
+                }
+            } else {
+                let changed = transaction.execute(
+                    "UPDATE operation_dependencies
+                     SET actual_sha256 = ?3,
+                         artifact_reference = ?4,
+                         final_asset_url = ?5,
+                         redirect_chain_json = ?6
+                     WHERE operation_id = ?1 AND dependency_index = ?2",
+                    params![
+                        operation_id.as_str(),
+                        (index - 1) as i64,
+                        digest.to_ascii_lowercase(),
+                        artifact.path.to_string_lossy().to_string(),
+                        artifact.final_url,
+                        chain_json
+                    ],
+                )?;
+                if changed != 1 {
+                    return Err(DatabaseError::LegacyMigration("operation dependency record was not found".to_owned()));
+                }
+            }
+        }
+
+        let dependency_count = package.artifacts.len().saturating_sub(1);
+        for (index, signature) in package.signatures.iter().enumerate() {
+            let role = if index == 0 {
+                "PRIMARY"
+            } else if index <= dependency_count {
+                "DEPENDENCY"
+            } else {
+                "BUNDLE_INNER"
+            };
+            if !signature.verified
+                || !signature.revocation_checked
+                || signature.sha256_thumbprint.as_deref().is_none_or(str::is_empty)
+                || signature.common_name.as_deref().is_none_or(str::is_empty)
+            {
+                return Err(DatabaseError::LegacyMigration("publisher signature evidence is incomplete".to_owned()));
+            }
+            let common_name = signature.common_name.as_deref().unwrap_or_default();
+            let organization = signature.organization.as_deref().unwrap_or_default();
+            let country = signature.country.as_deref().unwrap_or_default();
+            let thumbprint = signature.sha256_thumbprint.as_deref().unwrap_or_default();
+            let detail = if signature.detail.len() > 512 {
+                &signature.detail[..512]
+            } else {
+                signature.detail.as_str()
+            };
+            transaction.execute(
+                "INSERT INTO operation_signatures (
+                    operation_id, signature_index, artifact_role, common_name, organization,
+                    country, sha256_thumbprint, revocation_checked, signature_verified, verification_detail
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, 1, ?8)",
+                params![
+                    operation_id.as_str(),
+                    index as i64,
+                    role,
+                    common_name,
+                    organization,
+                    country,
+                    thumbprint,
+                    detail
+                ],
+            )?;
+        }
+
+        let primary_signature = package.signatures.first().ok_or_else(|| {
+            DatabaseError::LegacyMigration("primary signature evidence is missing".to_owned())
+        })?;
+        let subject = format!(
+            "CN={}; O={}; C={}",
+            primary_signature.common_name.as_deref().unwrap_or_default(),
+            primary_signature.organization.as_deref().unwrap_or_default(),
+            primary_signature.country.as_deref().unwrap_or_default()
+        );
+        let thumbprint = primary_signature.sha256_thumbprint.as_deref().unwrap_or_default();
+        transaction.execute(
             "UPDATE operations
-             SET actual_sha256 = ?2,
-                 artifact_reference = ?3,
-                 signer_subject = ?4,
-                 signer_thumbprint = ?5,
-                 revocation_checked = ?6,
+             SET signer_subject = ?2,
+                 signer_thumbprint = ?3,
+                 revocation_checked = 1,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
              WHERE operation_id = ?1",
-            params![
-                operation_id.as_str(),
-                actual_sha256.to_ascii_lowercase(),
-                artifact_reference.to_string_lossy().to_string(),
-                signer_subject,
-                signer_thumbprint,
-                revocation_checked
-            ],
+            params![operation_id.as_str(), subject, thumbprint],
         )?;
-        if changed != 1 {
-            return Err(DatabaseError::LegacyMigration("operation record was not found".to_owned()));
-        }
-        Ok(())
-    }
 
-    pub fn record_dependency_verification(
-        &self,
-        operation_id: &OperationId,
-        dependency_index: usize,
-        actual_sha256: &str,
-        artifact_reference: &Path,
-        signer_thumbprint: &str,
-    ) -> DatabaseResult<()> {
-        if !valid_sha256(actual_sha256) || signer_thumbprint.len() > 128 {
-            return Err(DatabaseError::LegacyMigration(
-                "dependency verification metadata is invalid".to_owned(),
-            ));
-        }
-        let changed = self.connection.execute(
-            "UPDATE operation_dependencies
-             SET actual_sha256 = ?3,
-                 artifact_reference = ?4,
-                 signer_thumbprint = ?5,
-                 signature_verified = 1
-             WHERE operation_id = ?1 AND dependency_index = ?2",
-            params![
-                operation_id.as_str(),
-                dependency_index as i64,
-                actual_sha256.to_ascii_lowercase(),
-                artifact_reference.to_string_lossy().to_string(),
-                signer_thumbprint
-            ],
-        )?;
-        if changed != 1 {
-            return Err(DatabaseError::LegacyMigration("operation dependency record was not found".to_owned()));
-        }
-        Ok(())
-    }
-
-    pub fn record_operation_signature(
-        &self,
-        operation_id: &OperationId,
-        signature_index: usize,
-        artifact_role: &str,
-        common_name: &str,
-        organization: &str,
-        country: &str,
-        sha256_thumbprint: &str,
-        revocation_checked: bool,
-        detail: &str,
-    ) -> DatabaseResult<()> {
-        if signature_index > 8
-            || !matches!(artifact_role, "PRIMARY" | "DEPENDENCY" | "BUNDLE_INNER")
-            || common_name.len() > 256
-            || organization.len() > 256
-            || country.len() > 16
-            || sha256_thumbprint.len() > 128
-            || detail.len() > 512
-        {
-            return Err(DatabaseError::LegacyMigration("signature evidence exceeds its storage limits".to_owned()));
-        }
-        let changed = self.connection.execute(
-            "INSERT INTO operation_signatures (
-                operation_id, signature_index, artifact_role, common_name, organization,
-                country, sha256_thumbprint, revocation_checked, signature_verified, verification_detail
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, ?9)",
-            params![
-                operation_id.as_str(),
-                signature_index as i64,
-                artifact_role,
-                common_name,
-                organization,
-                country,
-                sha256_thumbprint,
-                revocation_checked,
-                detail
-            ],
-        )?;
-        if changed != 1 {
-            return Err(DatabaseError::LegacyMigration("signature evidence could not be recorded".to_owned()));
-        }
+        transaction.commit()?;
         Ok(())
     }
 
@@ -240,20 +270,7 @@ impl Database {
         Ok(())
     }
 
-    pub fn operation_state(
-        &self,
-        operation_id: &OperationId,
-    ) -> DatabaseResult<Option<OperationState>> {
-        let state = self
-            .connection
-            .query_row(
-                "SELECT state FROM operations WHERE operation_id = ?1",
-                [operation_id.as_str()],
-                |row| row.get::<_, String>(0),
-            )
-            .optional()?;
-        Ok(state.and_then(|value| OperationState::from_str(&value)))
-    }
+
 }
 
 fn insert_operation_plan(
@@ -410,6 +427,43 @@ fn insert_event(
         params![operation_id, state.as_str(), event_code, message],
     )?;
     Ok(())
+}
+
+fn bounded_redirect_chain(
+    urls: &[String],
+    final_url: &str,
+) -> DatabaseResult<String> {
+    if urls.is_empty() || urls.len() > 4 || urls.last().map(String::as_str) != Some(final_url) {
+        return Err(DatabaseError::LegacyMigration("download redirect chain is invalid".to_owned()));
+    }
+    let mut total_bytes = 0usize;
+    for value in urls {
+        if value.len() > 2048 {
+            return Err(DatabaseError::LegacyMigration("download redirect URL exceeds its limit".to_owned()));
+        }
+        total_bytes = total_bytes.saturating_add(value.len());
+        let parsed = Url::parse(value)
+            .map_err(|_| DatabaseError::LegacyMigration("download redirect URL is malformed".to_owned()))?;
+        if parsed.scheme() != "https"
+            || parsed.port_or_known_default() != Some(443)
+            || !parsed.username().is_empty()
+            || parsed.password().is_some()
+            || parsed.query().is_some()
+            || parsed.fragment().is_some()
+            || !parsed.host_str().is_some_and(|host| {
+                matches!(
+                    host,
+                    "github.com" | "release-assets.githubusercontent.com" | "objects.githubusercontent.com"
+                )
+            })
+        {
+            return Err(DatabaseError::LegacyMigration("download redirect URL is not allowlisted".to_owned()));
+        }
+    }
+    if total_bytes > 8192 {
+        return Err(DatabaseError::LegacyMigration("download redirect chain exceeds its limit".to_owned()));
+    }
+    serde_json::to_string(urls).map_err(DatabaseError::from)
 }
 
 fn valid_sha256(value: &str) -> bool {
