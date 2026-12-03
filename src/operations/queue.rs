@@ -129,12 +129,15 @@ mod tests {
         queue.enqueue(plan("b", OperationType::Install)).unwrap();
         assert_eq!(queue.queued_len(), 2);
         assert_eq!(MAX_ACTIVE_OPERATIONS, 1);
+        assert!(!queue.has_active());
+        assert_eq!(queue.begin_next().unwrap().catalog_id, "a");
         assert!(queue.has_active());
         assert_eq!(queue.active().unwrap().catalog_id, "a");
         assert_eq!(queue.begin_next().unwrap().catalog_id, "a");
-        assert_eq!(queue.begin_next().unwrap().catalog_id, "a");
-        assert!(queue.finish_active(&OperationId("a".into())).is_ok());
+        assert_eq!(queue.finish_active(&OperationId("a".into())).unwrap().catalog_id, "a");
+        assert!(!queue.has_active());
         assert_eq!(queue.begin_next().unwrap().catalog_id, "b");
+        assert!(queue.has_active());
     }
 
     #[test]
