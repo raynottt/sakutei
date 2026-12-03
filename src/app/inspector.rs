@@ -25,6 +25,7 @@ impl SakuteiApp {
         let architecture_error = self.architecture_error.as_deref();
         let release_results = &self.release_results;
         let release_in_flight = selected_id
+            .as_deref()
             .zip(native_architecture)
             .is_some_and(|(id, architecture)| self.release_worker.is_in_flight(id, architecture));
 
