@@ -11,6 +11,7 @@ mod dialogs;
 mod inspector;
 mod library_view;
 mod navigation;
+mod operations;
 mod selection;
 mod shell;
 mod state;
@@ -20,6 +21,7 @@ pub use state::SakuteiApp;
 use state::{WorkspaceLayout, WorkspaceSection};
 
 use crate::{
+    operations::{model::{OperationPlan, OperationProgress, OperationState}, worker::OperationWorker},
     catalog::{
         CATALOG_SELECTION_PREFERENCE, CatalogSearchIndex, CatalogSelectionKey, CategoryFilter,
         EntryOrigin, MAX_CATALOG_SELECTION, normalize_selection,
@@ -115,6 +117,8 @@ impl SakuteiApp {
             "Native Windows architecture could not be detected.".to_owned()
         });
         let mut release_worker = ReleaseDiscoveryWorker::spawn();
+        let operation_worker = OperationWorker::spawn()
+            .map_err(|error| format!("could not start package operation worker: {error}"))?;
         if !design_preview && let Some(architecture) = native_architecture {
             for catalog_id in ["rainmeter", "translucenttb", "windynamicdesktop"] {
                 let _ = release_worker.request(catalog_id, architecture, false);
@@ -156,6 +160,12 @@ impl SakuteiApp {
             release_results: HashMap::<String, ReleaseResolution>::new(),
             native_architecture,
             architecture_error,
+            operation_worker,
+            operation_plans: HashMap::<String, OperationPlan>::new(),
+            operation_states: HashMap::<String, OperationState>::new(),
+            operation_progress: HashMap::<String, OperationProgress>::new(),
+            operation_details: HashMap::<String, String>::new(),
+            operation_requests: HashMap::<u64, String>::new(),
         })
     }
 

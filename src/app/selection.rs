@@ -27,14 +27,11 @@ impl SakuteiApp {
             .any(|key| key.id == id && key.origin == origin)
     }
 
-    /// Persist first and only then commit the in-memory selection. On failure,
-    /// the previous in-memory value remains identical to the stored preference.
     pub(super) fn set_program_selected(&mut self, key: CatalogSelectionKey, selected: bool) {
         let current = self.selected_programs.contains(&key);
         if current == selected {
             return;
         }
-
         let candidate = match apply_selection_change(&self.selected_programs, key, selected) {
             Ok(candidate) => candidate,
             Err(_) => {
@@ -44,19 +41,13 @@ impl SakuteiApp {
                 return;
             }
         };
-
-        match self
-            .database
-            .set_preference(CATALOG_SELECTION_PREFERENCE, &candidate)
-        {
+        match self.database.set_preference(CATALOG_SELECTION_PREFERENCE, &candidate) {
             Ok(()) => {
                 self.selected_programs = candidate;
                 self.selection_count_label = format!("{} SELECTED", self.selected_programs.len());
                 self.selection_error = None;
             }
-            Err(error) => {
-                self.selection_error = Some(format!("Could not save your selection: {error}"));
-            }
+            Err(error) => self.selection_error = Some(format!("Could not save your selection: {error}")),
         }
     }
 
@@ -64,7 +55,6 @@ impl SakuteiApp {
         if !self.selection_review_open {
             return;
         }
-
         let colors = self.tokens();
         let mut is_open = self.selection_review_open;
         let mut close_requested = false;
@@ -79,78 +69,48 @@ impl SakuteiApp {
                 glass_panel_frame(colors, egui::Margin::symmetric(16, 14), colors.accent).show(
                     ui,
                     |ui| {
-                        ui.set_min_width(420.0);
+                        ui.set_min_width(560.0);
+                        ui.set_max_width(740.0);
                         ui.label(&self.selection_count_label);
                         ui.add_space(8.0);
                         ui.separator();
 
-                        if self.selected_programs.is_empty() {
+                        let selected = self.selected_programs.clone();
+                        if selected.is_empty() {
                             ui.add_space(8.0);
                             ui.label("No programs selected yet.");
                         } else {
                             egui::ScrollArea::vertical()
-                                .max_height(360.0)
+                                .max_height(560.0)
                                 .show(ui, |ui| {
-                                    for key in &self.selected_programs {
-                                        let entry = self.entry_for_selection_key(key);
+                                    for key in selected {
+                                        let entry = self.entry_for_selection_key(&key).cloned();
                                         ui.horizontal(|ui| {
                                             ui.vertical(|ui| {
-                                                if let Some(entry) = entry {
+                                                if let Some(entry) = entry.as_ref() {
                                                     ui.label(
                                                         egui::RichText::new(&entry.name)
                                                             .strong()
-                                                            .color(
-                                                                colors.text_primary.to_color32(),
-                                                            ),
+                                                            .color(colors.text_primary.to_color32()),
                                                     );
                                                     let origin = match key.origin {
-                                                        EntryOrigin::BundledSuggested => {
-                                                            "SUGGESTED"
-                                                        }
+                                                        EntryOrigin::BundledSuggested => "SUGGESTED",
                                                         EntryOrigin::UserOwned => "USER PROGRAM",
                                                     };
-                                                    let category = entry
-                                                        .category_id
-                                                        .map_or("Uncategorized", |value| {
-                                                            value.display_name()
-                                                        });
-                                                    ui.horizontal(|ui| {
-                                                        ui.label(
-                                                            egui::RichText::new(origin)
-                                                                .size(10.5)
-                                                                .color(
-                                                                    colors.text_muted.to_color32(),
-                                                                ),
-                                                        );
-                                                        ui.label(
-                                                            egui::RichText::new("·")
-                                                                .size(10.5)
-                                                                .color(
-                                                                    colors.text_muted.to_color32(),
-                                                                ),
-                                                        );
-                                                        ui.label(
-                                                            egui::RichText::new(category)
-                                                                .size(10.5)
-                                                                .color(
-                                                                    colors.text_muted.to_color32(),
-                                                                ),
-                                                        );
-                                                    });
+                                                    let category = entry.category_id.map_or(
+                                                        "Uncategorized",
+                                                        |value| value.display_name(),
+                                                    );
+                                                    ui.label(
+                                                        egui::RichText::new(format!("{origin} · {category}"))
+                                                            .small()
+                                                            .color(colors.text_muted.to_color32()),
+                                                    );
                                                 } else {
-                                                    ui.label(
-                                                        egui::RichText::new(&key.id)
-                                                            .strong()
-                                                            .color(colors.error.to_color32()),
-                                                    );
-                                                    ui.label(
-                                                        egui::RichText::new(
-                                                            "Saved item is no longer available.",
-                                                        )
-                                                        .size(10.5)
-                                                        .color(colors.text_muted.to_color32()),
-                                                    );
+                                                    ui.colored_label(colors.error.to_color32(), format!("{} — saved item is unavailable", key.id));
                                                 }
+                                                ui.add_space(4.0);
+                                                self.draw_operation_actions(ui, &key, colors);
                                             });
                                             ui.with_layout(
                                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -161,7 +121,7 @@ impl SakuteiApp {
                                                 },
                                             );
                                         });
-                                        ui.add_space(7.0);
+                                        ui.add_space(8.0);
                                         ui.separator();
                                     }
                                 });
@@ -171,13 +131,12 @@ impl SakuteiApp {
                             ui.add_space(8.0);
                             ui.colored_label(colors.error.to_color32(), error);
                         }
-
                         ui.add_space(10.0);
                         ui.label(
                             egui::RichText::new(
-                                "Installation integrations are not implemented in this milestone.",
+                                "This stage downloads and verifies packages only. No installer is executed and no system configuration is modified.",
                             )
-                            .size(10.5)
+                            .small()
                             .color(colors.text_muted.to_color32()),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -191,6 +150,10 @@ impl SakuteiApp {
 
         self.selection_review_open = is_open && !close_requested;
         if let Some(key) = remove_key {
+            self.operation_worker.discard_unconfirmed_plan(&key.id);
+            self.operation_plans.remove(&key.id);
+            self.operation_states.remove(&key.id);
+            self.operation_progress.retain(|_, progress| progress.operation_id.0.as_str() != key.id.as_str());
             self.set_program_selected(key, false);
         }
     }
