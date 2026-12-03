@@ -199,65 +199,53 @@ pub struct OperationPlan {
 
 impl OperationPlan {
     pub fn computed_fingerprint(&self) -> String {
-        let mut hasher = Sha256::new();
-        let mut add = |value: &str| {
+        fn add(hasher: &mut Sha256, value: &[u8]) {
             hasher.update((value.len() as u64).to_le_bytes());
-            hasher.update(value.as_bytes());
-        };
-        for value in [
-            self.catalog_id.as_str(),
-            self.publisher.as_str(),
-            self.canonical_source.as_str(),
-            self.repository_owner.as_str(),
-            self.repository_name.as_str(),
-            &self.repository_id.to_string(),
-            self.release_tag.as_str(),
-            self.version.as_str(),
-            self.release_published_at.as_str(),
-            &self.metadata_retrieved_at.to_string(),
-            self.native_architecture.display_name(),
-            self.package_format.display_name(),
-            self.primary_asset.asset_name.as_str(),
-            self.primary_asset.exact_url.as_str(),
-            &self.primary_asset.size_bytes.to_string(),
-            self.primary_asset.expected_sha256.as_str(),
-            self.primary_asset.digest_source.as_str(),
-            &self.install_scope,
-            if self.elevation_required { "elevated" } else { "user" },
-        ] {
-            add(value);
+            hasher.update(value);
         }
-        match &self.primary_asset.expected_signer {
-            ExpectedSignerPolicy::ExactSubject { common_name, organization, country } => {
-                add("signer:exact");
-                add(common_name);
-                add(organization.as_deref().unwrap_or_default());
-                add(country.as_deref().unwrap_or_default());
-            }
-            ExpectedSignerPolicy::Unresolved { reason } => {
-                add("signer:unresolved");
-                add(reason);
-            }
-        }
+
+        let mut hasher = Sha256::new();
+        add(&mut hasher, self.catalog_id.as_bytes());
+        add(&mut hasher, self.publisher.as_bytes());
+        add(&mut hasher, self.canonical_source.as_bytes());
+        add(&mut hasher, self.repository_owner.as_bytes());
+        add(&mut hasher, self.repository_name.as_bytes());
+        add(&mut hasher, &self.repository_id.to_le_bytes());
+        add(&mut hasher, self.release_tag.as_bytes());
+        add(&mut hasher, self.version.as_bytes());
+        add(&mut hasher, self.release_published_at.as_bytes());
+        add(&mut hasher, &self.metadata_retrieved_at.to_le_bytes());
+        add(&mut hasher, self.native_architecture.display_name().as_bytes());
+        add(&mut hasher, self.package_format.display_name().as_bytes());
+        add(&mut hasher, self.primary_asset.asset_name.as_bytes());
+        add(&mut hasher, self.primary_asset.exact_url.as_bytes());
+        add(&mut hasher, &self.primary_asset.size_bytes.to_le_bytes());
+        add(&mut hasher, self.primary_asset.expected_sha256.as_bytes());
+        add(&mut hasher, self.primary_asset.digest_source.as_bytes());
+        add(&mut hasher, self.install_scope.as_bytes());
+        add(&mut hasher, &[u8::from(self.elevation_required)]);
+        add(&mut hasher, &[u8::from(self.force_update_from_any_version)]);
+        add_signer(&mut hasher, &self.primary_asset.expected_signer);
         for dependency in &self.dependencies {
-            add(dependency.identity.name.as_str());
-            add(dependency.identity.publisher.as_str());
-            add(dependency.identity.version.as_str());
-            add(dependency.architecture.display_name());
-            add(dependency.asset.asset_name.as_str());
-            add(dependency.asset.exact_url.as_str());
-            add(&dependency.asset.size_bytes.to_string());
-            add(dependency.asset.expected_sha256.as_str());
-            add(dependency.asset.digest_source.as_str());
+            add(&mut hasher, dependency.identity.name.as_bytes());
+            add(&mut hasher, dependency.identity.publisher.as_bytes());
+            add(&mut hasher, dependency.identity.version.as_bytes());
+            add(&mut hasher, dependency.architecture.display_name().as_bytes());
+            add(&mut hasher, dependency.asset.asset_name.as_bytes());
+            add(&mut hasher, dependency.asset.exact_url.as_bytes());
+            add(&mut hasher, &dependency.asset.size_bytes.to_le_bytes());
+            add(&mut hasher, dependency.asset.expected_sha256.as_bytes());
+            add(&mut hasher, dependency.asset.digest_source.as_bytes());
+            add_signer(&mut hasher, &dependency.asset.expected_signer);
         }
         format!("{:x}", hasher.finalize())
     }
 
     pub fn is_installable_candidate(&self) -> bool {
-        !matches!(self.primary_asset.expected_signer, ExpectedSignerPolicy::Unresolved { .. })
+        !matches!(&self.primary_asset.expected_signer, ExpectedSignerPolicy::Unresolved { .. })
             && self.dependencies.iter().all(|dependency| {
                 !matches!(
-                    dependency.asset.expected_signer,
+                    &dependency.asset.expected_signer,
                     ExpectedSignerPolicy::Unresolved { .. }
                 )
             })
@@ -269,6 +257,25 @@ impl OperationPlan {
             .try_fold(self.primary_asset.size_bytes, |total, dependency| {
                 total.checked_add(dependency.asset.size_bytes)
             })
+    }
+}
+
+fn add_signer(hasher: &mut Sha256, signer: &ExpectedSignerPolicy) {
+    match signer {
+        ExpectedSignerPolicy::ExactSubject {
+            common_name,
+            organization,
+            country,
+        } => {
+            hasher.update(b"signer:exact");
+            hasher.update(common_name.as_bytes());
+            hasher.update(organization.as_deref().unwrap_or_default().as_bytes());
+            hasher.update(country.as_deref().unwrap_or_default().as_bytes());
+        }
+        ExpectedSignerPolicy::Unresolved { reason } => {
+            hasher.update(b"signer:unresolved");
+            hasher.update(reason.as_bytes());
+        }
     }
 }
 

@@ -6,6 +6,7 @@ on:
       - main
       - stage-03-final-glass
       - stage-07-5-release-discovery
+      - stage-08-reviewable-operations
     paths:
       - "Cargo.toml"
       - "Cargo.lock"

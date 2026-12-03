@@ -326,7 +326,7 @@ fn filename_from_url(url: &str) -> Option<String> {
         || filename.is_empty()
         || filename == "."
         || filename == ".."
-        || filename.contains(['\\', '/', ':', '@'])
+        || filename.chars().any(|character| matches!(character, '\\' | '/' | ':' | '@'))
     {
         return None;
     }
@@ -343,6 +343,49 @@ mod tests {
             ReleaseAsset, ReleaseMetadata,
         },
     };
+
+    fn ttb_dependencies() -> Vec<crate::integrations::model::PackageDependency> {
+        let microsoft = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
+        [
+            ("Microsoft.VCLibs.140.00.UWPDesktop", "14.0.33728.0", "x64", "vclibs-desktop-x64.appx", "2024.3"),
+            ("Microsoft.VCLibs.140.00.UWPDesktop", "14.0.33728.0", "arm64", "vclibs-desktop-arm64.appx", "2024.3"),
+            ("Microsoft.VCLibs.140.00", "14.0.33519.0", "x64", "vclibs-uwp-x64.appx", "2024.3"),
+            ("Microsoft.VCLibs.140.00", "14.0.33519.0", "arm64", "vclibs-uwp-arm64.appx", "2024.3"),
+            ("Microsoft.UI.Xaml.2.8", "8.2501.31001.0", "x64", "winui-x64.appx", "2026.1"),
+            ("Microsoft.UI.Xaml.2.8", "8.2501.31001.0", "arm64", "winui-arm64.appx", "2026.1"),
+        ]
+        .into_iter()
+        .map(|(name, version, architecture, filename, tag)| {
+            crate::integrations::model::PackageDependency {
+                name: name.into(),
+                publisher: microsoft.into(),
+                version: version.into(),
+                processor_architecture: architecture.into(),
+                package_uri: format!("https://github.com/TranslucentTB/TranslucentTB/releases/download/{tag}/{filename}"),
+            }
+        })
+        .collect()
+    }
+
+    fn resolved_ttb_dependencies(id: &str) -> Vec<ResolvedDependencyAsset> {
+        if id != "translucenttb" {
+            return Vec::new();
+        }
+        ttb_dependencies()
+            .into_iter()
+            .filter(|dependency| dependency.processor_architecture == "x64")
+            .map(|dependency| {
+                let tag = dependency.package_uri.split("/download/").nth(1).unwrap().split('/').next().unwrap();
+                ResolvedDependencyAsset {
+                    package_uri: dependency.package_uri.clone(),
+                    asset_name: filename_from_url(&dependency.package_uri).unwrap(),
+                    size_bytes: 4096,
+                    sha256: "b".repeat(64),
+                    digest_source: format!("https://api.github.com/repos/TranslucentTB/TranslucentTB/releases/tags/{tag}"),
+                }
+            })
+            .collect()
+    }
 
     fn test_entry(id: &str) -> CatalogEntry {
         CatalogEntry {
@@ -377,10 +420,10 @@ mod tests {
                 asset: ReleaseAsset { name: name.into(), size: 4096, download_url: asset_url, content_type: "application/octet-stream".into(), digest: Some(format!("sha256:{}", "a".repeat(64))) },
                 format, architecture, asset_architecture: architecture, identity: identity.clone(),
                 integrity: IntegrityMetadata { algorithm: "SHA-256".into(), value: "a".repeat(64), source_url: format!("https://api.github.com/repos/{owner}/{repository}/releases?per_page=100"), retrieved_at_epoch: 100, release_id: 1, asset_name: name.into() },
-                dependencies: if id == "translucenttb" { vec![] } else { vec![] },
+                dependencies: if id == "translucenttb" { ttb_dependencies() } else { vec![] },
                 force_update_from_any_version: false,
             }),
-            appinstaller: if id == "translucenttb" { Some(AppInstallerMetadata { manifest_uri: String::new(), package_uri: String::new(), identity: identity.unwrap(), dependencies: vec![], force_update_from_any_version: false }) } else { None },
+            appinstaller: if id == "translucenttb" { Some(AppInstallerMetadata { manifest_uri: String::new(), package_uri: String::new(), identity: identity.unwrap(), dependencies: if id == "translucenttb" { ttb_dependencies() } else { vec![] }, force_update_from_any_version: false }) } else { None },
             last_checked_at: Some(100), error: None,
         }
     }
@@ -393,7 +436,7 @@ mod tests {
                 if id == "translucenttb" { PackageArchitecture::X64 } else { PackageArchitecture::X64 },
             );
             assert!(build_install_plan(
-                &test_entry(id), &resolution, PackageArchitecture::X64, OperationId::new(), &[]
+                &test_entry(id), &resolution, PackageArchitecture::X64, OperationId::new(), &resolved_ttb_dependencies(id)
             ).is_ok());
         }
         for id in ["seelen-ui", "windhawk", "oyenza-studio", "snowhush", "nilesoft-shell", "skydimo", "hyperhdr", "crest-dynamic-island", "uwidgets", "lively-wallpaper"] {
@@ -434,7 +477,7 @@ mod tests {
             &[],
         ).unwrap();
         assert!(!rainmeter.is_installable_candidate());
-        assert!(!rainmeter.elevation_required == false);
+        assert!(rainmeter.elevation_required);
         let windynamicdesktop = build_install_plan(
             &test_entry("windynamicdesktop"),
             &fresh_resolution("windynamicdesktop", PackageArchitecture::X64),
