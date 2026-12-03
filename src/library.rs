@@ -126,9 +126,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bundled_catalog_keeps_all_twelve_existing_suggestions_and_stable_ids() {
+    fn bundled_catalog_keeps_existing_suggestions_and_stable_ids() {
         let entries = bundled_entries().expect("bundled catalog must be valid");
-        assert_eq!(entries.len(), 12);
+        assert_eq!(entries.len(), 13);
 
         let mut ids = HashSet::new();
         for entry in &entries {
@@ -153,6 +153,7 @@ mod tests {
             "rainmeter",
             "lively-wallpaper",
             "translucenttb",
+            "windynamicdesktop",
         ] {
             assert!(ids.contains(expected), "missing bundled ID: {expected}");
         }
