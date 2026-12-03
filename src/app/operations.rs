@@ -381,13 +381,17 @@ impl SakuteiApp {
                 operation_row(ui, "Publisher", &plan.publisher, colors);
                 operation_row(ui, "Official source", &plan.canonical_source, colors);
                 operation_row(ui, "Repository ID", &plan.repository_id.to_string(), colors);
-                operation_row(ui, "Release", &format!("{} ({})", plan.release_tag, plan.version), colors);
+                operation_row(ui, "Repository", &format!("{}/{} · ID {}", plan.repository_owner, plan.repository_name, plan.repository_id), colors);
+                operation_row(ui, "Release", &format!("{} ({}) · ID {}", plan.release_tag, plan.version, plan.release_id), colors);
                 operation_row(ui, "Published", &plan.release_published_at, colors);
+                operation_row(ui, "Metadata retrieved (Unix epoch)", &plan.metadata_retrieved_at.to_string(), colors);
                 operation_row(ui, "Architecture", plan.native_architecture.display_name(), colors);
                 operation_row(ui, "Asset", &plan.primary_asset.asset_name, colors);
+                operation_row(ui, "Asset URL", &plan.primary_asset.exact_url, colors);
                 operation_row(ui, "Package type", plan.package_format.display_name(), colors);
                 operation_row(ui, "Download size", &format_bytes(plan.total_download_bytes().unwrap_or(u64::MAX)), colors);
                 operation_row(ui, "Expected SHA-256", &plan.primary_asset.expected_sha256, colors);
+                operation_row(ui, "Digest provenance", &plan.primary_asset.digest_source, colors);
                 let signer = match &plan.primary_asset.expected_signer {
                     ExpectedSignerPolicy::ExactSubject { common_name, organization, country } => {
                         format!("CN={common_name}; O={}; C={}", organization.as_deref().unwrap_or("not pinned"), country.as_deref().unwrap_or("not pinned"))
@@ -395,6 +399,14 @@ impl SakuteiApp {
                     ExpectedSignerPolicy::Unresolved { reason } => format!("UNRESOLVED — {reason}"),
                 };
                 operation_row(ui, "Expected signer", &signer, colors);
+                if let Some(identity) = plan.package_identity.as_ref() {
+                    operation_row(
+                        ui,
+                        "Package identity",
+                        &format!("{} · {} · {}", identity.name, identity.publisher, identity.version),
+                        colors,
+                    );
+                }
                 operation_row(ui, "Installation scope", &plan.install_scope, colors);
                 operation_row(ui, "Elevation in later install stage", if plan.elevation_required { "Required" } else { "Not expected" }, colors);
             });
@@ -402,15 +414,34 @@ impl SakuteiApp {
             ui.label(egui::RichText::new("Required verified dependencies").strong());
             for dependency in &plan.dependencies {
                 ui.label(format!(
-                    "{} {} — {} — {} — {} bytes — SHA-256 {}",
+                    "{} {} — {} — {} — {} bytes",
                     dependency.identity.name,
                     dependency.identity.version,
                     dependency.identity.publisher,
                     dependency.architecture.display_name(),
-                    dependency.asset.size_bytes,
-                    dependency.asset.expected_sha256
+                    dependency.asset.size_bytes
                 ));
+                ui.label(egui::RichText::new(format!(
+                    "Asset: {} · SHA-256 {}",
+                    dependency.asset.asset_name,
+                    dependency.asset.expected_sha256
+                )).small().color(colors.text_secondary.to_color32()));
                 ui.label(egui::RichText::new(dependency.asset.exact_url.as_str()).small().color(colors.text_muted.to_color32()));
+                ui.label(egui::RichText::new(format!(
+                    "Digest provenance: {}",
+                    dependency.asset.digest_source
+                )).small().color(colors.text_muted.to_color32()));
+                let signer = match &dependency.asset.expected_signer {
+                    ExpectedSignerPolicy::ExactSubject { common_name, organization, country } => {
+                        format!(
+                            "Expected signer: CN={common_name}; O={}; C={}",
+                            organization.as_deref().unwrap_or("not pinned"),
+                            country.as_deref().unwrap_or("not pinned")
+                        )
+                    }
+                    ExpectedSignerPolicy::Unresolved { reason } => format!("Expected signer UNRESOLVED: {reason}"),
+                };
+                ui.label(egui::RichText::new(signer).small().color(colors.text_muted.to_color32()));
             }
         }
         for effect in &plan.known_system_effects {
