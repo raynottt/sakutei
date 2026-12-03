@@ -164,4 +164,29 @@ mod tests {
         let third_arch = worker.request("user-defined", PackageArchitecture::X86, false);
         assert!(third_arch);
     }
+
+    #[test]
+    fn worker_delivers_results_without_blocking_and_clears_pending_keys() {
+        let mut worker = ReleaseDiscoveryWorker::spawn();
+        assert!(worker.request(
+            "not-a-bundled-integration",
+            PackageArchitecture::X64,
+            true,
+        ));
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let result = loop {
+            let results = worker.poll();
+            if let Some(result) = results.into_iter().next() {
+                break result;
+            }
+            assert!(std::time::Instant::now() < deadline, "worker result was not delivered");
+            thread::sleep(std::time::Duration::from_millis(5));
+        };
+
+        assert_eq!(result.catalog_id, "not-a-bundled-integration");
+        assert_eq!(result.error, Some(IntegrationError::UnknownIntegration));
+        assert!(!worker.has_pending());
+    }
+
 }

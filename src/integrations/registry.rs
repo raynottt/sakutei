@@ -95,13 +95,17 @@ impl IntegrationRegistry {
         }
 
         for entry in entries.values() {
-            match (entry.classification, entry.source.is_some()) {
-                (IntegrationClassification::HoldForReview, false) => {}
-                (IntegrationClassification::HoldForReview, true) => {
-                    return Err(IntegrationError::UnknownSource);
+            let expected_classification = match entry.catalog_id.as_str() {
+                "rainmeter" => Some(IntegrationClassification::AutoInstallWithElevation),
+                "translucenttb" | "windynamicdesktop" => {
+                    Some(IntegrationClassification::AutoInstallSupported)
                 }
-                (_, true) => {}
-                (_, false) => return Err(IntegrationError::UnknownSource),
+                _ => None,
+            };
+            match (expected_classification, entry.classification, entry.source.is_some()) {
+                (Some(expected), actual, true) if expected == actual => {}
+                (None, IntegrationClassification::HoldForReview, false) => {}
+                _ => return Err(IntegrationError::UnknownSource),
             }
         }
 
@@ -174,7 +178,7 @@ mod tests {
         let missing = raw.replace("\"owner\":\"rainmeter\",", "");
         assert!(IntegrationRegistry::parse(&missing).is_err());
 
-        let invalid_id = raw.replace("\"repository_id\": 3887375", "\"repository_id\": 0");
+        let invalid_id = raw.replace("\"repository_id\":3887375", "\"repository_id\":0");
         assert!(IntegrationRegistry::parse(&invalid_id).is_err());
     }
 
@@ -195,4 +199,13 @@ mod tests {
         );
         assert!(IntegrationRegistry::parse(&raw).is_err());
     }
+    #[test]
+    fn non_approved_catalog_ids_cannot_become_resolvable_sources() {
+        let raw = valid_registry();
+        let source = "\"source\":{\"kind\":\"github_releases\",\"owner\":\"rainmeter\",\"repository\":\"rainmeter\",\"repository_id\":3887375,\"release_endpoint\":\"https://api.github.com/repos/rainmeter/rainmeter/releases?per_page=100\",\"asset_policy\":{\"kind\":\"rainmeter_installer\",\"supported_architectures\":[\"x86\",\"x64\"]},\"appinstaller_feed\":null}";
+        let invalid = raw.replacen("\"source\":null", source, 1)
+            .replacen("\"catalog_id\":\"seelen-ui\",\"classification\":\"HOLD_FOR_REVIEW\"", "\"catalog_id\":\"seelen-ui\",\"classification\":\"AUTO_INSTALL_SUPPORTED\"", 1);
+        assert!(IntegrationRegistry::parse(&invalid).is_err());
+    }
+
 }

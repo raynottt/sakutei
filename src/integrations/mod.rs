@@ -14,10 +14,15 @@ pub use worker::ReleaseDiscoveryWorker;
 pub fn detect_native_architecture() -> Result<PackageArchitecture, IntegrationError> {
     #[cfg(windows)]
     {
-        let native = std::env::var("PROCESSOR_ARCHITEW6432")
-            .ok()
-            .or_else(|| std::env::var("PROCESSOR_ARCHITECTURE").ok())
-            .ok_or(IntegrationError::UnknownArchitecture)?;
+        use winreg::{RegKey, enums::HKEY_LOCAL_MACHINE};
+
+        let machine = RegKey::predef(HKEY_LOCAL_MACHINE);
+        let environment = machine
+            .open_subkey(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
+            .map_err(|_| IntegrationError::UnknownArchitecture)?;
+        let native: String = environment
+            .get_value("PROCESSOR_ARCHITECTURE")
+            .map_err(|_| IntegrationError::UnknownArchitecture)?;
         architecture_from_name(&native)
     }
 

@@ -143,22 +143,13 @@ impl HttpTransport for ReqwestTransport {
                     validators: next_validators,
                 });
             }
-            if status == StatusCode::FORBIDDEN || status == StatusCode::TOO_MANY_REQUESTS {
-                return Err(IntegrationError::RateLimited);
-            }
-            if status == StatusCode::NOT_FOUND {
-                return Err(IntegrationError::ReleaseNotFound);
-            }
             if status.is_server_error() {
                 if attempt + 1 < MAX_ATTEMPTS {
                     thread::sleep(Duration::from_millis(250));
                     continue;
                 }
-                return Err(IntegrationError::HttpError);
             }
-            if status != StatusCode::OK {
-                return Err(IntegrationError::HttpError);
-            }
+            classify_http_status(status)?;
 
             let mut bytes = Vec::new();
             response

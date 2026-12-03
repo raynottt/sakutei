@@ -289,6 +289,7 @@ mod tests {
     struct FakeTransport {
         responses: Arc<Mutex<Vec<Result<HttpResponse, IntegrationError>>>>,
         requests: Arc<Mutex<Vec<String>>>,
+        validators_seen: Arc<Mutex<Vec<HttpValidators>>>,
     }
 
     impl FakeTransport {
@@ -296,17 +297,23 @@ mod tests {
             Self {
                 responses: Arc::new(Mutex::new(responses)),
                 requests: Arc::new(Mutex::new(Vec::new())),
+                validators_seen: Arc::new(Mutex::new(Vec::new())),
             }
         }
 
         fn count(&self) -> usize {
             self.requests.lock().unwrap().len()
         }
+
+        fn validators_seen(&self) -> Vec<HttpValidators> {
+            self.validators_seen.lock().unwrap().clone()
+        }
     }
 
     impl HttpTransport for FakeTransport {
-        fn get(&self, url: &str, _validators: &HttpValidators) -> Result<HttpResponse, IntegrationError> {
+        fn get(&self, url: &str, validators: &HttpValidators) -> Result<HttpResponse, IntegrationError> {
             self.requests.lock().unwrap().push(url.to_owned());
+            self.validators_seen.lock().unwrap().push(validators.clone());
             self.responses.lock().unwrap().remove(0)
         }
     }
@@ -409,6 +416,12 @@ mod tests {
         assert_eq!(first.status, ReleaseResolutionStatus::Fresh);
         assert_eq!(second.status, ReleaseResolutionStatus::Fresh);
         assert_eq!(second.release.as_ref().unwrap().tag, "v4.5.28.3936");
+        let validators = transport.validators_seen();
+        assert_eq!(validators[3].etag.as_deref(), Some("\"fixture-etag\""));
+        assert_eq!(
+            validators[3].last_modified.as_deref(),
+            Some("Wed, 02 Dec 2026 12:00:00 GMT")
+        );
     }
 
     #[test]

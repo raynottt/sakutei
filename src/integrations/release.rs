@@ -234,7 +234,11 @@ pub fn select_package_candidate(
             _ => return Err(IntegrationError::UnknownSource),
         };
 
-    if !asset.download_url.starts_with("https://github.com/")
+    let expected_asset_prefix = format!(
+        "https://github.com/{}/{}/releases/download/{}/",
+        source.owner, source.repository, release.tag
+    );
+    if !asset.download_url.starts_with(&expected_asset_prefix)
         || asset.download_url.contains('@')
     {
         return Err(IntegrationError::InvalidReleaseMetadata);
@@ -426,13 +430,19 @@ fn parse_numeric_version(value: &str) -> Option<Vec<u64>> {
 }
 
 fn same_major_minor(left: &str, right: &str) -> bool {
-    let Some(left) = parse_numeric_version(left) else {
+    let Some(mut left) = parse_numeric_version(left) else {
         return false;
     };
-    let Some(right) = parse_numeric_version(right) else {
+    let Some(mut right) = parse_numeric_version(right) else {
         return false;
     };
-    left.first() == right.first() && left.get(1) == right.get(1)
+    while left.len() > 2 && left.last() == Some(&0) {
+        left.pop();
+    }
+    while right.len() > 2 && right.last() == Some(&0) {
+        right.pop();
+    }
+    left == right
 }
 
 fn is_single_filename(value: &str) -> bool {
@@ -658,6 +668,15 @@ mod tests {
     }
 
     #[test]
+    fn appinstaller_version_must_match_full_release_version_after_zero_padding() {
+        assert!(same_major_minor("2026.4.0.0", "2026.4"));
+        assert!(same_major_minor("2026.4", "2026.4.0.0"));
+        assert!(same_major_minor("5.7.0.0", "5.7"));
+        assert!(!same_major_minor("2026.4.99.0", "2026.4"));
+        assert!(!same_major_minor("2026.5.0.0", "2026.4"));
+    }
+
+    #[test]
     fn malformed_timestamps_are_rejected() {
         assert!(!is_rfc3339_timestamp("2026-02-30T12:00:00Z"));
         assert!(!is_rfc3339_timestamp("not-a-date"));
@@ -715,12 +734,53 @@ mod tests {
             updated_at: "2026-11-25T23:53:55Z".into(),
             retrieved_at_epoch: 1,
             release_id: 1,
-            assets: Vec::new(),
+            assets: vec![ReleaseAsset {
+                name: "bundle.msixbundle".to_owned(),
+                size: 4096,
+                download_url: "https://github.com/TranslucentTB/TranslucentTB/releases/download/2026.4/bundle.msixbundle".to_owned(),
+                content_type: "application/octet-stream".to_owned(),
+                digest: Some(format!("sha256:{}", "b".repeat(64))),
+            }],
         };
         let parsed = parse_appinstaller_feed(xml.as_bytes(), &feed, &release).unwrap();
         assert_eq!(parsed.identity.name, feed.package_name);
         assert!(parsed.force_update_from_any_version);
         assert_eq!(parsed.dependencies.len(), 6);
+
+        let mut source = fixture_source(
+            "TranslucentTB",
+            "TranslucentTB",
+            AssetPolicy::TranslucentTbBundle {
+                supported_architectures: vec!["x64".into(), "arm64".into()],
+                bundle_asset: "bundle.msixbundle".into(),
+            },
+        );
+        source.appinstaller_feed = Some(feed.clone());
+        for architecture in [PackageArchitecture::X64, PackageArchitecture::Arm64] {
+            let candidate = select_package_candidate(
+                "translucenttb",
+                &source,
+                &release,
+                architecture,
+                Some(&parsed),
+            )
+            .unwrap();
+            assert_eq!(candidate.asset.name, "bundle.msixbundle");
+            assert_eq!(candidate.identity.as_ref().unwrap().publisher, feed.publisher);
+            assert_eq!(candidate.dependencies.len(), 6);
+            assert!(candidate.force_update_from_any_version);
+        }
+        assert_eq!(
+            select_package_candidate(
+                "translucenttb",
+                &source,
+                &release,
+                PackageArchitecture::X86,
+                Some(&parsed),
+            )
+            .unwrap_err(),
+            IntegrationError::UnsupportedArchitecture
+        );
         assert!(parse_appinstaller_feed(
             xml.replace("CN=04797BBC-C7BB-462F-9B66-331C81E27C0E", "CN=Unexpected")
                 .as_bytes(),
@@ -728,4 +788,175 @@ mod tests {
             &release
         ).is_err());
     }
+
+    fn fixture_source(owner: &str, repository: &str, policy: AssetPolicy) -> GitHubSource {
+        GitHubSource {
+            kind: "github_releases".to_owned(),
+            owner: owner.to_owned(),
+            repository: repository.to_owned(),
+            repository_id: 7,
+            release_endpoint: format!(
+                "https://api.github.com/repos/{owner}/{repository}/releases?per_page=100"
+            ),
+            asset_policy: policy,
+            appinstaller_feed: None,
+        }
+    }
+
+    fn fixture_release(version: &str, tag: &str, assets: Vec<ReleaseAsset>) -> ReleaseMetadata {
+        ReleaseMetadata {
+            tag: tag.to_owned(),
+            version: version.to_owned(),
+            release_url: format!("https://github.com/fixture/fixture/releases/tag/{tag}"),
+            created_at: "2026-01-01T00:00:00Z".to_owned(),
+            published_at: "2026-01-01T00:00:00Z".to_owned(),
+            updated_at: "2026-01-01T00:00:00Z".to_owned(),
+            retrieved_at_epoch: 1_800_000_000,
+            release_id: 7,
+            assets,
+        }
+    }
+
+    fn fixture_asset(repository: &str, tag: &str, name: &str) -> ReleaseAsset {
+        ReleaseAsset {
+            name: name.to_owned(),
+            size: 1024,
+            download_url: format!(
+                "https://github.com/{repository}/releases/download/{tag}/{name}"
+            ),
+            content_type: "application/octet-stream".to_owned(),
+            digest: Some(format!("sha256:{}", "a".repeat(64))),
+        }
+    }
+
+    #[test]
+    fn windynamicdesktop_selects_only_the_exact_setup_for_each_native_architecture() {
+        let source = fixture_source("t1m0thyj", "WinDynamicDesktop", AssetPolicy::WinDynamicDesktopSetup {
+            supported_architectures: vec!["x86".into(), "x64".into(), "arm64".into()],
+        });
+        let assets = ["x86", "x64", "arm64"]
+            .into_iter()
+            .map(|arch| {
+                fixture_asset(
+                    "t1m0thyj/WinDynamicDesktop",
+                    "v5.7.0",
+                    &format!("WinDynamicDesktop_5.7.0_{arch}_Setup.exe"),
+                )
+            })
+            .collect::<Vec<_>>();
+        let release = fixture_release("5.7.0", "v5.7.0", assets);
+
+        for (architecture, expected) in [
+            (PackageArchitecture::X86, "WinDynamicDesktop_5.7.0_x86_Setup.exe"),
+            (PackageArchitecture::X64, "WinDynamicDesktop_5.7.0_x64_Setup.exe"),
+            (PackageArchitecture::Arm64, "WinDynamicDesktop_5.7.0_arm64_Setup.exe"),
+        ] {
+            let candidate = select_package_candidate(
+                "windynamicdesktop",
+                &source,
+                &release,
+                architecture,
+                None,
+            )
+            .unwrap();
+            assert_eq!(candidate.asset.name, expected);
+            assert_eq!(candidate.architecture, architecture);
+        }
+    }
+
+    #[test]
+    fn windynamicdesktop_never_falls_back_to_portable_or_source_archives() {
+        let source = fixture_source("t1m0thyj", "WinDynamicDesktop", AssetPolicy::WinDynamicDesktopSetup {
+            supported_architectures: vec!["x86".into(), "x64".into(), "arm64".into()],
+        });
+        let release = fixture_release(
+            "5.7.0",
+            "v5.7.0",
+            vec![
+                fixture_asset(
+                    "t1m0thyj/WinDynamicDesktop",
+                    "v5.7.0",
+                    "WinDynamicDesktop_5.7.0_x64_Portable.exe",
+                ),
+                fixture_asset(
+                    "t1m0thyj/WinDynamicDesktop",
+                    "v5.7.0",
+                    "source.zip",
+                ),
+            ],
+        );
+        assert_eq!(
+            select_package_candidate(
+                "windynamicdesktop",
+                &source,
+                &release,
+                PackageArchitecture::X64,
+                None,
+            )
+            .unwrap_err(),
+            IntegrationError::NoMatchingAsset
+        );
+    }
+
+    #[test]
+    fn rainmeter_supports_only_reviewed_x86_and_x64_installer_assets() {
+        let source = fixture_source("rainmeter", "rainmeter", AssetPolicy::RainmeterInstaller {
+            supported_architectures: vec!["x86".into(), "x64".into()],
+        });
+        let release = fixture_release(
+            "4.5.28",
+            "v4.5.28.3936",
+            vec![fixture_asset(
+                "rainmeter/rainmeter",
+                "v4.5.28.3936",
+                "Rainmeter-4.5.28.exe",
+            )],
+        );
+        for architecture in [PackageArchitecture::X86, PackageArchitecture::X64] {
+            assert_eq!(
+                select_package_candidate("rainmeter", &source, &release, architecture, None)
+                    .unwrap()
+                    .asset
+                    .name,
+                "Rainmeter-4.5.28.exe"
+            );
+        }
+        assert_eq!(
+            select_package_candidate(
+                "rainmeter",
+                &source,
+                &release,
+                PackageArchitecture::Arm64,
+                None,
+            )
+            .unwrap_err(),
+            IntegrationError::UnsupportedArchitecture
+        );
+    }
+
+    #[test]
+    fn sha256_is_required_and_source_archives_are_not_candidates() {
+        let source = fixture_source("rainmeter", "rainmeter", AssetPolicy::RainmeterInstaller {
+            supported_architectures: vec!["x86".into(), "x64".into()],
+        });
+        let mut no_digest = fixture_asset(
+            "rainmeter/rainmeter",
+            "v4.5.28.3936",
+            "Rainmeter-4.5.28.exe",
+        );
+        no_digest.digest = None;
+        let release = fixture_release("4.5.28", "v4.5.28.3936", vec![no_digest]);
+        assert_eq!(
+            select_package_candidate(
+                "rainmeter",
+                &source,
+                &release,
+                PackageArchitecture::X64,
+                None,
+            )
+            .unwrap_err(),
+            IntegrationError::InvalidIntegrityMetadata
+        );
+    }
+
 }
