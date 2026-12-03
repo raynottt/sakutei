@@ -2,7 +2,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::atomic::AtomicBool,
+    sync::atomic::AtomicU8,
     thread,
     time::Duration,
 };
@@ -40,7 +40,7 @@ pub struct DownloadedFile {
     pub final_path: PathBuf,
 }
 
-pub fn create_default_staging_dir(operation_id: &OperationId) -> Result<PathBuf, OperationError> {
+fn staging_root() -> Result<PathBuf, OperationError> {
     #[cfg(windows)]
     let local_root = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
@@ -56,7 +56,42 @@ pub fn create_default_staging_dir(operation_id: &OperationId) -> Result<PathBuf,
     ensure_directory(&application_root)?;
     let staging_root = application_root.join("staging");
     ensure_directory(&staging_root)?;
-    create_operation_directory(&staging_root, operation_id)
+    Ok(staging_root)
+}
+
+pub fn staged_bytes() -> Result<u64, OperationError> {
+    let root = staging_root()?;
+    directory_bytes(&root)
+}
+
+fn directory_bytes(path: &Path) -> Result<u64, OperationError> {
+    let mut total = 0_u64;
+    for entry in fs::read_dir(path).map_err(|_| OperationError::StagingFailure)? {
+        let entry = entry.map_err(|_| OperationError::StagingFailure)?;
+        let entry_path = entry.path();
+        let metadata = fs::symlink_metadata(&entry_path)
+            .map_err(|_| OperationError::StagingFailure)?;
+        if is_reparse_point(&metadata) {
+            return Err(OperationError::StagingFailure);
+        }
+        let size = if metadata.file_type().is_dir() {
+            directory_bytes(&entry_path)?
+        } else if metadata.file_type().is_file() {
+            metadata.len()
+        } else {
+            return Err(OperationError::StagingFailure);
+        };
+        total = total.checked_add(size).ok_or(OperationError::DownloadTooLarge)?;
+        if total > MAX_TOTAL_STAGED_BYTES {
+            return Err(OperationError::DownloadTooLarge);
+        }
+    }
+    Ok(total)
+}
+
+pub fn create_default_staging_dir(operation_id: &OperationId) -> Result<PathBuf, OperationError> {
+    let root = staging_root()?;
+    create_operation_directory(&root, operation_id)
 }
 
 pub fn create_operation_directory(
@@ -136,7 +171,7 @@ pub fn download_to_part(
     asset: &PlannedAsset,
     staging_directory: &Path,
     operation_id: &OperationId,
-    cancel: &AtomicBool,
+    cancel: &AtomicU8,
     total_before_asset: u64,
     total_bytes: u64,
     mut report_progress: impl FnMut(u64, u64, &str),
@@ -248,7 +283,7 @@ fn stream_body(
     let mut downloaded = 0_u64;
     let mut last_reported = 0_u64;
     loop {
-        if cancel.load(std::sync::atomic::Ordering::Acquire) {
+        if cancel.load(std::sync::atomic::Ordering::Acquire) == 1 {
             return Err(OperationError::DownloadCancelled);
         }
         let read = response

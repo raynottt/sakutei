@@ -108,10 +108,26 @@ impl SakuteiApp {
             self.operation_details.insert(catalog_id.to_owned(), "The unconfirmed review plan was discarded.".to_owned());
             return;
         };
+        let active = matches!(
+            self.operation_states.get(catalog_id),
+            Some(
+                OperationState::Queued
+                    | OperationState::ResolvingSource
+                    | OperationState::Downloading
+                    | OperationState::VerifyingDigest
+                    | OperationState::VerifyingSignature
+                    | OperationState::VerifyingPackageIdentity
+            )
+        );
         if self.operation_worker.cancel_operation(&plan.id) {
             self.operation_details.insert(
                 catalog_id.to_owned(),
-                "Cancellation requested. Waiting for the downloader to stop and remove partial files.".to_owned(),
+                "Cancellation requested. Waiting for the worker to stop and remove partial files.".to_owned(),
+            );
+        } else if active {
+            self.operation_details.insert(
+                catalog_id.to_owned(),
+                "The safe cancellation window has closed; verified artifacts are being finalized.".to_owned(),
             );
         } else {
             self.operation_worker.discard_unconfirmed_plan(catalog_id);

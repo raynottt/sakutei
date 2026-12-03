@@ -1,7 +1,7 @@
 use std::{
     collections::{HashMap, HashSet},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicU8, Ordering},
         mpsc::{self, Receiver, SyncSender, TrySendError},
         Arc,
     },
@@ -65,7 +65,7 @@ enum WorkerCommand {
     },
     Download {
         plan: super::model::OperationPlan,
-        cancel: Arc<AtomicBool>,
+        cancel: Arc<AtomicU8>,
     },
 }
 
@@ -75,7 +75,7 @@ pub struct OperationWorker {
     next_request_id: u64,
     plan_requests: HashMap<u64, String>,
     busy_catalogs: HashSet<String>,
-    cancel_tokens: HashMap<OperationId, Arc<AtomicBool>>,
+    cancel_tokens: HashMap<OperationId, Arc<AtomicU8>>,
     download_catalogs: HashMap<OperationId, String>,
     pending_downloads: usize,
 }
@@ -181,7 +181,7 @@ impl OperationWorker {
         if self.pending_downloads >= MAX_PENDING_DOWNLOADS {
             return Err(OperationError::OperationQueueFull);
         }
-        let cancel = Arc::new(AtomicBool::new(false));
+        let cancel = Arc::new(AtomicU8::new(0));
         self.commands
             .try_send(WorkerCommand::Download {
                 plan: plan.clone(),
@@ -198,12 +198,9 @@ impl OperationWorker {
     }
 
     pub fn cancel_operation(&self, operation_id: &OperationId) -> bool {
-        if let Some(token) = self.cancel_tokens.get(operation_id) {
-            token.store(true, Ordering::Release);
-            true
-        } else {
-            false
-        }
+        self.cancel_tokens
+            .get(operation_id)
+            .is_some_and(|token| token.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_ok())
     }
 
     pub fn discard_unconfirmed_plan(&mut self, catalog_id: &str) {
@@ -406,7 +403,7 @@ fn valid_sha256(value: &str) -> bool {
 
 fn execute_confirmed_download(
     reviewed_plan: &super::model::OperationPlan,
-    cancel: &AtomicBool,
+    cancel: &AtomicU8,
     result_tx: &SyncSender<OperationWorkerMessage>,
 ) -> OperationResult {
     let mut state = OperationState::Queued;
@@ -417,7 +414,7 @@ fn execute_confirmed_download(
     let result = (|| {
         send_state(result_tx, reviewed_plan, state, "Explicit download confirmation received.");
         transition(result_tx, reviewed_plan, &mut state, OperationState::ResolvingSource, "Force-refreshing official source and dependencies.")?;
-        if cancel.load(Ordering::Acquire) {
+        if cancel.load(Ordering::Acquire) == 1 {
             return Err(OperationError::DownloadCancelled);
         }
 
@@ -448,6 +445,13 @@ fn execute_confirmed_download(
         }
 
         transition(result_tx, reviewed_plan, &mut state, OperationState::Downloading, "Downloading only the reviewed official package assets.")?;
+        let already_staged = super::download::staged_bytes()?;
+        if already_staged
+            .checked_add(total_bytes)
+            .is_none_or(|total| total > MAX_TOTAL_STAGED_BYTES)
+        {
+            return Err(OperationError::DownloadTooLarge);
+        }
         let directory = create_default_staging_dir(&reviewed_plan.id)?;
         staging_directory = Some(directory.clone());
 
@@ -525,6 +529,12 @@ fn execute_confirmed_download(
             return Err(OperationError::DownloadCancelled);
         }
         let artifacts = finalize_downloads(&mut downloads)?;
+        if cancel
+            .compare_exchange(0, 2, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return Err(OperationError::DownloadCancelled);
+        }
         transition(result_tx, reviewed_plan, &mut state, OperationState::ReadyForInstallation, "All acquisition and preflight checks passed. No installer was executed.")?;
 
         let package = VerifiedPackage {
