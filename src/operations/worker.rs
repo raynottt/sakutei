@@ -211,7 +211,11 @@ impl OperationWorker {
             .download_catalogs
             .values()
             .any(|active_catalog_id| active_catalog_id == catalog_id);
-        if !has_download {
+        let has_plan_request = self
+            .plan_requests
+            .values()
+            .any(|pending_catalog_id| pending_catalog_id == catalog_id);
+        if !has_download && !has_plan_request {
             self.busy_catalogs.remove(catalog_id);
         }
     }

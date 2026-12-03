@@ -424,13 +424,33 @@ mod tests {
         connection.execute_batch(include_str!("migrations/0002_catalog.sql")).unwrap();
         connection.execute_batch(include_str!("migrations/0003_operations.sql")).unwrap();
         connection.pragma_update(None, "user_version", 3_i64).unwrap();
-        for index in 0..200 {
-            // The trigger also bounds recovery and normal event inserts.
+        connection.execute(
+            "INSERT INTO operations (
+                operation_id, operation_type, catalog_id, state, publisher, canonical_source,
+                repository_owner, repository_name, repository_id, release_tag, release_id, version,
+                release_published_at, metadata_retrieved_at, architecture, package_format,
+                asset_name, asset_url, asset_size, expected_sha256, digest_source,
+                expected_signer_kind, expected_signer_common_name, expected_signer_organization,
+                expected_signer_country, package_identity_name, package_identity_publisher,
+                package_identity_version, install_scope, elevation_required,
+                force_update_from_any_version, reviewed_fingerprint
+            ) VALUES (
+                'event-op','INSTALL','rainmeter','FAILED','Rainmeter','https://github.com/rainmeter/rainmeter',
+                'rainmeter','rainmeter',3887375,'v4.5.28.3936',1,'4.5.28',
+                '2026-10-12T18:41:52Z',1,'x64','Windows executable',
+                'Rainmeter-4.5.28.exe','https://github.com/rainmeter/rainmeter/releases/download/v4.5.28.3936/Rainmeter-4.5.28.exe',
+                1,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                'https://api.github.com/releases','UNRESOLVED','pending','','','','','','user',0,0,
+                'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+            )",
+            [],
+        ).unwrap();
+        for _ in 0..200 {
             connection.execute(
                 "INSERT INTO operation_events (operation_id, state, event_code, message)
-                 VALUES ('fixture', 'FAILED', 'TEST', 'bounded event')",
+                 VALUES ('event-op', 'FAILED', 'TEST', 'bounded event')",
                 [],
-            ).ok();
+            ).unwrap();
         }
         let count: i64 = connection.query_row(
             "SELECT COUNT(*) FROM operation_events WHERE operation_id='fixture'",

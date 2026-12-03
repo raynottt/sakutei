@@ -544,7 +544,7 @@ mod tests {
             })
             .expect("category count should be readable");
 
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
         assert_eq!(category_count, 7);
     }
 
@@ -769,6 +769,64 @@ mod tests {
                 .unwrap(),
             raw
         );
+    }
+
+    #[test]
+    fn version_two_database_migrates_journal_without_changing_user_preferences_or_programs() {
+        let path = TestDatabasePath::new();
+        let original_program = test_entry("user-kept", "Preserved Program");
+        let preference = ExamplePreference {
+            compact_mode: true,
+            selected_count: 7,
+        };
+        {
+            let connection = create_version_one_database(path.as_path(), None);
+            connection
+                .execute_batch(include_str!("migrations/0002_catalog.sql"))
+                .expect("version-two catalog schema should be created");
+            connection
+                .execute(
+                    "INSERT INTO user_programs (id, name, description, website, category_id, sort_order)
+                     VALUES (?1, ?2, ?3, ?4, NULL, 0)",
+                    rusqlite::params![
+                        original_program.id,
+                        original_program.name,
+                        original_program.description,
+                        original_program.website
+                    ],
+                )
+                .expect("existing User Program should be stored");
+            connection
+                .execute(
+                    "INSERT INTO user_preferences (key, value_json) VALUES ('stage08-preservation', ?1)",
+                    [r#"{"compact_mode":true,"selected_count":7}"#],
+                )
+                .expect("existing preference should be stored");
+            connection
+                .pragma_update(None, "user_version", 2_i64)
+                .expect("version-two schema should be recorded");
+            connection
+                .execute(
+                    "UPDATE app_metadata SET value = '2' WHERE key = 'schema_version'",
+                    [],
+                )
+                .expect("version metadata should be updated");
+        }
+
+        let database = Database::open(path.as_path())
+            .expect("version-two database should migrate to the operation journal");
+        assert_eq!(database.schema_version(), 3);
+        assert_eq!(
+            database
+                .get_preference::<ExamplePreference>("stage08-preservation")
+                .expect("preference should remain readable"),
+            Some(preference)
+        );
+        let programs = database
+            .catalog()
+            .list_user_programs()
+            .expect("User Programs should remain readable");
+        assert_eq!(programs, vec![original_program]);
     }
 
     #[test]
